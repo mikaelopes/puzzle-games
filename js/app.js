@@ -173,6 +173,13 @@
     if (games[h]) hub(h); else home();
   }
   addEventListener('hashchange', route);
+  // links para o endereço atual (ex.: voltar do jogo para a página do jogo) não disparam hashchange
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const h = a.getAttribute('href');
+    if (h === location.hash || (h === '#inicio' && !games[location.hash.slice(1)])) { e.preventDefault(); if (h === '#inicio' && location.hash !== h) location.hash = h; else route(); }
+  });
   addEventListener('pagehide', leave);
   route();
 })();
