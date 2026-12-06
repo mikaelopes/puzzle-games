@@ -1,0 +1,12 @@
+# Caderno de Lógica
+
+Quebra-cabeças de lógica grátis no navegador, sem anúncios e sem compras: **Sudoku**, **Shikaku**, **Detetive** (mistério de posicionamento em uma planta de casa) e **Palavras cruzadas** em português.
+
+- **Níveis infinitos:** todos os quebra-cabeças são gerados no próprio navegador. Os níveis da trilha usam semente fixa, então "Médio 7" é sempre o mesmo jogo.
+- **Solução única garantida:** o Sudoku e o Shikaku só aceitam um jogo se um solucionador lógico consegue resolvê-lo sem chute. O Detetive confere a unicidade com busca completa.
+- **Dificuldade por técnica:** no Sudoku, a faixa é definida pela técnica mais difícil que o jogo exige (único lugar, candidatos bloqueados, pares, X-Wing, Y-Wing).
+- **Escola:** lições por jogo. As de Sudoku e Shikaku mostram exemplos reais gerados na hora.
+- **Dicas que ensinam:** a dica diz onde olhar e qual técnica usar antes de mostrar a resposta.
+- **Progresso:** 5 faixas × 12 níveis por jogo, estrelas (3 sem dicas), desafio do dia, salvamento automático no `localStorage`.
+
+Para jogar localmente basta abrir `index.html` ou servir a pasta (`python3 -m http.server`). Não há dependências nem etapa de build.
