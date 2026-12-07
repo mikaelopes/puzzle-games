@@ -52,6 +52,11 @@ const contracts = {
     assert.equal(new Set(cells).size, cells.length, 'arrows never overlap');
     assert.ok(pz.arrows.every(a => a.cells.length >= 2), 'no one-cell arrows');
   },
+  minado: (pz, g) => {
+    assert.equal(new Set(pz.mines).size, pz.mines.length, 'no repeated mines');
+    assert.ok(!pz.mines.includes(pz.start), 'the opening cell is safe');
+    assert.ok(g._test.logic(pz, 3).solved, 'solvable from the opening without guessing');
+  },
   oculta: (pz, g) => assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list'),
   criptograma: pz => {
     assert.ok(Object.entries(pz.enc).every(([a, b]) => a !== b), 'no letter maps to itself');

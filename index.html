@@ -22,7 +22,7 @@
 [data-acc=dt]{--acc:light-dark(#7136b8,#bd97ff)}[data-acc=cw]{--acc:light-dark(#0a7f73,#4fd1c0)}
 [data-acc=zp]{--acc:light-dark(#c2255c,#ff8fb3)}[data-acc=ar]{--acc:light-dark(#b35c00,#ffb15c)}[data-acc=rq]{--acc:light-dark(#9c36b5,#e599f7)}
 [data-acc=sl]{--acc:light-dark(#0b7285,#66d9e8)}[data-acc=ng]{--acc:light-dark(#277a37,#69db7c)}[data-acc=cx]{--acc:light-dark(#4f7f0b,#a9e34b)}
-[data-acc=cp]{--acc:light-dark(#364fc7,#91a7ff)}[data-acc=qf]{--acc:light-dark(#e03131,#ff8787)}[data-acc=oc]{--acc:light-dark(#0b7285,#66d9e8)}
+[data-acc=mn]{--acc:light-dark(#3d4a5c,#b0bccc)}[data-acc=cp]{--acc:light-dark(#364fc7,#91a7ff)}[data-acc=qf]{--acc:light-dark(#e03131,#ff8787)}[data-acc=oc]{--acc:light-dark(#0b7285,#66d9e8)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;
@@ -283,6 +283,17 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .slc.giv{background:color-mix(in srgb,var(--ink) 9%,transparent);cursor:default}.slc.hl{background:color-mix(in srgb,var(--acc) 26%,transparent)}.slc.bad{box-shadow:inset 0 0 0 3px var(--bad)}
 .sy{width:66%;height:66%}.sy.sun{fill:light-dark(#f59f00,#ffd43b);stroke:light-dark(#f59f00,#ffd43b)}.sy.moon{fill:light-dark(#4263eb,#91a7ff)}
 .sg{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;width:calc(var(--bw2) / var(--n) * .34);height:calc(var(--bw2) / var(--n) * .34);display:grid;place-items:center;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink);font-weight:800;font-size:calc(var(--bw2) / var(--n) * .24);line-height:1;color:var(--ink)}
+.mn-board{--bw2:var(--bw,min(92vw,540px));--cs:calc(var(--bw2) / var(--w));width:var(--bw2);aspect-ratio:var(--w)/var(--h);display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr));grid-template-rows:repeat(var(--h),minmax(0,1fr));border:2px solid var(--ink);border-radius:6px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;background:var(--paper);font:800 calc(var(--cs) * .55)/1 Archivo,sans-serif}
+.ex .mn-board{--bw2:min(70vw,240px)}
+.mc{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;display:grid;place-items:center;font:inherit;color:var(--ink);background:var(--paper);cursor:pointer;-webkit-touch-callout:none}
+.mc.cl,.mc.fl{background:color-mix(in srgb,var(--ink) 13%,var(--paper));box-shadow:inset 2px 2px 0 color-mix(in srgb,var(--paper) 60%,transparent),inset -2px -2px 0 color-mix(in srgb,var(--ink) 14%,transparent)}
+.mc.cl:hover{background:color-mix(in srgb,var(--acc) 22%,var(--paper))}
+.mc.op{cursor:default}.mc .mn-ic{width:70%;height:70%}.mc.shown{color:var(--mute)}
+.mc.boom{background:color-mix(in srgb,var(--bad) 30%,var(--paper))}
+.mc.hl{background:color-mix(in srgb,var(--acc) 30%,var(--paper));box-shadow:inset 0 0 0 2px var(--acc)}.mc.bad{box-shadow:inset 0 0 0 3px var(--bad)}
+.mc.n1{color:light-dark(#1f56c4,#86a8ff)}.mc.n2{color:light-dark(#1f7a33,#69db7c)}.mc.n3{color:light-dark(#c4262e,#ff8787)}.mc.n4{color:light-dark(#5f3dc4,#b197fc)}
+.mc.n5{color:light-dark(#8a3b00,#ffa94d)}.mc.n6{color:light-dark(#0b6e7d,#66d9e8)}.mc.n7{color:var(--ink)}.mc.n8{color:var(--mute)}
+.mn-mode .btn .mn-ic{width:18px;height:18px}.mn-live{font-weight:700}
 .ng-board{--bw2:var(--bw,min(92vw,560px));width:var(--bw2);display:grid;user-select:none;touch-action:none;--u:calc(var(--bw2) / var(--W))}
 .ngk{display:flex;align-items:flex-end;justify-content:center;gap:.1em;font-weight:800;font-size:calc(var(--u) * .5);line-height:1.15;color:var(--ink);padding:2px}
 .ngk.col{flex-direction:column;justify-content:flex-end;align-items:center;border-left:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}.ngk.row{justify-content:flex-end;align-items:center;gap:.4em;padding-right:.35em;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
@@ -363,6 +374,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 <script src="js/rainhas.js"></script>
 <script src="js/sollua.js"></script>
 <script src="js/nonograma.js"></script>
+<script src="js/minado.js"></script>
 <script src="js/conexoes.js"></script>
 <script src="js/criptograma.js"></script>
 <script src="js/quentefrio.js"></script>

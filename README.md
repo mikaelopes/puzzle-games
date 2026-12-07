@@ -17,13 +17,14 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 | Rainhas (`rainhas`) | One queen per row, column and region; queens never touch |
 | Sol e Lua (`sollua`) | Binary puzzle: balanced rows/columns, no triples, = and × signs |
 | Nonograma (`nonograma`) | Fill cells from run clues to reveal a picture |
+| Campo Minado (`minado`) | Minesweeper with no guessing: every board is solvable by logic from the opening |
 | Conexões (`conexoes`) | 16 words, 4 hidden groups of 4 |
 | Criptograma (`criptograma`) | Brazilian proverbs under a letter substitution |
 | Quente ou Frio (`quentefrio`) | Guess a secret word by its semantic "temperature" |
 | Palavra Oculta (`oculta`) | Find a 4–7 letter word from per-letter colour feedback |
 
 - **Endless levels:** every puzzle is generated in the browser. Track levels use a fixed seed, so "Médio 7" is always the same puzzle.
-- **Guaranteed unique solutions:** Sudoku and Shikaku only accept a puzzle a logical solver can finish without guessing. Detetive checks uniqueness by exhaustive search. Ligar os pontos, Rainhas, Sol e Lua and Nonograma also only accept logically solvable puzzles, and their hints use the same engine.
+- **Guaranteed unique solutions:** Sudoku and Shikaku only accept a puzzle a logical solver can finish without guessing. Detetive checks uniqueness by exhaustive search. Ligar os pontos, Rainhas, Sol e Lua, Nonograma and Campo Minado also only accept logically solvable puzzles, and their hints use the same engine.
 - **Own data:** Conexões has 56 Portuguese categories (wordplay in the higher tiers); Quente ou Frio uses ~300 words in 8 themes, with subgroups and tags that define the "distance" between words. Palavra Oculta draws from ~3,900 common words (Brazilian Portuguese frequency list, without plurals, names or profanity) and accepts ~63k guesses (`js/oculta-ok.js`, loaded only when the game opens).
 - **Lessons and teaching hints:** each game has short lessons; hints say where to look and which technique applies before revealing anything.
 - **Progress:** 5 tiers × 12 levels per game, stars (3 without hints), a daily challenge, autosave.
@@ -86,7 +87,7 @@ Every push and pull request runs the whole suite in GitHub Actions; the site is 
 - **Generators** (`tests/property/generators.test.mjs`): the same seed always builds the same puzzle, and each game's
   contract holds for random seeds, using the game's own solver as the oracle: exactly one solution (Sudoku, Rainhas,
   Ligar os pontos, Detetive), solvable by logic without guessing (Sudoku, Shikaku, Rainhas, Sol e Lua, Nonograma),
-  no one-cell or overlapping arrows and always clearable (Setas), a valid substitution (Criptograma).
+  no one-cell or overlapping arrows and always clearable (Setas), a safe opening and no guessing (Campo Minado), a valid substitution (Criptograma).
   `FC_RUNS=50 npm run test:property` runs a deeper search.
 
 Bugs these tests found, now fixed:
