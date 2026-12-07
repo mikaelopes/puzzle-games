@@ -4,7 +4,10 @@
   const LEVELS = 12, UNLOCK = 4;
   const $ = (s, e = document) => e.querySelector(s);
   const app = $('#app');
-  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const today = () => CDL.dayKey(new Date());
+  const SITE = location.origin + location.pathname;
+  const NUM = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove', 'vinte'];
+  const cap = s => s[0].toUpperCase() + s.slice(1);
   const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   let prog = Store.get('p', {});
   const gp = id => (prog[id] = prog[id] || { lv: {}, ls: {}, dy: {} });
@@ -25,11 +28,28 @@
   function modal(html, btns) {
     const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
     m.innerHTML = `<div class="sheet">${html}<div class="row-btns end">${btns.map((b, k) => `<button type="button" class="btn ${b.primary ? 'pri' : ''}" data-k="${k}">${b.label}</button>`).join('')}</div></div>`;
-    m.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { m.remove(); btns[+b.dataset.k].fn && btns[+b.dataset.k].fn(); } else if (e.target === m) m.remove(); });
+    m.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { const x = btns[+b.dataset.k]; if (!x.keep) m.remove(); x.fn && x.fn(b); } else if (e.target === m) m.remove(); });
     document.body.appendChild(m); const f = m.querySelector('.pri') || m.querySelector('button'); f && f.focus();
   }
+  // short message at the bottom of the screen, read by screen readers
+  function toast(html) {
+    let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.innerHTML = html; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3200);
+  }
+  // native share sheet on phones, clipboard elsewhere
+  async function share(text) {
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text); toast('Resultado copiado. É só colar onde quiser.'); }
+    catch (e) { modal(`<h2>Compartilhar</h2><p class="small muted">Copie o texto abaixo.</p><textarea class="share-txt" rows="6" readonly>${U.esc(text)}</textarea>`, [{ label: 'Fechar', primary: true }]); $('.share-txt').select(); }
+  }
+  const streakNow = () => CDL.streak(prog, today());
   function leave() { app.onclick = null; if (session) { session.stop(); session = null; } }
 
+  function streakHTML() {
+    const k = streakNow();
+    const msg = k.current === 0 ? 'Faça um desafio do dia para começar uma sequência.' : k.doneToday ? 'Sequência garantida hoje. Volte amanhã!' : 'Faça um desafio hoje para manter a sequência.';
+    return `<div class="streak${k.doneToday ? ' ok' : ''}"><span class="fire" aria-hidden="true">🔥</span><div><b>${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</b><span class="small muted">${msg}${k.best > k.current ? ` Recorde: ${k.best}.` : ''} Um dia perdido por semana não quebra a sequência.</span></div></div>`;
+  }
   // ---------- Home ----------
   function home() {
     leave(); setAcc(null);
@@ -40,11 +60,11 @@
         <div class="hero-t">
           <p class="brand">Caderno de Lógica</p>
           <h1>Quebra-cabeças de lógica, grátis e sem anúncios.</h1>
-          <p class="lead">Treze jogos com níveis infinitos, lições que ensinam as técnicas e dicas que explicam o porquê de cada jogada.</p>
+          <p class="lead">${cap(NUM[order.length] || String(order.length))} jogos com níveis infinitos, lições que ensinam as técnicas e dicas que explicam o porquê de cada jogada.</p>
           <div class="acct" id="acct"></div>
           ${lg ? `<button type="button" class="btn pri big" id="cont">Continuar: ${lg.name} · ${last.label}</button>` : ''}
         </div>
-        <div class="today"><h2>Desafios de hoje</h2><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média</p>
+        <div class="today">${streakHTML()}<h2>Desafios de hoje</h2><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média</p>
           ${order.map(id => { const g = games[id], ok = gp(id).dy[d]; return `<button type="button" class="trow" data-acc="${g.accent}" data-daily="${id}"><span class="mini">${g.thumb}</span><span class="tn">${g.name}</span><span class="${ok ? 'ok' : 'go'}">${ok ? 'Feito ✓' : 'Jogar'}</span></button>`; }).join('')}
         </div>
       </header>
@@ -157,8 +177,11 @@
           if (mode === 'daily') P.dy[today()] = 1;
           saveProg(); Store.del(sk); Store.del('last');
           const next = mode === 'track' ? (l + 1 < LEVELS ? [t, l + 1] : t + 1 < g.tiers.length && tierOpen(id, t + 1) ? [t + 1, 0] : null) : null;
-          setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas e verificações: <b>${as}</b></p>${st < 3 ? '<p class="small muted">Resolva sem dicas para ganhar 3 estrelas.</p>' : ''}`,
-            [{ label: 'Voltar', fn: () => { const to = fromHome ? '#inicio' : '#' + id; location.hash === to ? route() : (location.hash = to.slice(1)); } },
+          const k = mode === 'daily' ? streakNow() : null;
+          const shareText = [`Caderno de Lógica · ${g.name}`, `${label} · ${fmt(time)} · ${'★'.repeat(st)}${'☆'.repeat(3 - st)} · ${as ? `${as} dica${as > 1 ? 's' : ''}` : 'sem dicas'}`,
+            k && k.current > 1 ? `🔥 ${k.current} dias seguidos` : '', `${SITE}#${id}`].filter(Boolean).join('\n');
+          setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas e verificações: <b>${as}</b></p>${st < 3 ? '<p class="small muted">Resolva sem dicas para ganhar 3 estrelas.</p>' : ''}${k ? `<p class="streak-won">🔥 <b>${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</b> de desafio do dia</p>` : ''}`,
+            [{ label: 'Compartilhar', keep: true, fn: () => share(shareText) }, { label: 'Voltar', fn: () => { const to = fromHome ? '#inicio' : '#' + id; location.hash === to ? route() : (location.hash = to.slice(1)); } },
               next ? { label: 'Próximo nível', primary: true, fn: () => start(id, 'track', next[0], next[1]) } : { label: 'Outro jogo livre', primary: true, fn: () => start(id, 'free', t, 0, Date.now() >>> 0) }]), 450);
         }
       };

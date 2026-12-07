@@ -1,0 +1,40 @@
+// Engagement features end to end: daily streak, sharing a result, achievements, challenge links.
+import { test, expect } from '@playwright/test';
+import { watchErrors, solveWithHints } from './helpers.mjs';
+
+const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return dayKey(d); };
+
+test.beforeEach(async ({ context }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop only: the phone uses the native share sheet');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+});
+
+test('daily streak: shown on the home screen, extended by today\'s challenge, shared without spoilers', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./');
+  await page.evaluate(([a, b]) => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ sudoku: { lv: {}, ls: {}, dy: { [a]: 1, [b]: 1 } } })); }, [daysAgo(1), daysAgo(2)]);
+  await page.reload();
+  await expect(page.locator('.streak b')).toHaveText('2 dias seguidos');
+  await expect(page.locator('.streak')).toContainText('Faça um desafio hoje');
+
+  await page.click('[data-daily="rainhas"]');
+  await page.waitForSelector('#hint');
+  await solveWithHints(page, 'rainhas');
+  await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
+  await expect(page.locator('.modal .streak-won')).toContainText('3 dias seguidos');
+
+  await page.getByRole('button', { name: 'Compartilhar' }).click();
+  await expect(page.locator('#toast')).toContainText('copiado');
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('Caderno de Lógica · Rainhas');
+  expect(text).toContain('Desafio do dia');
+  expect(text).toContain('🔥 3 dias seguidos');
+  expect(text).toMatch(/★/);
+  await expect(page.locator('.modal')).toBeVisible(); // sharing keeps the dialog open
+
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await expect(page.locator('.streak b')).toHaveText('3 dias seguidos');
+  await expect(page.locator('.streak')).toContainText('garantida hoje');
+  expect(errors).toEqual([]);
+});

@@ -19,3 +19,19 @@ export async function unlock(page, id) {
     localStorage.setItem('cdl:p', JSON.stringify(P));
   }, id);
 }
+// play the open puzzle to the end the way a player leaning on hints would: press "Dica", accept the suggestion
+export async function solveWithHints(page, id) {
+  // the toolbar is disabled the moment the puzzle is solved; the win dialog follows shortly after
+  for (let step = 0; step < 400 && !(await page.isDisabled('#hint')); step++) {
+    const choices = await page.$$eval('#say .btn', bs => bs.map(b => b.textContent));
+    if (id === 'detetive' && choices.length > 2) {
+      // the accusation: the last hint highlights the victim and the culprit on the plan
+      const who = await page.$$eval('.dc.hl .tok:not(.vic)', t => t.map(x => x.textContent));
+      await page.locator('#say .btn').nth(choices.findIndex(c => c[0] === who[0])).click();
+      continue;
+    }
+    await page.click('#hint', { timeout: 2000 }).catch(() => { });
+    const accept = page.locator('#say .btn').first();
+    if (await accept.count() && !(await page.isDisabled('#hint'))) await accept.click({ timeout: 2000 }).catch(() => { });
+  }
+}
