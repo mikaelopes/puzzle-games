@@ -84,6 +84,21 @@ const contracts = {
     while (q.length) { const k = q.pop(); E.forEach((e, j) => { if (!pz.sol[j]) return; const o = e.a === k ? e.b : e.b === k ? e.a : -1; if (o >= 0 && !seen.has(o)) { seen.add(o); q.push(o); } }); }
     assert.equal(seen.size, pz.isl.length, 'every island is reachable');
   },
+  naval: (pz, g) => {
+    const { n } = pz, N = n * n, st = new Uint8Array(N);
+    g._test.engine(pz, st);
+    assert.ok(g._test.solved(pz, st), 'solvable by logic from the counts and the revealed cells');
+    const ships = [...st.keys()].filter(i => st[i] === 2);
+    assert.equal(JSON.stringify(ships), JSON.stringify(pz.sol), 'the logic finds the intended fleet');
+    const on = new Set(pz.sol);
+    for (let y = 0; y < n; y++) assert.equal([...on].filter(i => (i / n | 0) === y).length, pz.rows[y], 'row counts match');
+    for (let x = 0; x < n; x++) assert.equal([...on].filter(i => i % n === x).length, pz.cols[x], 'column counts match');
+    for (const i of on) for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { const y = (i / n | 0) + a, x = i % n + b; if (y >= 0 && y < n && x >= 0 && x < n) assert.ok(!on.has(y * n + x), 'ships never touch diagonally'); }
+    const seen = new Set(), sizes = [];
+    for (const i of on) { if (seen.has(i)) continue; let L = 0; const q = [i]; seen.add(i); while (q.length) { const c = q.pop(); L++; for (const d of [-n, n]) if (on.has(c + d) && !seen.has(c + d)) { seen.add(c + d); q.push(c + d); } for (const d of [-1, 1]) if ((c % n) + d >= 0 && (c % n) + d < n && on.has(c + d) && !seen.has(c + d)) { seen.add(c + d); q.push(c + d); } } sizes.push(L); }
+    assert.equal(JSON.stringify(sizes.sort()), JSON.stringify([...pz.fleet].sort()), 'the ships are exactly the fleet');
+    assert.ok(Object.keys(pz.given).length <= pz.fleet.length, 'few revealed cells');
+  },
   oculta: (pz, g) => assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list'),
   criptograma: pz => {
     assert.ok(Object.entries(pz.enc).every(([a, b]) => a !== b), 'no letter maps to itself');

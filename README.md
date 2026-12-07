@@ -20,6 +20,7 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 | Campo Minado (`minado`) | Minesweeper with no guessing: every board is solvable by logic from the opening |
 | Kakuro (`kakuro`) | Cross sums: digits 1–9 add up to each clue with no repeats; givens only where the sums leave a choice |
 | Pontes (`pontes`) | Connect islands with one or two non-crossing bridges so each has its number and all are linked |
+| Batalha Naval (`naval`) | Find the hidden fleet from row and column counts; ships never touch, not even diagonally |
 | Conexões (`conexoes`) | 16 words, 4 hidden groups of 4 |
 | Criptograma (`criptograma`) | Brazilian proverbs under a letter substitution |
 | Quente ou Frio (`quentefrio`) | Guess a secret word by its semantic "temperature" |
