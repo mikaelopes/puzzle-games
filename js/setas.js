@@ -2,105 +2,116 @@
 (() => {
   const { U } = CDL;
   const TIERS = [
-    { name: 'Iniciante', desc: 'Grade 6×6, setas curtas.', n: 6, len: 3, lives: 3, lesson: 'regras', styles: ['reto', 'reto', 'serpente'] },
-    { name: 'Fácil', desc: 'Grade 8×8, setas que dobram.', n: 8, len: 6, lives: 3, lesson: 'borda', styles: ['reto', 'serpente', 'caracol'] },
-    { name: 'Médio', desc: 'Grade 10×10, serpentes e caracóis.', n: 10, len: 9, lives: 3, lesson: 'cadeia', styles: ['reto', 'serpente', 'serpente', 'caracol', 'caracol'] },
-    { name: 'Difícil', desc: 'Grade 12×12, tabuleiro cheio.', n: 12, len: 12, lives: 3, lesson: 'cadeia', styles: ['reto', 'serpente', 'serpente', 'caracol', 'caracol'] },
-    { name: 'Mestre', desc: 'Grade 14×14, setas longas.', n: 14, len: 16, lives: 2, lesson: 'mestre', styles: ['reto', 'serpente', 'caracol', 'caracol'] }
+    { name: 'Iniciante', desc: 'Grade 6×7.', w: 6, h: 7, len: 6, lives: 3, lesson: 'regras' },
+    { name: 'Fácil', desc: 'Grade 8×10.', w: 8, h: 10, len: 10, lives: 3, lesson: 'borda' },
+    { name: 'Médio', desc: 'Grade 10×13, setas que serpenteiam.', w: 10, h: 13, len: 15, lives: 3, lesson: 'cadeia' },
+    { name: 'Difícil', desc: 'Grade 13×16, labirinto cheio.', w: 13, h: 16, len: 22, lives: 3, lesson: 'cadeia' },
+    { name: 'Mestre', desc: 'Grade 16×20, setas enormes.', w: 16, h: 20, len: 30, lives: 2, lesson: 'mestre' }
   ];
   const D = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // cima, direita, baixo, esquerda
-  const ray = (n, i, d) => { const o = []; let r = (i / n) | 0, c = i % n; while (true) { r += D[d][0]; c += D[d][1]; if (r < 0 || c < 0 || r >= n || c >= n) return o; o.push(r * n + c); } };
+  const STYLES = ['reto', 'serpente', 'serpente', 'caracol', 'caracol', 'caracol'];
+  const mover = (w, h) => (i, k) => { const y = ((i / w) | 0) + D[k][0], x = i % w + D[k][1]; return y < 0 || x < 0 || y >= h || x >= w ? -1 : y * w + x; };
+  const ray = (w, h, i, d) => { const o = [], st = mover(w, h); let c = st(i, d); while (c >= 0) { o.push(c); c = st(c, d); } return o; };
   function generate(t, r) {
-    const T = TIERS[t], n = T.n, N = n * n;
+    const T = TIERS[t], { w, h } = T, N = w * h, step = mover(w, h);
+    const nbs = i => [0, 1, 2, 3].map(k => step(i, k)).filter(j => j >= 0);
+    const dirOf = (from, to) => [0, 1, 2, 3].find(k => step(from, k) === to);
     let best = null;
-    for (let att = 0; att < 10; att++) {
-      const own = new Int16Array(N).fill(-1), arrows = [];
-      const tryOne = () => {
-        const free = U.range(N).filter(i => own[i] < 0); const head = U.pick(r, free), d = U.int(r, 4);
-        if (ray(n, head, d).some(i => own[i] >= 0)) return null;
-        const body = [head]; const want = Math.max(2, Math.ceil(T.len * .35)) + U.int(r, Math.ceil(T.len * .65) + 1);
-        // cresce o corpo para trás (sem entrar na linha de saída da própria cabeça), com um "jeito" de andar:
-        // reto (poucas curvas), serpente (curvas alternadas, em S) ou caracol (curvas sempre para o mesmo lado, trechos crescendo)
-        const front = new Set(ray(n, head, d)), style = U.pick(r, T.styles);
-        let dir = (d + 2) % 4, run = 0, seg = 1 + U.int(r, 2), side = r() < .5 ? 1 : 3, turns = 0;
-        const step = (i, k) => { const y = ((i / n) | 0) + D[k][0], x = i % n + D[k][1]; return y < 0 || x < 0 || y >= n || x >= n ? -1 : y * n + x; };
-        const okCell = i => i >= 0 && own[i] < 0 && !body.includes(i) && !front.has(i);
-        while (body.length < want) {
-          const tail = body[body.length - 1], L = (dir + side) % 4, Rt = (dir + 4 - side) % 4;
-          let pref;
-          if (style === 'reto') pref = r() < .75 ? [dir, L, Rt] : U.shuffle(r, [L, Rt]).concat([dir]);
-          else if (style === 'serpente') pref = run >= seg ? [L, dir, Rt] : [dir, L, Rt];
-          else pref = run >= seg ? [L, dir] : [dir, L];
-          const k = pref.find(k => okCell(step(tail, k)));
-          if (k == null) break;
-          if (k !== dir) {
-            turns++; run = 0;
-            if (style === 'serpente' && k === L) { side = 4 - side; seg = 1 + U.int(r, 3); }
-            if (style === 'caracol' && turns % 2 === 0) seg++;
-          } else run++;
-          dir = k; body.push(step(tail, k));
+    for (let att = 0; att < 8; att++) {
+      // 1) divide a grade inteira em caminhos (serpentes, caracóis, retas)
+      const own = new Int16Array(N).fill(-1); let paths = [];
+      const freeN = i => nbs(i).filter(j => own[j] < 0).length;
+      for (;;) {
+        let start = -1, bestF = 9;
+        for (const i of U.shuffle(r, U.range(N))) if (own[i] < 0) { const f = freeN(i); if (f < bestF) { bestF = f; start = i; if (f <= 1) break; } }
+        if (start < 0) break;
+        const id = paths.length, P = [start]; own[start] = id;
+        const want = 2 + Math.floor((T.len - 1) * r() ** 2);
+        const style = U.pick(r, STYLES); let dir = U.int(r, 4), run = 0, seg = 1 + U.int(r, 3), side = r() < .5 ? 1 : 3, turns = 0;
+        while (P.length < want) {
+          const tail = P[P.length - 1];
+          const cand = [0, 1, 2, 3].filter(k => { const j = step(tail, k); return j >= 0 && own[j] < 0; });
+          if (!cand.length) break;
+          // não deixar casas isoladas para trás
+          const lonely = cand.filter(k => freeN(step(tail, k)) === 0);
+          let k;
+          if (lonely.length) k = lonely[0];
+          else {
+            const L = (dir + side) % 4, Rt = (dir + 4 - side) % 4;
+            const pref = style === 'reto' ? (r() < .8 ? [dir, L, Rt] : [L, Rt, dir]) : run >= seg ? [L, dir, Rt] : [dir, L, Rt];
+            k = pref.find(x => cand.includes(x)); if (k == null) k = U.pick(r, cand);
+          }
+          if (k !== dir) { turns++; run = 0; if (style === 'serpente' && k === (dir + side) % 4) { side = 4 - side; seg = 1 + U.int(r, 4); } if (style === 'caracol' && turns % 2 === 0) seg++; } else run++;
+          dir = k; const j = step(tail, k); P.push(j); own[j] = id;
+          if (lonely.length) break;
         }
-        if (style === 'caracol' && turns < 3 && body.length >= 5 && r() < .5) return null;
-        if (body.length < 2) return null;
-        // quantas setas já colocadas passam a depender desta (o corpo cruza a linha delas)
-        const cells = new Set(body); let blocks = 0;
-        for (const a of arrows) if (ray(n, a.cells[0], a.d).some(i => cells.has(i))) blocks++;
-        return { cells: body, d, blocks, sc: blocks + (t ? turns * .6 + (style === 'caracol' && turns >= 3 ? 2 : 0) : 0) };
-      };
-      const K = [1, 2, 4, 6, 8][t];
-      let fails = 0;
-      for (let tries = 0; tries < N * 40 && fails < 60 && own.some(x => x < 0); tries++) {
-        let pick = null;
-        for (let q = 0; q < K * 3 && (!pick || q < K * 3); q++) { const o = tryOne(); if (o && (!pick || o.sc > pick.sc)) pick = o; if (pick && q >= K) break; }
-        if (!pick) { fails++; continue; }
-        fails = 0;
-        for (const i of pick.cells) own[i] = arrows.length;
-        arrows.push({ cells: pick.cells, d: pick.d });
+        paths.push(P);
       }
-      const filled = own.filter(x => x >= 0).length / N;
-      const cand = { n, arrows, filled, lives: T.lives }; cand.depth = layers(cand);
-      const sc = cand.depth * 2 + filled * 10;
+      // casas soltas: gruda na ponta de um caminho vizinho, se der
+      paths.forEach((P, id) => {
+        if (P.length !== 1) return; const c = P[0];
+        for (const j of nbs(c)) { const Q = paths[own[j]]; if (Q.length < 2) continue; if (Q[Q.length - 1] === j) { Q.push(c); own[c] = own[j]; P.length = 0; return; } if (Q[0] === j) { Q.unshift(c); own[c] = own[j]; P.length = 0; return; } }
+      });
+      paths = paths.filter(P => P.length);
+      // 2) simula a resolução: escolhe a direção de cada seta no momento em que ela consegue sair; corta as travadas
+      let alive = paths.map(P => P.slice()); const done = [];
+      const owner = new Int16Array(N).fill(-1); alive.forEach((P, k) => P.forEach(i => owner[i] = k));
+      const gone = new Uint8Array(N);
+      let guard = 0, okAll = true;
+      while (alive.some(Boolean)) {
+        if (guard++ > 4000) { okAll = false; break; }
+        let pick = null;
+        alive.forEach((P, k) => {
+          if (!P) return;
+          const opts = P.length === 1 ? [0, 1, 2, 3].map(d => ({ head: P[0], body: P, d })) : [{ head: P[P.length - 1], body: P.slice().reverse(), d: dirOf(P[P.length - 2], P[P.length - 1]) }, { head: P[0], body: P.slice(), d: dirOf(P[1], P[0]) }];
+          for (const o of opts) {
+            const rr = ray(w, h, o.head, o.d); if (rr.some(i => owner[i] >= 0)) continue;
+            const sc = rr.filter(i => gone[i]).length + r() * .5;
+            if (!pick || sc > pick.sc) pick = { k, o, sc };
+          }
+        });
+        if (pick) {
+          const { k, o } = pick; done.push({ cells: o.body, d: o.d }); for (const i of o.body) { owner[i] = -1; gone[i] = 1; } alive[k] = null; continue;
+        }
+        // ninguém sai: corta a seta mais comprida em duas
+        let kk = -1; alive.forEach((P, k) => { if (P && P.length >= 2 && (kk < 0 || P.length > alive[kk].length)) kk = k; });
+        if (kk < 0) { okAll = false; break; }
+        const P = alive[kk], cut = 1 + U.int(r, P.length - 1);
+        alive[kk] = P.slice(0, cut); alive.push(P.slice(cut)); alive[alive.length - 1].forEach(i => owner[i] = alive.length - 1);
+      }
+      if (!okAll) continue;
+      // a ordem de saída é a inversa da montagem: a primeira a sair é a última da lista
+      const cand = { w, h, arrows: done.reverse(), lives: T.lives, filled: 1 };
+      cand.depth = layers(cand);
+      const L = cand.arrows.map(a => a.cells.length), ones = L.filter(x => x === 1).length;
+      const sc = cand.depth * 2 - ones * 3 + Math.min(...[L.length, N / 3]) * .1;
       if (!best || sc > best.sc) best = { ...cand, sc };
-      if (filled > .88 && cand.depth >= [3, 4, 6, 8, 10][t]) break;
     }
     return best;
   }
   // setas que podem sair agora
   function free(pz, gone) {
-    const own = new Int16Array(pz.n * pz.n).fill(-1);
+    const { w, h } = pz, own = new Int16Array(w * h).fill(-1);
     pz.arrows.forEach((a, k) => { if (!gone.has(k)) for (const i of a.cells) own[i] = k; });
-    return pz.arrows.map((a, k) => !gone.has(k) && ray(pz.n, a.cells[0], a.d).every(i => own[i] < 0));
+    return pz.arrows.map((a, k) => !gone.has(k) && ray(w, h, a.cells[0], a.d).every(i => own[i] < 0));
   }
   // profundidade de dependência (quantas "camadas" até liberar tudo)
-  function layers(pz) { const gone = new Set(); let L = 0; while (gone.size < pz.arrows.length) { const f = free(pz, gone); f.forEach((ok, k) => ok && gone.add(k)); L++; if (L > 500) break; } return L; }
+  function layers(pz) { const gone = new Set(); let L = 0; while (gone.size < pz.arrows.length) { const f = free(pz, gone); if (!f.some(Boolean)) return 999; f.forEach((ok, k) => ok && gone.add(k)); L++; } return L; }
 
-  // caminho com cantos arredondados (curva suave em cada dobra)
-  function roundPath(P, rad) {
-    const f = v => +v.toFixed(2); let d = `M${f(P[0][0])} ${f(P[0][1])}`;
-    for (let i = 1; i < P.length - 1; i++) {
-      const [ax, ay] = P[i - 1], [bx, by] = P[i], [cx, cy] = P[i + 1];
-      const turn = (bx - ax) * (cy - by) - (by - ay) * (cx - bx);
-      if (Math.abs(turn) < 1e-6) { continue; }
-      const l1 = Math.hypot(bx - ax, by - ay), l2 = Math.hypot(cx - bx, cy - by), q = Math.min(rad, l1 / 2, l2 / 2);
-      d += ` L${f(bx - (bx - ax) / l1 * q)} ${f(by - (by - ay) / l1 * q)} Q${f(bx)} ${f(by)} ${f(bx + (cx - bx) / l2 * q)} ${f(by + (cy - by) / l2 * q)}`;
-    }
-    const L = P[P.length - 1]; return d + ` L${f(L[0])} ${f(L[1])}`;
-  }
-  const COLS = ['#e8590c', '#1971c2', '#2f9e44', '#c2255c', '#7048e8', '#0c8599', '#e67700', '#5c940d', '#d6336c', '#364fc7'];
   function svg(pz, gone, opt = {}) {
-    const { n } = pz, s = 100 / n; let h = `<svg viewBox="0 0 100 100" class="ar-svg">`;
-    for (let i = 0; i < n * n; i++) h += `<circle cx="${(i % n + .5) * s}" cy="${(((i / n) | 0) + .5) * s}" r="${s * .06}" class="dot"/>`;
+    const { w, h } = pz, s = 10; let o = `<svg viewBox="-2 -2 ${w * s + 4} ${h * s + 4}" class="ar-svg">`;
+    if (opt.grid) { let g = ''; for (let x = 0; x <= w; x++) g += `M${x * s} 0V${h * s}`; for (let y = 0; y <= h; y++) g += `M0 ${y * s}H${w * s}`; o += `<path d="${g}" class="grid"/>`; }
     pz.arrows.forEach((a, k) => {
       if (gone.has(k) && opt.anim !== k) return;
-      const pts = a.cells.slice().reverse().map(i => [(i % n + .5) * s, (((i / n) | 0) + .5) * s]);
+      const pts = a.cells.slice().reverse().map(i => [(i % w + .5) * s, (((i / w) | 0) + .5) * s]);
       const [hx, hy] = pts[pts.length - 1], [dy, dx] = D[a.d];
-      const tip = [hx + dx * s * .4, hy + dy * s * .4], base = [tip[0] - dx * s * .34, tip[1] - dy * s * .34], w = s * .3;
-      const head = `${tip[0]},${tip[1]} ${base[0] - dy * w},${base[1] + dx * w} ${base[0] + dy * w},${base[1] - dx * w}`;
-      const dd = roundPath(pts.concat([base]), s * .42);
+      const tip = [hx + dx * s * .42, hy + dy * s * .42], base = [tip[0] - dx * s * .32, tip[1] - dy * s * .32], hw = s * .2;
+      const head = `${tip[0]},${tip[1]} ${base[0] - dy * hw},${base[1] + dx * hw} ${base[0] + dy * hw},${base[1] - dx * hw}`;
+      const pl = pts.concat([base]).map(p => p.map(v => +v.toFixed(2)).join(',')).join(' ');
       const cls = ['arw']; if (opt.hl === k) cls.push('hl'); if (opt.bad === k) cls.push('bad'); if (opt.anim === k) cls.push('out');
-      h += `<g class="${cls.join(' ')}" data-k="${k}" style="--c:${COLS[k % COLS.length]};--dx:${dx * 110}px;--dy:${dy * 110}px"><path class="hit" d="${dd}" style="stroke-width:${s * .7}"/><path class="ln" d="${dd}" style="stroke-width:${s * .11}"/><polygon points="${head}"/></g>`;
+      o += `<g class="${cls.join(' ')}" data-k="${k}" style="--dx:${dx * (w + 2) * s}px;--dy:${dy * (h + 2) * s}px"><polyline class="hit" points="${pl}"/><polyline class="ln" points="${pl}"/><polygon points="${head}"/></g>`;
     });
-    return h + '</svg>';
+    return o + '</svg>';
   }
   const LESSONS = [
     { id: 'regras', title: 'As regras', tier: 0, pages: [
@@ -119,11 +130,14 @@
 
   function play(el, pz, ctx) {
     let gone = new Set(), lives = pz.lives, errors = 0, hist = [], hl = -1, bad = -1, anim = -1, busy = false;
-    el.board.innerHTML = '<div class="ar-board"></div>';
-    el.side.innerHTML = '<p class="ar-lives" aria-live="polite"></p><p class="muted small">Toque numa seta para soltá-la. Ela só sai se a linha em frente à ponta estiver livre até a borda.</p>';
-    const box = el.board.firstChild, livesEl = el.side.querySelector('.ar-lives');
+    let grid = !!CDL.Store.get('ar:grid', false);
+    el.board.innerHTML = `<div class="ar-board" style="aspect-ratio:${pz.w + .4}/${pz.h + .4};width:min(var(--bw2), calc(74vh * ${(pz.w + .4) / (pz.h + .4)}))"></div>`;
+    el.side.innerHTML = '<p class="ar-lives" aria-live="polite"></p><p class="muted small">Toque numa seta para soltá-la. Ela só sai se a linha em frente à ponta estiver livre até a borda.</p><div class="row-btns"><button type="button" class="btn tog" data-a="grid" aria-pressed="false">Mostrar grade</button></div>';
+    const box = el.board.firstChild, livesEl = el.side.querySelector('.ar-lives'), gb = el.side.querySelector('[data-a=grid]');
+    const syncGrid = () => { gb.classList.toggle('on', grid); gb.setAttribute('aria-pressed', grid); };
+    gb.onclick = () => { grid = !grid; CDL.Store.set('ar:grid', grid); syncGrid(); render(); }; syncGrid();
     function render() {
-      box.innerHTML = svg(pz, gone, { hl, bad, anim });
+      box.innerHTML = svg(pz, gone, { hl, bad, anim, grid });
       livesEl.innerHTML = `Vidas: ${'<b class="heart">♥</b>'.repeat(lives)}${'<b class="heart off">♥</b>'.repeat(Math.max(0, pz.lives - lives))} · ${pz.arrows.length - gone.size} setas restantes`;
     }
     box.addEventListener('click', e => {
@@ -159,5 +173,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,75 15,45 40,45"/><polyline points="75,75 50,75" opacity=".45"/><polyline points="60,15 60,40" opacity=".45"/></g><g fill="currentColor"><polygon points="52,45 38,35 38,55"/><polygon points="38,75 52,65 52,85" opacity=".45"/><polygon points="60,52 50,38 70,38" opacity=".45"/></g></svg>';
-  CDL.register({ id: 'setas', name: 'Setas', tagline: 'Solte as setas na ordem certa, sem bater.', accent: 'ar', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, layers, free } });
+  CDL.register({ id: 'setas', name: 'Setas', tagline: 'Solte as setas na ordem certa, sem bater.', accent: 'ar', thumb, tiers: TIERS, lessons: LESSONS, generate, play, ver: 2, _test: { generate, layers, free } });
 })();
