@@ -23,6 +23,7 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 | Batalha Naval (`naval`) | Find the hidden fleet from row and column counts; ships never touch, not even diagonally |
 | Barracas (`barracas`) | Place one tent beside each tree from row and column counts; tents never touch |
 | Contas (`contas`) | Calcudoku: a Latin square where every outlined cage reaches its target with its operation |
+| Interruptores (`luzes`) | Lights out: each touch flips a light and its neighbours; only board sizes with a unique answer |
 | Conexões (`conexoes`) | 16 words, 4 hidden groups of 4 |
 | Criptograma (`criptograma`) | Brazilian proverbs under a letter substitution |
 | Quente ou Frio (`quentefrio`) | Guess a secret word by its semantic "temperature" |
@@ -161,7 +162,7 @@ session kept across reloads, and a password reset that reaches the Auth emulator
   a reason; there are none. Its first run found and fixed: three game colours below 4.5:1 contrast in light mode, a
   Sudoku board marked as an ARIA grid without rows, grey text on the highlighted crossword clue, and crossword cells
   whose accessible name did not match their visible letter.
-- **Performance budgets** (`perf.spec.mjs`): the home screen downloads at most 450 KB and is on screen within 1.5 s; it
+- **Performance budgets** (`perf.spec.mjs`): the home screen downloads at most 600 KB (uncompressed) and is on screen within 1.5 s; it
   never loads the 390 KB guess list of Palavra Oculta or, signed out, the Firebase SDK; a level of each game's hardest
   tier is playable within 2.5 s. These run as their own Playwright project after the others, one at a time, so CPU
   contention from parallel tests does not skew the timings.

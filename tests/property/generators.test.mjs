@@ -133,6 +133,15 @@ const contracts = {
       assert.equal(seen.size, c.cells.length, 'cages are connected');
     }
   },
+  luzes: (pz, g) => {
+    const { n } = pz;
+    assert.equal(JSON.stringify(g._test.solve(n, new Array(n * n).fill(0))), '[]', 'the board size has a unique answer for every pattern');
+    assert.equal(JSON.stringify(g._test.solve(n, pz.lights)), JSON.stringify(pz.sol), 'the solver finds exactly the touches the puzzle was built from');
+    assert.equal(pz.sol.length, g.tiers[pz.t].k, 'the tier\'s number of touches');
+    const st = pz.lights.slice(); pz.sol.forEach(i => g._test.press(n, st, i));
+    assert.ok(st.every(v => !v), 'those touches turn every light off');
+    assert.ok(pz.lights.some(v => v), 'something is lit to begin with');
+  },
   oculta: (pz, g) => assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list'),
   criptograma: pz => {
     assert.ok(Object.entries(pz.enc).every(([a, b]) => a !== b), 'no letter maps to itself');

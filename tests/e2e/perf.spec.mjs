@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import { GAMES, unlock } from './helpers.mjs';
 
 export const BUDGET = {
-  homeKB: 450, // everything the home screen downloads (uncompressed; GitHub Pages serves it gzipped)
+  homeKB: 600, // everything the home screen downloads (uncompressed; GitHub Pages serves it gzipped). Raised from 450 when the catalogue grew to 21 games
   homeReadyMs: 1500, // navigation start until the game cards are on screen
   levelReadyMs: 2500 // click on a hardest-tier level until the board is playable (puzzles are generated in the browser)
 };

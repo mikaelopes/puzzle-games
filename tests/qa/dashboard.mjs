@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = path.join(ROOT, 'qa-report');
 const report = JSON.parse(fs.readFileSync(path.join(OUT, 'results.json'), 'utf8'));
-const NAMES = { sudoku: 'Sudoku', shikaku: 'Shikaku', detetive: 'Detetive', cruzadas: 'Palavras cruzadas', caminho: 'Ligar os pontos', setas: 'Setas', rainhas: 'Rainhas', sollua: 'Sol e Lua', nonograma: 'Nonograma', minado: 'Campo Minado', kakuro: 'Kakuro', pontes: 'Pontes', naval: 'Batalha Naval', barracas: 'Barracas', contas: 'Contas', conexoes: 'Conexões', criptograma: 'Criptograma', quentefrio: 'Quente ou Frio', oculta: 'Palavra Oculta', letras: 'Sete Letras' };
+const NAMES = { sudoku: 'Sudoku', shikaku: 'Shikaku', detetive: 'Detetive', cruzadas: 'Palavras cruzadas', caminho: 'Ligar os pontos', setas: 'Setas', rainhas: 'Rainhas', sollua: 'Sol e Lua', nonograma: 'Nonograma', minado: 'Campo Minado', kakuro: 'Kakuro', pontes: 'Pontes', naval: 'Batalha Naval', barracas: 'Barracas', contas: 'Contas', luzes: 'Interruptores', conexoes: 'Conexões', criptograma: 'Criptograma', quentefrio: 'Quente ou Frio', oculta: 'Palavra Oculta', letras: 'Sete Letras' };
 const GAMES = Object.keys(NAMES);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 

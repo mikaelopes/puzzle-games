@@ -22,7 +22,7 @@
 [data-acc=dt]{--acc:light-dark(#7136b8,#bd97ff)}[data-acc=cw]{--acc:light-dark(#0a7f73,#4fd1c0)}
 [data-acc=zp]{--acc:light-dark(#c2255c,#ff8fb3)}[data-acc=ar]{--acc:light-dark(#b35c00,#ffb15c)}[data-acc=rq]{--acc:light-dark(#9c36b5,#e599f7)}
 [data-acc=sl]{--acc:light-dark(#0b7285,#66d9e8)}[data-acc=ng]{--acc:light-dark(#277a37,#69db7c)}[data-acc=cx]{--acc:light-dark(#4f7f0b,#a9e34b)}
-[data-acc=ct]{--acc:light-dark(#8a3a9a,#e3a1f0)}[data-acc=bk]{--acc:light-dark(#2f6b2a,#8fd384)}[data-acc=nv]{--acc:light-dark(#1c4f8a,#7ab8ff)}[data-acc=pn]{--acc:light-dark(#087f5b,#63e6be)}[data-acc=kk]{--acc:light-dark(#1864ab,#74c0fc)}[data-acc=lt]{--acc:light-dark(#a03f00,#ffa45c)}[data-acc=mn]{--acc:light-dark(#3d4a5c,#b0bccc)}[data-acc=cp]{--acc:light-dark(#364fc7,#91a7ff)}[data-acc=qf]{--acc:light-dark(#e03131,#ff8787)}[data-acc=oc]{--acc:light-dark(#0b7285,#66d9e8)}
+[data-acc=lz]{--acc:light-dark(#8a5a00,#ffd166)}[data-acc=ct]{--acc:light-dark(#8a3a9a,#e3a1f0)}[data-acc=bk]{--acc:light-dark(#2f6b2a,#8fd384)}[data-acc=nv]{--acc:light-dark(#1c4f8a,#7ab8ff)}[data-acc=pn]{--acc:light-dark(#087f5b,#63e6be)}[data-acc=kk]{--acc:light-dark(#1864ab,#74c0fc)}[data-acc=lt]{--acc:light-dark(#a03f00,#ffa45c)}[data-acc=mn]{--acc:light-dark(#3d4a5c,#b0bccc)}[data-acc=cp]{--acc:light-dark(#364fc7,#91a7ff)}[data-acc=qf]{--acc:light-dark(#e03131,#ff8787)}[data-acc=oc]{--acc:light-dark(#0b7285,#66d9e8)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;
@@ -351,6 +351,13 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .qf-bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}.qf-bar i{display:block;height:100%;background:var(--hc)}
 .qf-r.win{--hc:#2f9e44}.qf-r.hot{--hc:#e03131}.qf-r.warm{--hc:#f76707}.qf-r.mild{--hc:#fab005}.qf-r.cold{--hc:#4dabf7}
 .qc .xm{font-size:calc(var(--bw2) / var(--n) * .42);color:color-mix(in srgb,var(--ink) 60%,transparent);font-weight:800;line-height:1}
+/* Interruptores */
+.lz-board{--bw2:var(--bw,min(92vw,500px));width:var(--bw2);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:max(3px,calc(var(--bw2) / var(--n) * .08));user-select:none}
+.ex .lz-board{--bw2:min(50vw,160px)}
+.lzc{aspect-ratio:1;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:18%;background:color-mix(in srgb,var(--ink) 6%,var(--paper));padding:0;cursor:pointer;transition:background .12s,box-shadow .12s}
+.lzc.on{background:light-dark(#ffcf3f,#ffd166);border-color:light-dark(#b07f00,#ffe7a3);box-shadow:0 0 calc(var(--bw2) / var(--n) * .35) light-dark(#ffcf3f88,#ffd16666)}
+.lzc.hl{outline:4px solid var(--acc);outline-offset:2px}
+.lz-info{font-size:1.05rem}
 /* Contas */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ct-board{--bw2:var(--bw,min(92vw,520px));--cs:calc(var(--bw2) / var(--n));width:var(--bw2);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border:2px solid var(--ink);user-select:none}
@@ -463,6 +470,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 <script src="js/naval.js"></script>
 <script src="js/barracas.js"></script>
 <script src="js/contas.js"></script>
+<script src="js/luzes.js"></script>
 <script src="js/conexoes.js"></script>
 <script src="js/criptograma.js"></script>
 <script src="js/quentefrio.js"></script>
