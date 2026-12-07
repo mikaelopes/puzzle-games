@@ -13,7 +13,7 @@ test.beforeEach(async ({ context }, info) => {
 test('daily streak: shown on the home screen, extended by today\'s challenge, shared without spoilers', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./');
-  await page.evaluate(([a, b]) => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ sudoku: { lv: {}, ls: {}, dy: { [a]: 1, [b]: 1 } }, rainhas: { lv: {}, ls: {}, dy: {}, tu: 2 } })); }, [daysAgo(1), daysAgo(2)]);
+  await page.evaluate(([a, b]) => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ sudoku: { lv: {}, ls: {}, dy: { [a]: 1, [b]: 1 } }, rainhas: { lv: {}, ls: {}, dy: {}, tu: 1 } })); }, [daysAgo(1), daysAgo(2)]);
   await page.reload();
   await expect(page.locator('.streak b')).toHaveText('2 dias seguidos');
   await expect(page.locator('.streak')).toContainText('Faça um desafio hoje');
@@ -64,7 +64,7 @@ test('achievements: earned on the first win, announced once, listed on the home 
 
 test('players who already had progress are not flooded with old achievements', async ({ page }) => {
   await page.goto('./');
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ rainhas: { lv: { '0-0': { s: 3, t: 40 } }, ls: {}, dy: {} } })); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ rainhas: { lv: { '0-0': { s: 3, t: 40 } }, ls: {}, dy: {}, tu: 1 } })); });
   await page.reload();
   await page.goto('./#rainhas'); await page.click('.lv[data-t="0"][data-l="1"]'); await page.waitForSelector('#hint');
   await solveWithHints(page, 'rainhas');

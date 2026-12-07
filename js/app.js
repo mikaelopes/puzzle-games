@@ -16,8 +16,10 @@
   const tierOpen = (id, t) => t === 0 || doneIn(id, t - 1) >= UNLOCK;
   const lvlOpen = (id, t, l) => tierOpen(id, t) && (l === 0 || gp(id).lv[`${t}-${l - 1}`] || gp(id).lv[`${t}-${l}`]);
   const totalDone = id => Object.keys(gp(id).lv).length;
-  // the first-time tutorial is done (tu 1), skipped (tu 2), or implied by any earlier progress in the game
-  const tutDone = id => { const P = gp(id); return !!(P.tu || Object.keys(P.lv).length || Object.keys(P.ls).length || Object.keys(P.dy).length); };
+  // every player sees each game's tutorial at least once, earlier progress or not: finishing it (tu 1) or skipping it from
+  // inside (tu 2) both count
+  const tutDone = id => !!gp(id).tu;
+  const hasProg = id => { const P = gp(id); return !!(Object.keys(P.lv).length || Object.keys(P.ls).length || Object.keys(P.dy).length); };
   const stars = n => `<span class="stars" aria-label="${n} de 3 estrelas">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
   let session = null;
   function nextLv(id) {
@@ -83,16 +85,16 @@
         </div>
       </header>
       <section class="band games-s" aria-labelledby="h-games"><h2 id="h-games">Jogos</h2>
-        <div class="games">${[...order.filter(tutDone), ...order.filter(id => !tutDone(id))].map(id => {
-          const g = games[id], nx = nextLv(id), fresh = !tutDone(id);
-          return `<article class="gcard${fresh ? ' fresh' : ''}" data-acc="${g.accent}"><a href="#${id}" class="gl"><div class="thumb">${g.thumb}${fresh ? '<span class="badge-new">Novo</span>' : ''}</div><div><h3>${g.name}</h3><p>${g.tagline}</p></div></a>
-          <div class="row-btns">${fresh ? `<button type="button" class="btn pri" data-learn="${id}">Aprender a jogar</button><span class="small muted">≈ 2 min</span>`
+        <div class="games">${[...order.filter(id => tutDone(id) || hasProg(id)), ...order.filter(id => !tutDone(id) && !hasProg(id))].map(id => {
+          const g = games[id], nx = nextLv(id), fresh = !tutDone(id), old = fresh && hasProg(id);
+          return `<article class="gcard${fresh ? ' fresh' : ''}" data-acc="${g.accent}"><a href="#${id}" class="gl"><div class="thumb">${g.thumb}${fresh ? `<span class="badge-new">${old ? 'Tutorial' : 'Novo'}</span>` : ''}</div><div><h3>${g.name}</h3><p>${g.tagline}</p></div></a>
+          <div class="row-btns">${fresh ? `<button type="button" class="btn pri" data-learn="${id}">${old ? 'Fazer o tutorial' : 'Aprender a jogar'}</button><span class="small muted">≈ 2 min</span>`
             : `${nx ? `<button type="button" class="btn pri" data-next="${id}">Jogar · ${nx[2]}</button>` : ''}<a class="btn" href="#${id}">${nx ? 'Abrir' : 'Abrir o jogo'}</a>`}</div></article>`;
         }).join('')}</div>
       </section>
       <section class="band daily" aria-labelledby="h-daily">
-        <div class="daily-h"><div><h2 id="h-daily">Desafios de hoje</h2><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média. Nos jogos novos, o tutorial vem antes.</p></div>${streakHTML()}</div>
-        <div class="drows">${order.map(id => { const g = games[id], ok = gp(id).dy[d], fresh = !tutDone(id); return `<button type="button" class="trow" data-acc="${g.accent}" data-daily="${id}"><span class="mini">${g.thumb}</span><span class="tn">${g.name}</span><span class="${ok ? 'ok' : 'go'}">${ok ? 'Feito ✓' : fresh ? 'Aprender + jogar' : 'Jogar'}</span></button>`; }).join('')}</div>
+        <div class="daily-h"><div><h2 id="h-daily">Desafios de hoje</h2><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média. Em cada jogo, o tutorial vem antes da primeira partida.</p></div>${streakHTML()}</div>
+        <div class="drows">${order.map(id => { const g = games[id], ok = gp(id).dy[d], fresh = !tutDone(id); return `<button type="button" class="trow" data-acc="${g.accent}" data-daily="${id}"><span class="mini">${g.thumb}</span><span class="tn">${g.name}</span><span class="${ok ? 'ok' : 'go'}">${fresh ? (hasProg(id) ? 'Tutorial + jogar' : 'Aprender + jogar') : ok ? 'Feito ✓' : 'Jogar'}</span></button>`; }).join('')}</div>
       </section>
       ${achHTML()}
       <section class="band how">
@@ -115,7 +117,9 @@
     leave(); const g = games[id]; setAcc(g); const P = gp(id);
     app.innerHTML = `
       <header class="band hub-h"><a href="#inicio" class="back">← Início</a><div class="hub-t"><div class="thumb">${g.thumb}</div><div><h1>${g.name}</h1><p class="lead">${g.tagline}</p></div></div></header>
-      ${tutDone(id) ? statsHTML(id) : `<section class="band learn-c"><h2>Primeira vez em ${g.name}?</h2><p>Em 3 passos rápidos: as regras, como vencer e uma partida de treino com dicas.</p><div class="row-btns"><button type="button" class="btn pri big" data-learn>Aprender a jogar</button></div></section>`}
+      ${tutDone(id) ? '' : hasProg(id) ? `<section class="band learn-c"><h2>Falta o tutorial de ${g.name}</h2><p>Todo jogador vê o tutorial uma vez: as regras, como vencer e uma partida de treino. Se já souber jogar, é só pular. Depois, o jogo segue de onde você parou.</p><div class="row-btns"><button type="button" class="btn pri big" data-learn>Fazer o tutorial</button></div></section>`
+        : `<section class="band learn-c"><h2>Primeira vez em ${g.name}?</h2><p>Em 3 passos rápidos: as regras, como vencer e uma partida de treino com dicas.</p><div class="row-btns"><button type="button" class="btn pri big" data-learn>Aprender a jogar</button></div></section>`}
+      ${tutDone(id) || hasProg(id) ? statsHTML(id) : ''}
       <section class="band"><h2>Escola <span class="muted small">${Object.keys(P.ls).length} de ${g.lessons.length} lições</span></h2><p class="muted">Comece pelas regras. Cada lição termina com um botão para praticar.</p>
         <div class="lessons">${g.lessons.map((L, k) => `<button type="button" class="lcard${P.ls[L.id] ? ' done' : ''}" data-ls="${k}"><span class="n">${k + 1}</span><span>${L.title}<small>${g.tiers[L.tier].name}</small></span>${P.ls[L.id] ? '<span class="ok">✓</span>' : ''}</button>`).join('')}</div></section>
       <section class="band"><h2>Trilha</h2>
@@ -170,7 +174,7 @@
         : `<div class="win-box"><span class="trophy" aria-hidden="true">🏆</span><p>${g.win || g.tagline}</p></div>
           <p><b>Estrelas:</b> ★★★ sem dicas · ★★ com até 2 dicas · ★ com mais.</p>
           <p>Agora vem uma <b>partida de treino</b>, a mais fácil. Se travar, toque em <b>Dica</b>: ela mostra onde olhar e explica o porquê.</p>${after ? `<p class="small muted">Depois do treino, vamos para ${after}.</p>` : ''}`;
-      app.innerHTML = `<div class="band lesson tut"><a href="#${id}" class="back">← ${g.name}</a><p class="brand" aria-live="polite">Primeira vez · passo ${step + 1} de 3</p><h1 tabindex="-1">${step ? 'Como vencer' : `Como jogar ${g.name}`}</h1>
+      app.innerHTML = `<div class="band lesson tut"><a href="#${id}" class="back">← ${g.name}</a><p class="brand" aria-live="polite">Tutorial · passo ${step + 1} de 3</p><h1 tabindex="-1">${step ? 'Como vencer' : `Como jogar ${g.name}`}</h1>
         <div class="dots" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>
         <div class="lbody">${body}</div>
         <div class="row-btns tut-btns">${step ? '<button type="button" class="btn" id="prev">Anterior</button>' : ''}<button type="button" class="btn pri" id="next">${step ? 'Jogar o treino' : 'Próximo'}</button><button type="button" class="btn ghost" id="skip">Já sei jogar</button></div></div>`;

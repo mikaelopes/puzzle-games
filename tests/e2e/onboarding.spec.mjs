@@ -1,5 +1,5 @@
 // First-time players: the home screen lists the games before the daily challenges, and every way into a game a player
-// has never played goes through a short tutorial (rules, how to win, a guided practice game) first.
+// has not seen the tutorial of yet (new and existing players alike) goes through a short tutorial (rules, how to win, a guided practice game) first.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { watchErrors, solveWithHints, seedTut } from './helpers.mjs';
@@ -66,6 +66,15 @@ test('"Já sei jogar" skips straight to where the player was going, once and for
   await expect(page.locator('.pt')).toHaveText('Desafio do dia');
 });
 
+test('"Pular treino" leaves the practice game for the destination', async ({ page }) => {
+  await fresh(page);
+  await page.click('[data-daily="naval"]'); await page.click('#next'); await page.click('#next');
+  await expect(page.locator('.pt')).toHaveText('Treino · Iniciante 1');
+  await page.getByRole('button', { name: 'Pular treino' }).click();
+  await expect(page.locator('.pt')).toHaveText('Desafio do dia');
+  expect((await prog(page)).naval.tu).toBe(2);
+});
+
 test('"Aprender a jogar" on the home screen ends on the game page', async ({ page }) => {
   await fresh(page);
   await page.locator('[data-learn="luzes"]').click();
@@ -90,26 +99,42 @@ test('a friend\'s challenge link teaches a newcomer first, then plays the same b
   await expect(friend.locator('.tut .brand')).toContainText('passo 1 de 3');
   await friend.click('#next');
   await expect(friend.locator('.tut')).toContainText('o desafio do seu amigo');
-  await friend.click('#skip');
+  await friend.click('#next');
+  await solveWithHints(friend, 'caminho');
+  await friend.getByRole('button', { name: 'Aceitar o desafio do amigo' }).click();
   await expect(friend.locator('.pt')).toContainText('Desafio de amigo');
   expect(await friend.locator('.board').innerHTML()).toBe(board);
 });
 
-test('players with earlier progress are never sent to the tutorial', async ({ page }) => {
+test('players who already played see the tutorial once too, then carry on where they were', async ({ page }) => {
   await page.goto('./');
   for (const P of [{ lv: { '0-0': { s: 3, t: 40 } }, ls: {}, dy: {} }, { lv: {}, ls: { regras: 1 }, dy: {} }, { lv: {}, ls: {}, dy: { '2026-01-01': 1 } }]) {
     await page.evaluate(P => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ rainhas: P })); }, P);
-    await page.goto('./#rainhas'); await page.reload();
-    await expect(page.locator('.stats')).toBeVisible();
+    await page.goto('./#inicio'); await page.reload();
+    const card = page.locator('.gcard', { hasText: 'Rainhas' });
+    await expect(card).toContainText('Fazer o tutorial');
+    await page.goto('./#rainhas');
+    await expect(page.locator('.learn-c')).toContainText('Falta o tutorial');
     await page.click('[data-daily]');
-    await expect(page.locator('.pt')).toHaveText('Desafio do dia');
-    await page.goto('./#inicio');
+    await expect(page.locator('.tut h1')).toHaveText('Como jogar Rainhas');
   }
+  // once done, it never comes back, and the earlier results are still there
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ rainhas: { lv: { '0-0': { s: 3, t: 40 } }, ls: {}, dy: {} } })); });
+  await page.goto('./#rainhas'); await page.reload();
+  await page.click('[data-daily]'); await page.click('#next'); await page.click('#next');
+  await solveWithHints(page, 'rainhas');
+  await page.getByRole('button', { name: 'Ir para o Desafio do dia' }).click();
+  await expect(page.locator('.pt')).toHaveText('Desafio do dia');
+  const P = (await prog(page)).rainhas;
+  expect(P.tu).toBe(1);
+  expect(P.lv['0-0'].s).toBe(3); // the practice did not overwrite a better result
+  await page.goto('./#inicio'); await page.click('[data-daily="rainhas"]');
+  await expect(page.locator('.pt')).toHaveText('Desafio do dia');
 });
 
 test('the game page shows the player\'s numbers', async ({ page }) => {
   await page.goto('./');
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ kakuro: { lv: { '0-0': { s: 3, t: 75 }, '0-1': { s: 2, t: 50 }, '1-0': { s: 1, t: 200 } }, ls: {}, dy: {} } })); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ kakuro: { lv: { '0-0': { s: 3, t: 75 }, '0-1': { s: 2, t: 50 }, '1-0': { s: 1, t: 200 } }, ls: {}, dy: {}, tu: 1 } })); });
   await page.goto('./#kakuro'); await page.reload();
   const stats = page.locator('.stats');
   await expect(stats).toContainText('3 de 60');

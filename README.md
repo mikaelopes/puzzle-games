@@ -41,12 +41,13 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 The home screen lists the games first; the daily challenges come after them, and achievements after that, folded.
 Per-game numbers (levels, stars, best time per tier, the last seven daily challenges) live on each game's page.
 
-Every way into a game the player has never played (a level, the daily challenge, a friend's challenge link, the
-"Aprender a jogar" button) first runs a three-step tutorial: the rules (the game's first lesson page), how to win (the
-game's `win` text and the star rule), and a practice game on Iniciante 1 with a coach mark on the hint button. Winning it
-counts as level 1 and leads on to where the player was going; "Já sei jogar" and "Pular treino" skip it. The choice is
-stored as `tu` in the game's progress (1 done, 2 skipped) and synced with the account; any earlier progress in a game
-counts as having done its tutorial, so existing players never see it.
+Every way into a game whose tutorial the player has not seen yet (a level, the daily challenge, a friend's challenge
+link, the "Aprender a jogar" button) first runs a three-step tutorial: the rules (the game's first lesson page), how to
+win (the game's `win` text and the star rule), and a practice game on Iniciante 1 with a coach mark on the hint button.
+Winning it counts as level 1 (a better earlier result is kept) and leads on to where the player was going; "Já sei
+jogar" and "Pular treino" skip the rest of it. Every player sees it at least once per game, including players who
+already had progress: their results stay, and the game page and home card say the tutorial is missing. The outcome is
+stored as `tu` in the game's progress (1 finished, 2 skipped) and synced with the account.
 
 ## Keeping players coming back
 
@@ -109,7 +110,7 @@ Every push and pull request runs the whole suite in GitHub Actions; the site is 
 | Solver bot | `npm run test:e2e` | A browser wins a level of every game using only the hints, on desktop and a phone |
 | Accessibility ([axe-core](https://github.com/dequelabs/axe-core)) | `npm run test:e2e` | WCAG 2.1 A/AA on every screen, light and dark mode |
 | Engagement features | `npm run test:e2e` | Streak, sharing, achievements and challenge links, end to end |
-| First-time tutorial | `npm run test:e2e` | Home order, the tutorial in front of every way into a new game, skipping, migration of existing players, per-game stats, axe on every step |
+| First-time tutorial | `npm run test:e2e` | Home order, the tutorial in front of every way into a game until it has been seen, skipping, existing players see it once, per-game stats, axe on every step |
 | Performance budgets | `npm run test:e2e` | Home download size, what the home screen must not load, time to a playable board |
 
 `npm test` runs the first three (Node only). Rules and account tests need Java 21 for the Firestore emulator; `firebase emulators:exec` starts and stops the emulators around the run. The browser suites use [Playwright Test](https://playwright.dev) (`npx playwright install chromium` once).
