@@ -6,16 +6,19 @@
 (() => {
   const { Store, U } = CDL;
   const CFG = window.CDL_FB && window.CDL_FB.apiKey ? window.CDL_FB : null;
-  const FB_V = '10.12.2', COL = 'progress', MAX = 700000, TOMB = 90 * 864e5;
+  const FB_V = '10.12.2', COL = 'progress', MAX = 700000, MAX_KEYS = 1800, TOMB = 90 * 864e5;
 
   // ---------- merge (pure, testable) ----------
   // progress: each level keeps the best result (more stars, then lower time); lessons and daily challenges are unioned
+  // Keys come out sorted, so the same data always serialises to the same string whichever device merged it
+  // (cloud.js compares strings to decide whether to write; unsorted output made two devices rewrite forever).
+  const sorted = o => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   function mergeProg(a, b) {
     const out = {};
-    for (const id of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+    for (const id of [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].sort()) {
       const x = (a || {})[id] || {}, y = (b || {})[id] || {}, lv = { ...(x.lv || {}) };
       for (const [k, v] of Object.entries(y.lv || {})) { const p = lv[k]; if (!p || v.s > p.s || (v.s === p.s && v.t < p.t)) lv[k] = v; }
-      out[id] = { lv, ls: { ...(x.ls || {}), ...(y.ls || {}) }, dy: { ...(x.dy || {}), ...(y.dy || {}) } };
+      out[id] = { lv: sorted(lv), ls: sorted({ ...(x.ls || {}), ...(y.ls || {}) }), dy: sorted({ ...(x.dy || {}), ...(y.dy || {}) }) };
     }
     return out;
   }
@@ -29,13 +32,17 @@
         const pa = L.d.p ? JSON.parse(L.d.p) : null, pb = R.d.p ? JSON.parse(R.d.p) : null;
         if (pa || pb) d.p = JSON.stringify(mergeProg(pa, pb)); t.p = Math.max(lt, rt); continue;
       }
-      const src = rt > lt ? R : L;
-      if (k in src.d) d[k] = src.d[k];
+      // same time on both sides: break the tie by content, never by side, so every device picks the same winner
+      const lv = L.d[k], rv = R.d[k];
+      const win = rt !== lt ? (rt > lt ? rv : lv) : lv === undefined ? rv : rv === undefined ? lv : (rv > lv ? rv : lv);
+      if (win !== undefined) d[k] = win;
       const tt = Math.max(lt, rt); if (k in d || now - tt < TOMB) t[k] = tt;
     }
-    // document size limit: drop the oldest games in progress
-    let size = JSON.stringify(d).length;
-    if (size > MAX) for (const k of Object.keys(d).filter(k => k.startsWith('s:')).sort((a, b) => (t[a] || 0) - (t[b] || 0))) { size -= d[k].length + k.length + 6; delete d[k]; if (size <= MAX) break; }
+    // document limits (bytes here, key counts in firestore.rules): drop the oldest games in progress, then old deletion records
+    let size = JSON.stringify(d).length, keys = Object.keys(d).length;
+    if (size > MAX || keys > MAX_KEYS) for (const k of Object.keys(d).filter(k => k.startsWith('s:')).sort((a, b) => (t[a] || 0) - (t[b] || 0))) { size -= d[k].length + k.length + 6; keys--; delete d[k]; if (size <= MAX && keys <= MAX_KEYS) break; }
+    const tk = Object.keys(t);
+    if (tk.length > 2 * MAX_KEYS) for (const k of tk.filter(k => !(k in d)).sort((a, b) => t[a] - t[b]).slice(0, tk.length - 2 * MAX_KEYS)) delete t[k];
     return { d, t };
   }
   const same = (a, b) => JSON.stringify(a.d) === JSON.stringify(b.d);
@@ -56,7 +63,7 @@
     } catch (e) { }
     return changed;
   }
-  CDL.cloudMerge = { merge, mergeProg };
+  CDL.cloudMerge = { merge, mergeProg, limits: { bytes: MAX, keys: MAX_KEYS } };
   if (!CFG) return;
 
   // ---------- Firebase ----------
@@ -67,7 +74,9 @@
     const base = `https://www.gstatic.com/firebasejs/${FB_V}/`;
     fb.ready = (window.__fbMock ? Promise.resolve(window.__fbMock) : Promise.all(['firebase-app', 'firebase-auth', 'firebase-firestore'].map(n => import(base + n + '.js'))).then(([a, u, f]) => ({ ...a, ...u, ...f })))
       .then(m => {
-        fb.m = m; const app = m.initializeApp(CFG); fb.auth = m.getAuth(app); fb.db = m.getFirestore(app);
+        fb.m = m; const { emulators, ...conf } = CFG; const app = m.initializeApp(conf); fb.auth = m.getAuth(app); fb.db = m.getFirestore(app);
+        // tests only: the config can point the SDK at the local Firebase emulators
+        if (emulators) { m.connectAuthEmulator(fb.auth, emulators.auth, { disableWarnings: true }); m.connectFirestoreEmulator(fb.db, emulators.host, emulators.firestore); }
         m.onAuthStateChanged(fb.auth, u => {
           fb.user = u;
           if (u) { Store.set('~on', 1); state = 'sync'; draw(); sync(); } else { state = 'out'; draw(); }
