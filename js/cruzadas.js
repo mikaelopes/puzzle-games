@@ -124,13 +124,13 @@
       render(); ctx.save();
       if (pz.sol.every((L, i) => L === ent[i])) ctx.solved();
     }
-    function jump(m) { const i = pz.words.indexOf(wordAt(cur, dir)); const e = pz.words[(i + m + pz.words.length) % pz.words.length]; dir = e.dir; cur = cellsOf(pz, e).find(x => !ent[x]) ?? cellsOf(pz, e)[0]; render(); }
+    function jump(m) { const i = pz.words.indexOf(wordAt(cur, dir)); const e = pz.words[(i + m + pz.words.length) % pz.words.length]; dir = e.dir; cur = cellsOf(pz, e)[0]; render(); }
     grid.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; if (i === cur && wordAt(i, dir === 'A' ? 'D' : 'A')) dir = dir === 'A' ? 'D' : 'A'; cur = i; if (!wordAt(cur, dir)) dir = dir === 'A' ? 'D' : 'A'; render(); });
     el.board.querySelector('.kb').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) type(b.dataset.k); });
     el.board.querySelectorAll('.nav').forEach(b => b.onclick = () => jump(+b.dataset.m));
     el.side.addEventListener('click', e => {
       const li = e.target.closest('li[data-n]');
-      if (li) { const d = li.parentElement.dataset.d, wd = pz.words.find(x => x.dir === d && x.num === +li.dataset.n); dir = d; cur = cellsOf(pz, wd).find(x => !ent[x]) ?? cellsOf(pz, wd)[0]; render(); return; }
+      if (li) { const d = li.parentElement.dataset.d, wd = pz.words.find(x => x.dir === d && x.num === +li.dataset.n); dir = d; cur = cellsOf(pz, wd)[0]; render(); return; }
       const a = e.target.closest('[data-a]'); if (!a) return;
       if (a.dataset.a === 'check') { bad = new Set(U.range(w * h).filter(i => ent[i] && ent[i] !== pz.sol[i])); ctx.assist(); ctx.say(bad.size ? `${bad.size} letra(s) errada(s) marcada(s).` : 'Nenhuma letra errada até aqui.'); render(); }
       if (a.dataset.a === 'word') { const wd = wordAt(cur, dir); if (!wd) return; ctx.assist(); ctx.assist(); hist.push(ent.slice()); for (const i of cellsOf(pz, wd)) { ent[i] = pz.sol[i]; revealed.add(i); bad.delete(i); } ctx.say(`<b>${wd.word.toUpperCase()}</b>: ${U.esc(wd.clue)}.`); render(); ctx.save(); if (pz.sol.every((L, i) => L === ent[i])) ctx.solved(); }
