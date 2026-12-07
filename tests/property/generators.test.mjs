@@ -99,6 +99,21 @@ const contracts = {
     assert.equal(JSON.stringify(sizes.sort()), JSON.stringify([...pz.fleet].sort()), 'the ships are exactly the fleet');
     assert.ok(Object.keys(pz.given).length <= pz.fleet.length, 'few revealed cells');
   },
+  barracas: (pz, g) => {
+    const { n } = pz, N = n * n, st = new Uint8Array(N), trees = new Set(pz.trees);
+    g._test.engine(pz, st);
+    assert.ok(g._test.solved(pz, st), 'solvable by logic from the counts alone, so the answer is unique');
+    const tents = [...st.keys()].filter(i => st[i] === 2);
+    assert.equal(JSON.stringify(tents), JSON.stringify(pz.sol), 'the logic finds the intended tents');
+    assert.equal(tents.length, pz.trees.length, 'one tent per tree');
+    for (let y = 0; y < n; y++) assert.equal(tents.filter(i => (i / n | 0) === y).length, pz.rows[y], 'row counts match');
+    for (let x = 0; x < n; x++) assert.equal(tents.filter(i => i % n === x).length, pz.cols[x], 'column counts match');
+    const on = new Set(tents);
+    for (const i of tents) { assert.ok(!trees.has(i), 'no tent on a tree'); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const y = (i / n | 0) + a, x = i % n + b; if ((a || b) && y >= 0 && y < n && x >= 0 && x < n) assert.ok(!on.has(y * n + x), 'tents never touch'); } }
+    const adj = (t, i) => Math.abs(t - i) === n || (Math.abs(t - i) === 1 && (t / n | 0) === (i / n | 0));
+    const match = new Map(), aug = (t, seen) => tents.some(i => { if (!adj(t, i) || seen.has(i)) return false; seen.add(i); if (!match.has(i) || aug(match.get(i), seen)) { match.set(i, t); return true; } return false; });
+    assert.ok(pz.trees.every(t => aug(t, new Set())), 'every tree gets its own tent next to it');
+  },
   oculta: (pz, g) => assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list'),
   criptograma: pz => {
     assert.ok(Object.entries(pz.enc).every(([a, b]) => a !== b), 'no letter maps to itself');
