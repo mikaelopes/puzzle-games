@@ -38,6 +38,9 @@ const a11yCols = [['light', 'desktop'], ['dark', 'desktop'], ['light', 'mobile']
 const a11yRow = (label, re) => `<tr><th scope="row">${label}</th>${a11yCols.map(([s, p]) => mark(find('a11y.spec.mjs', new RegExp(`^${s} mode › ${re}`), p))).join('')}</tr>`;
 const a11y = a11yRow('Home screen', 'home screen$') + GAMES.map(id => a11yRow(NAMES[id], `${id}: `)).join('');
 
+// engagement features: one row per test
+const feats = rows.filter(r => r.file === 'features.spec.mjs' && r.project === 'desktop').map(r => `<tr><th scope="row">${esc(r.title)}</th>${mark(r)}</tr>`).join('');
+
 // performance: every "metric" annotation, as a meter against its budget
 const metrics = rows.flatMap(r => r.annotations.filter(a => a.type === 'metric').map(a => JSON.parse(a.description)));
 const perf = metrics.map(m => {
@@ -98,6 +101,10 @@ ${failures.length ? `<h2>Failures</h2>${failures.map(r => `<div class="fail">${e
 <p class="muted"><a href="https://github.com/dequelabs/axe-core">axe-core</a>, WCAG 2.1 A and AA, on each game's page, first lesson, play screen and hint state.</p>
 <div class="wrap"><table><thead><tr><th></th><th>Light · desktop</th><th>Dark · desktop</th><th>Light · phone</th><th>Dark · phone</th></tr></thead><tbody>${a11y}</tbody></table></div>
 
+<h2>Streak, achievements and challenges</h2>
+<p class="muted">The engagement features, played end to end in the browser.</p>
+<div class="wrap"><table><thead><tr><th></th><th>Desktop</th></tr></thead><tbody>${feats}</tbody></table></div>
+
 <h2>Performance budgets</h2>
 <p class="muted">Measured in CI on desktop Chromium. A bar turns amber past 75% of its budget; a test fails above it.</p>
 <div class="wrap"><table><thead><tr><th></th><th>Measured</th><th>Budget</th><th>Use of budget</th></tr></thead><tbody>${perf}</tbody></table></div>
@@ -110,7 +117,7 @@ ${failures.length ? `<h2>Failures</h2>${failures.map(r => `<div class="fail">${e
 <tr><th scope="row">Golden levels</th><td>Track levels never change silently</td></tr>
 <tr><th scope="row">Security rules</th><td><code>firestore.rules</code> on the Firestore emulator</td></tr>
 <tr><th scope="row">Account end to end</th><td>Real Firebase SDK in Chromium against the Auth and Firestore emulators</td></tr>
-<tr><th scope="row">Browser (this page)</th><td>Solver bot, accessibility and performance budgets</td></tr>
+<tr><th scope="row">Browser (this page)</th><td>Solver bot, accessibility, engagement features and performance budgets</td></tr>
 </tbody></table></div>
 
 <p style="margin-top:28px"><a href="playwright/index.html">Full Playwright report</a> · <a href="results.json">results.json</a> · <a href="https://github.com/mikaelopes/puzzle-games">Source</a></p>

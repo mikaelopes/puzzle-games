@@ -152,13 +152,14 @@
   }
 
   // ---------- Play ----------
-  function start(id, mode, t, l, seed, from) {
+  // vs: a friend's result from a challenge link ({ time, s }), to compare on the win dialog
+  function start(id, mode, t, l, seed, from, vs) {
     const fromHome = from === 'home';
     leave(); const g = games[id]; setAcc(g);
     const key = mode === 'track' ? `${t}-${l}` : mode === 'daily' ? `d-${today()}` : `f-${seed}`;
     const sk = `s:${id}:${g.ver ? 'v' + g.ver + ':' : ''}${key}`;
     const s = mode === 'track' ? U.hashStr(`${id}:${t}:${l}`) : mode === 'daily' ? U.hashStr(`${id}:dia:${today()}`) : seed;
-    const label = mode === 'track' ? `${g.tiers[t].name} · Nível ${l + 1}` : mode === 'daily' ? `Desafio do dia` : `Livre · ${g.tiers[t].name}`;
+    const label = vs ? `Desafio de amigo · ${g.tiers[t].name}` : mode === 'track' ? `${g.tiers[t].name} · Nível ${l + 1}` : mode === 'daily' ? `Desafio do dia` : `Livre · ${g.tiers[t].name}`;
     app.innerHTML = `<div class="band"><p class="muted">Montando o quebra-cabeça…</p></div>`;
     setTimeout(() => {
       let pz;
@@ -195,8 +196,11 @@
           const next = mode === 'track' ? (l + 1 < LEVELS ? [t, l + 1] : t + 1 < g.tiers.length && tierOpen(id, t + 1) ? [t + 1, 0] : null) : null;
           const k = mode === 'daily' ? streakNow() : null;
           const shareText = [`Caderno de Lógica · ${g.name}`, `${label} · ${fmt(time)} · ${'★'.repeat(st)}${'☆'.repeat(3 - st)} · ${as ? `${as} dica${as > 1 ? 's' : ''}` : 'sem dicas'}`,
-            k && k.current > 1 ? `🔥 ${k.current} dias seguidos` : '', `${SITE}#${id}`].filter(Boolean).join('\n');
-          setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas e verificações: <b>${as}</b></p>${st < 3 ? '<p class="small muted">Resolva sem dicas para ganhar 3 estrelas.</p>' : ''}${k ? `<p class="streak-won">🔥 <b>${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</b> de desafio do dia</p>` : ''}${achLine(unlocked)}`,
+            k && k.current > 1 ? `🔥 ${k.current} dias seguidos` : '', `Consegue bater? ${SITE}#vs/${id}/${t}/${s}/${time}/${st}`].filter(Boolean).join('\n');
+          // better result: more stars, then less time
+          const beat = vs && (st > vs.s || (st === vs.s && time < vs.time)), tie = vs && st === vs.s && time === vs.time;
+          const vsHTML = vs ? `<p class="vs-res">Você: <b>${fmt(time)}</b> ${stars(st)}<br>Amigo: <b>${fmt(vs.time)}</b> ${stars(vs.s)}</p><p class="vs-verdict"><b>${tie ? 'Empate!' : beat ? 'Você venceu o desafio!' : 'Seu amigo venceu desta vez.'}</b> Compartilhe para devolver o desafio.</p>` : '';
+          setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas e verificações: <b>${as}</b></p>${st < 3 ? '<p class="small muted">Resolva sem dicas para ganhar 3 estrelas.</p>' : ''}${k ? `<p class="streak-won">🔥 <b>${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</b> de desafio do dia</p>` : ''}${vsHTML}${achLine(unlocked)}`,
             [{ label: 'Compartilhar', keep: true, fn: () => share(shareText) }, { label: 'Voltar', fn: () => { const to = fromHome ? '#inicio' : '#' + id; location.hash === to ? route() : (location.hash = to.slice(1)); } },
               next ? { label: 'Próximo nível', primary: true, fn: () => start(id, 'track', next[0], next[1]) } : { label: 'Outro jogo livre', primary: true, fn: () => start(id, 'free', t, 0, Date.now() >>> 0) }]), 450);
         }
@@ -213,9 +217,17 @@
     }, 30);
   }
 
+  // a challenge link: the same board a friend solved, and the result to beat
+  function challenge(id, t, seed, vs) {
+    const g = games[id]; home();
+    modal(`<h2>Desafio de um amigo</h2><p>Um amigo resolveu um <b>${g.name}</b> (${g.tiers[t].name}) em <b>${fmt(vs.time)}</b> ${stars(vs.s)}.</p><p>Você joga exatamente o mesmo quebra-cabeça. Consegue fazer melhor?</p>`,
+      [{ label: 'Agora não', fn: () => history.replaceState(null, '', '#inicio') }, { label: 'Aceitar', primary: true, fn: () => { history.replaceState(null, '', '#' + id); start(id, 'free', t, 0, seed, null, vs); } }]);
+  }
   function route() {
     const h = location.hash.slice(1);
     document.querySelectorAll('.modal').forEach(m => m.remove());
+    const vs = h.match(/^vs\/([a-z]+)\/(\d)\/(\d{1,10})\/(\d{1,6})\/([1-3])$/);
+    if (vs && games[vs[1]] && +vs[2] < games[vs[1]].tiers.length) return challenge(vs[1], +vs[2], +vs[3] >>> 0, { time: +vs[4], s: +vs[5] });
     if (games[h]) hub(h); else home();
   }
   // the account brought progress from another device: reload it and redraw (without interrupting an open game)

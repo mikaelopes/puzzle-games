@@ -30,6 +30,21 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 - **Lessons and teaching hints:** each game has short lessons; hints say where to look and which technique applies before revealing anything.
 - **Progress:** 5 tiers × 12 levels per game, stars (3 without hints), a daily challenge, autosave.
 
+## Keeping players coming back
+
+- **Daily streak:** consecutive days with at least one daily challenge, in any game. One missed day per week is forgiven
+  when the days around it were played. Shown on the home screen with the record.
+- **Sharing:** the win dialog shares the result without spoilers (game, time, stars, hints, streak) through the phone's
+  share sheet or the clipboard.
+- **Challenge a friend:** the shared text ends with a link (`#vs/<game>/<tier>/<seed>/<time>/<stars>`) that opens exactly
+  the same puzzle for the friend and compares both results at the end. Levels are generated from a seed, so the link is
+  all it takes: nothing is stored on a server.
+- **Achievements:** 14 goals (first page, explorer, stars, no hints, master levels, streaks, a marathon of every daily
+  challenge in one day...), with progress meters on the home screen.
+
+Streak and achievements are computed from the progress record (`js/conquistas.js`), so they follow the player across
+devices through the existing account merge with no change to the data model or to `firestore.rules`.
+
 No dependencies and no build step: open `index.html` or serve the folder (`python3 -m http.server`).
 
 ## Code layout
@@ -75,12 +90,16 @@ Every push and pull request runs the whole suite in GitHub Actions; the site is 
 | Account end to end | `npm run test:account` | The real Firebase SDK in Chromium against the Auth + Firestore emulators |
 | Solver bot | `npm run test:e2e` | A browser wins a level of every game using only the hints, on desktop and a phone |
 | Accessibility ([axe-core](https://github.com/dequelabs/axe-core)) | `npm run test:e2e` | WCAG 2.1 A/AA on every screen, light and dark mode |
+| Engagement features | `npm run test:e2e` | Streak, sharing, achievements and challenge links, end to end |
 | Performance budgets | `npm run test:e2e` | Home download size, what the home screen must not load, time to a playable board |
 
 `npm test` runs the first three (Node only). Rules and account tests need Java 21 for the Firestore emulator; `firebase emulators:exec` starts and stops the emulators around the run. The browser suites use [Playwright Test](https://playwright.dev) (`npx playwright install chromium` once).
 
 ### Property-based tests
 
+- **Streak and achievements** (`tests/property/streak.test.mjs`): a streak is never longer than the days played,
+  playing today adds exactly one day, splitting the same days across games changes nothing, and solving more never takes
+  an achievement away.
 - **Progress merge** (`tests/property/merge.test.mjs`): `mergeProg` is commutative, associative and idempotent;
   it never loses a level, a star, a lesson or a daily challenge, and keeps the best result. The document merge lets the
   newest change win (deletions included), and **two devices and the server converge after syncing in any order**.

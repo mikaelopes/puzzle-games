@@ -70,3 +70,36 @@ test('players who already had progress are not flooded with old achievements', a
   await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
   await expect(page.locator('.modal .ach-new')).toHaveCount(0);
 });
+
+test('challenge link: the shared result opens the same board for a friend and compares the results', async ({ page, browser }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.click('[data-daily="caminho"]'); await page.waitForSelector('#hint');
+  const board = await page.locator('.board').innerHTML();
+  await solveWithHints(page, 'caminho');
+  await page.getByRole('button', { name: 'Compartilhar' }).click();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  const link = text.match(/Consegue bater\? (\S+)/)[1];
+  expect(link).toMatch(/#vs\/caminho\/2\/\d+\/\d+\/[1-3]$/);
+
+  // the friend: another browser profile, nothing saved
+  const friend = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+  const fErrors = watchErrors(friend);
+  await friend.goto(link.replace(/^https?:\/\/[^/]+\/(puzzle-games\/)?/, './'));
+  await expect(friend.locator('.modal h2')).toHaveText('Desafio de um amigo');
+  await friend.getByRole('button', { name: 'Aceitar' }).click();
+  await friend.waitForSelector('#hint');
+  await expect(friend.locator('.pt')).toContainText('Desafio de amigo');
+  expect(await friend.locator('.board').innerHTML()).toBe(board); // exactly the same puzzle
+  await expect(friend).toHaveURL(/#caminho$/);
+  await solveWithHints(friend, 'caminho');
+  await expect(friend.locator('.modal .vs-res')).toContainText('Amigo');
+  await expect(friend.locator('.modal .vs-verdict')).toContainText(/venceu|Empate/);
+  expect([...errors, ...fErrors]).toEqual([]);
+});
+
+test('a malformed challenge link just opens the home screen', async ({ page }) => {
+  await page.goto('./#vs/naoexiste/9/abc/1/7');
+  await expect(page.locator('.gcard').first()).toBeVisible();
+  await expect(page.locator('.modal')).toHaveCount(0);
+});
