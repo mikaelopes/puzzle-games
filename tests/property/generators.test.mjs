@@ -114,6 +114,25 @@ const contracts = {
     const match = new Map(), aug = (t, seen) => tents.some(i => { if (!adj(t, i) || seen.has(i)) return false; seen.add(i); if (!match.has(i) || aug(match.get(i), seen)) { match.set(i, t); return true; } return false; });
     assert.ok(pz.trees.every(t => aug(t, new Set())), 'every tree gets its own tent next to it');
   },
+  contas: (pz, g) => {
+    const { n } = pz, cand = g._test.fullCand(n);
+    g._test.propagate(pz, cand);
+    assert.ok(g._test.solvedBy(cand), 'solvable by logic from the cages alone, so the answer is unique');
+    assert.equal(JSON.stringify(cand.map(m => Math.log2(m))), JSON.stringify(pz.sol), 'the logic finds the intended grid');
+    for (let k = 0; k < n; k++) {
+      assert.equal(new Set(pz.sol.slice(k * n, k * n + n)).size, n, 'every row has each number once');
+      assert.equal(new Set(pz.sol.filter((_, i) => i % n === k)).size, n, 'every column has each number once');
+    }
+    const cover = pz.cages.flatMap(c => c.cells).sort((a, b) => a - b);
+    assert.equal(JSON.stringify(cover), JSON.stringify([...Array(n * n).keys()]), 'the cages cover the grid exactly once');
+    for (const c of pz.cages) {
+      assert.ok(g._test.fits(c, c.cells.map(i => pz.sol[i])), 'every cage adds up');
+      assert.ok(c.cells.length <= 4 && (c.op !== '-' && c.op !== '/' || c.cells.length === 2), 'subtraction and division take two cells');
+      const seen = new Set([c.cells[0]]), q = [c.cells[0]];
+      while (q.length) { const i = q.pop(); for (const j of c.cells) if (!seen.has(j) && (Math.abs(i - j) === n || (Math.abs(i - j) === 1 && (i / n | 0) === (j / n | 0)))) { seen.add(j); q.push(j); } }
+      assert.equal(seen.size, c.cells.length, 'cages are connected');
+    }
+  },
   oculta: (pz, g) => assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list'),
   criptograma: pz => {
     assert.ok(Object.entries(pz.enc).every(([a, b]) => a !== b), 'no letter maps to itself');

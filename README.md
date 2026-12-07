@@ -22,6 +22,7 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 | Pontes (`pontes`) | Connect islands with one or two non-crossing bridges so each has its number and all are linked |
 | Batalha Naval (`naval`) | Find the hidden fleet from row and column counts; ships never touch, not even diagonally |
 | Barracas (`barracas`) | Place one tent beside each tree from row and column counts; tents never touch |
+| Contas (`contas`) | Calcudoku: a Latin square where every outlined cage reaches its target with its operation |
 | Conexões (`conexoes`) | 16 words, 4 hidden groups of 4 |
 | Criptograma (`criptograma`) | Brazilian proverbs under a letter substitution |
 | Quente ou Frio (`quentefrio`) | Guess a secret word by its semantic "temperature" |
