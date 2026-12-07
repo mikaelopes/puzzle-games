@@ -224,9 +224,9 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .ar-svg{width:100%;height:100%;display:block}
 .ar-svg .dot{fill:var(--line)}
 .arw{cursor:pointer;transition:transform .3s ease-in,opacity .3s}
-.arw polyline{fill:none;stroke:var(--c);stroke-linecap:round;stroke-linejoin:round}
+.arw path{fill:none;stroke-linecap:round;stroke-linejoin:round}.arw .ln{stroke:var(--c)}.arw .hit{stroke:transparent;pointer-events:stroke}
 .arw polygon{fill:var(--c);stroke:var(--c);stroke-width:1.2;stroke-linejoin:round}
-.arw.hl polyline,.arw.hl polygon{stroke:var(--ink);filter:drop-shadow(0 0 2px var(--hl))}
+.arw.hl .ln,.arw.hl polygon{stroke:var(--ink);filter:drop-shadow(0 0 2px var(--hl))}
 .arw.out{transform:translate(var(--dx),var(--dy));opacity:0}
 .arw.bad{animation:shake .35s}
 @keyframes shake{25%{transform:translate(1.2px,0)}50%{transform:translate(-1.2px,0)}75%{transform:translate(1.2px,0)}}
