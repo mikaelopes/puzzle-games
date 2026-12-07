@@ -1,10 +1,10 @@
 # Caderno de Lógica
 
-Quebra-cabeças de lógica grátis no navegador, sem anúncios e sem compras: **Sudoku**, **Shikaku**, **Detetive** (mistério de posicionamento em uma planta de casa), **Palavras cruzadas**, **Ligar os pontos**, **Setas**, **Rainhas**, **Sol e Lua**, **Nonograma**, **Conexões**, **Criptograma** (ditados populares) e **Quente ou Frio** (palavra secreta por tema, com termômetro de proximidade).
+Quebra-cabeças de lógica grátis no navegador, sem anúncios e sem compras: **Sudoku**, **Shikaku**, **Detetive** (mistério de posicionamento em uma planta de casa), **Palavras cruzadas**, **Ligar os pontos**, **Setas**, **Rainhas**, **Sol e Lua**, **Nonograma**, **Conexões**, **Criptograma** (ditados populares) **Quente ou Frio** (palavra secreta por tema, com termômetro de proximidade) e **Palavra Oculta** (descubra a palavra de 4 a 7 letras pelas cores de cada letra).
 
 - **Níveis infinitos:** todos os quebra-cabeças são gerados no próprio navegador. Os níveis da trilha usam semente fixa, então "Médio 7" é sempre o mesmo jogo.
 - **Solução única garantida:** o Sudoku e o Shikaku só aceitam um jogo se um solucionador lógico consegue resolvê-lo sem chute. O Detetive confere a unicidade com busca completa. Ligar os pontos, Rainhas, Sol e Lua e Nonograma também só aceitam jogos resolvíveis por lógica, e as dicas usam o mesmo motor.
-- **Bancos próprios:** Conexões tem 56 categorias em português (inclusive jogos de palavras nos níveis altos); Quente ou Frio usa um banco de ~300 palavras em 8 temas, com subgrupos e características que definem a "distância" entre palavras.
+- **Bancos próprios:** Conexões tem 56 categorias em português (inclusive jogos de palavras nos níveis altos); Quente ou Frio usa um banco de ~300 palavras em 8 temas, com subgrupos e características que definem a "distância" entre palavras. Palavra Oculta sorteia entre ~3.900 palavras comuns (lista de frequência do português brasileiro, sem plurais, nomes e palavrões) e aceita ~63 mil palpites (`js/oculta-ok.js`, carregado só quando o jogo abre).
 - **Dificuldade por técnica:** no Sudoku, a faixa é definida pela técnica mais difícil que o jogo exige (único lugar, candidatos bloqueados, pares, X-Wing, Y-Wing).
 - **Escola:** lições por jogo. As de Sudoku e Shikaku mostram exemplos reais gerados na hora.
 - **Dicas que ensinam:** a dica diz onde olhar e qual técnica usar antes de mostrar a resposta.

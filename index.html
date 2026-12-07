@@ -22,7 +22,7 @@
 [data-acc=dt]{--acc:light-dark(#7136b8,#bd97ff)}[data-acc=cw]{--acc:light-dark(#0a7f73,#4fd1c0)}
 [data-acc=zp]{--acc:light-dark(#c2255c,#ff8fb3)}[data-acc=ar]{--acc:light-dark(#b35c00,#ffb15c)}[data-acc=rq]{--acc:light-dark(#9c36b5,#e599f7)}
 [data-acc=sl]{--acc:light-dark(#0b7285,#66d9e8)}[data-acc=ng]{--acc:light-dark(#2b8a3e,#69db7c)}[data-acc=cx]{--acc:light-dark(#5c940d,#a9e34b)}
-[data-acc=cp]{--acc:light-dark(#364fc7,#91a7ff)}[data-acc=qf]{--acc:light-dark(#e03131,#ff8787)}
+[data-acc=cp]{--acc:light-dark(#364fc7,#91a7ff)}[data-acc=qf]{--acc:light-dark(#e03131,#ff8787)}[data-acc=oc]{--acc:light-dark(#0b7285,#66d9e8)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;
@@ -309,6 +309,18 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .kb button.used{opacity:.4}
 .cp-fr{display:flex;flex-wrap:wrap;gap:4px}.cp-fr span{display:inline-flex;gap:3px;align-items:baseline;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:13px}.cp-fr span.ok{opacity:.4}
 @media (max-width:520px){.cp-c{width:24px}.cp-c b{height:28px;font-size:17px}.cp-txt{gap:10px 12px}}
+.oc-wrap{--g:light-dark(#0b7285,#1098ad);--y:light-dark(#e8590c,#d9480f);--x:light-dark(#868e96,#495057);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(96vw,520px)}
+.oc-grid{display:flex;flex-direction:column;gap:6px}.oc-row{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px}
+.oc-t{width:clamp(34px,min(58px,calc((92vw - 6px * (var(--n) - 1)) / var(--n)),calc((100svh - 390px) / var(--tr) - 6px)),64px);aspect-ratio:1;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:8px;font:800 clamp(18px,6vw,28px) Archivo,sans-serif;text-transform:uppercase;color:var(--ink)}
+.oc-t.in{border-color:var(--ink)}.oc-row.on .oc-t.cur{border-color:color-mix(in srgb,var(--acc) 70%,transparent)}
+.oc-t.g,.oc-t.y,.oc-t.x{color:#fff;border-color:transparent}.oc-t.g{background:var(--g)}.oc-t.y{background:var(--y)}.oc-t.x{background:var(--x)}
+.oc-t.y{background-image:radial-gradient(circle at 82% 18%,#fff8 0 3px,transparent 3.5px)}
+.oc-row.shk{animation:shk .35s}.oc-live{min-height:1.4em;margin:0;text-align:center}
+@media(prefers-reduced-motion:no-preference){.oc-t.flip{animation:ocflip .45s both;animation-delay:var(--d)}@keyframes ocflip{0%{transform:rotateX(0);background:transparent;color:var(--ink);border-color:var(--ink)}49%{background:transparent;color:var(--ink);border-color:var(--ink)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}}
+.oc-kb{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:4px}.oc-kb div{display:flex;gap:4px;justify-content:center}
+.oc-kb button{flex:1;max-width:46px;min-height:clamp(40px,6.2svh,52px);border-radius:8px;border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);background:var(--paper);color:var(--ink);font:800 16px Archivo,sans-serif;padding:0;cursor:pointer}
+.oc-kb .wide{max-width:70px;flex:1.6;font-size:13px}.oc-kb .g{background:var(--g);color:#fff;border-color:transparent}.oc-kb .y{background:var(--y);color:#fff;border-color:transparent}.oc-kb .x{background:var(--x);color:#fff;border-color:transparent;opacity:.55}
+.oc-ex{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;color:#fff;font-weight:800;font-size:13px;margin:0 4px 0 0;vertical-align:-5px}.oc-ex.g{background:light-dark(#0b7285,#1098ad)}.oc-ex.y{background:light-dark(#e8590c,#d9480f)}.oc-ex.x{background:light-dark(#868e96,#495057)}
 .qf-wrap{width:var(--bw,min(94vw,560px));display:flex;flex-direction:column;gap:10px}
 .qf-clue{font-size:18px;margin:0}.qf-form{display:flex;gap:8px}.qf-in{flex:1;min-width:0;font:700 18px Archivo,sans-serif;padding:10px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);text-transform:uppercase}
 .qf-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
@@ -341,6 +353,8 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 <script src="js/conexoes.js"></script>
 <script src="js/criptograma.js"></script>
 <script src="js/quentefrio.js"></script>
+<script src="js/oculta-words.js"></script>
+<script src="js/oculta.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

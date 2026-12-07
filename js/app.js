@@ -40,7 +40,7 @@
         <div class="hero-t">
           <p class="brand">Caderno de Lógica</p>
           <h1>Quebra-cabeças de lógica, grátis e sem anúncios.</h1>
-          <p class="lead">Doze jogos com níveis infinitos, lições que ensinam as técnicas e dicas que explicam o porquê de cada jogada.</p>
+          <p class="lead">Treze jogos com níveis infinitos, lições que ensinam as técnicas e dicas que explicam o porquê de cada jogada.</p>
           ${lg ? `<button type="button" class="btn pri big" id="cont">Continuar: ${lg.name} · ${last.label}</button>` : ''}
         </div>
         <div class="today"><h2>Desafios de hoje</h2><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média</p>
