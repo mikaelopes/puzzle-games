@@ -1,4 +1,4 @@
-// Ligar os pontos: um caminho único que passa pelos números em ordem e cobre todas as casas
+// Ligar os pontos (connect the dots): a single path that visits the numbers in order and covers every cell
 (() => {
   const { U } = CDL;
   const TIERS = [
@@ -8,7 +8,7 @@
     { name: 'Difícil', desc: 'Grade 8×8, poucos números.', w: 8, keep: 0, walls: .14, lesson: 'paredes' },
     { name: 'Mestre', desc: 'Grade 9×9, o mínimo de números.', w: 9, keep: 0, walls: .16, lesson: 'fim' }
   ];
-  // vizinhos respeitando paredes (wall: Set de "a-b" com a<b)
+  // neighbours, respecting walls (wall: Set of "a-b" with a<b)
   const wkey = (a, b) => a < b ? a + '-' + b : b + '-' + a;
   function adjOf(n, walls) {
     return U.range(n * n).map(i => {
@@ -17,7 +17,7 @@
       return o.filter(j => !walls.has(wkey(i, j)));
     });
   }
-  // caminho hamiltoniano aleatório por "backbite"
+  // random Hamiltonian path via "backbite" moves
   function randomPath(n, r) {
     let p = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) p.push(y * n + (y % 2 ? n - 1 - x : x));
     const adj = adjOf(n, new Set());
@@ -29,7 +29,7 @@
     }
     return p;
   }
-  // conta soluções (até limit)
+  // counts solutions (up to limit)
   function solve(pz, limit = 2, nodeLimit = 150000) {
     const { n, nums } = pz, N = n * n, adj = adjOf(n, new Set(pz.walls));
     const K = Math.max(...nums), start = nums.indexOf(1), endC = nums.indexOf(K);
@@ -78,7 +78,7 @@
         }
         walls.push(...U.shuffle(r, cand).slice(0, Math.round(N * T.walls)));
       }
-      // números iniciais a cada 2 casas do caminho
+      // starting numbers every 2 cells along the path
       const idx = new Set([0, N - 1]); for (let k = 2; k < N - 1; k += 2) idx.add(k);
       const build = set => { const ks = [...set].sort((a, b) => a - b); const nums = Array(N).fill(0); ks.forEach((k, m) => nums[path[k]] = m + 1); return { n, nums, walls, path }; };
       let cur = new Set(idx); if (solve(build(cur)).count !== 1) continue;
@@ -93,7 +93,7 @@
     throw new Error('falhou');
   }
 
-  // ---------- Desenho ----------
+  // ---------- Drawing ----------
   function boardHTML(pz, path, opt = {}) {
     const { n, nums } = pz, ws = new Set(pz.walls); let h = `<div class="zp-board" style="--n:${n}">`;
     const inP = new Set(path), hl = new Set(opt.hl || []);
@@ -107,7 +107,7 @@
     if (opt.ghost && opt.ghost.length > 1) h += `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="zp-line ghost"><polyline points="${opt.ghost.map(pt).join(' ')}" style="stroke-width:${16 / n}"/></svg>`;
     return h + '</div>';
   }
-  const EX = (() => { // exemplo fixo 4×4 para as lições
+  const EX = (() => { // fixed 4×4 example for the lessons
     const path = [0, 1, 2, 3, 7, 6, 5, 4, 8, 12, 13, 9, 10, 14, 15, 11]; const nums = Array(16).fill(0);
     nums[0] = 1; nums[3] = 2; nums[12] = 3; nums[11] = 4; return { n: 4, nums, walls: [], path };
   })();
@@ -159,7 +159,7 @@
     });
     wrap.addEventListener('pointermove', e => {
       if (!drag) return; const i = cellAt(e); const before = path.length;
-      // mover rápido pode pular casas: avança uma por vez na direção do dedo
+      // a fast swipe can skip cells: step one cell at a time toward the finger
       if (i < 0 || i === path[path.length - 1]) return;
       const h = path[path.length - 1], hr = (h / n) | 0, hc = h % n, ir = (i / n) | 0, ic = i % n;
       if (hr === ir || hc === ic) { const d = hr === ir ? Math.sign(ic - hc) : Math.sign(ir - hr) * n; for (let x = h + d, g = 0; g < n; x += d, g++) { const len = path.length; step(x); if (x === i || path.length === len) break; } }

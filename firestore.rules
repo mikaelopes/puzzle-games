@@ -1,8 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cada pessoa lê e escreve só o próprio progresso.
-    match /progresso/{uid} {
+    // Each player reads and writes only their own progress.
+    match /progress/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }

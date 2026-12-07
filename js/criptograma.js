@@ -1,4 +1,4 @@
-// Criptograma: um ditado popular com cada letra trocada por outra. Descubra a troca.
+// Criptograma (cryptogram): a Brazilian proverb with every letter swapped for another. Crack the substitution.
 (() => {
   const { U } = CDL;
   const DITOS = `Água mole em pedra dura tanto bate até que fura|Quem tem boca vai a Roma|De grão em grão a galinha enche o papo|Mais vale um pássaro na mão do que dois voando|Quem não tem cão caça com gato|Em boca fechada não entra mosquito|Cão que ladra não morde|Deus ajuda quem cedo madruga|A pressa é inimiga da perfeição|Quem espera sempre alcança|Filho de peixe peixinho é|Quem com ferro fere com ferro será ferido|Antes tarde do que nunca|Diga-me com quem andas e te direi quem és|Cada macaco no seu galho|Pimenta nos olhos dos outros é refresco|Quem semeia vento colhe tempestade|Uma andorinha só não faz verão|Casa de ferreiro, espeto de pau|O seguro morreu de velho|Quem ri por último ri melhor|Gato escaldado tem medo de água fria|A cavalo dado não se olham os dentes|Depois da tempestade vem a bonança|Quem vê cara não vê coração|Nem tudo que reluz é ouro|O hábito não faz o monge|Devagar se vai ao longe|Em terra de cego quem tem um olho é rei|Para bom entendedor meia palavra basta|Onde há fumaça há fogo|Quem não arrisca não petisca|Mais vale prevenir do que remediar|A união faz a força|O que os olhos não veem o coração não sente|Quem procura acha|Macaco velho não mete a mão em cumbuca|Ladrão que rouba ladrão tem cem anos de perdão|Quem tudo quer tudo perde|Roupa suja se lava em casa|Santo de casa não faz milagre|Errar é humano|A ocasião faz o ladrão|Tempo é dinheiro|Quem canta seus males espanta|Há males que vêm para bem|Quem avisa amigo é|Uma mão lava a outra|Pau que nasce torto morre torto|Água parada não move moinho|Quem não chora não mama|Saco vazio não para em pé|Cachorro mordido de cobra tem medo de linguiça|Vaso ruim não quebra|O apressado come cru|Panela velha é que faz comida boa|Quem casa quer casa|Querer é poder|A esperança é a última que morre|Promessa é dívida|De médico e louco todo mundo tem um pouco|Amigos, amigos, negócios à parte|O pior cego é aquele que não quer ver|Recordar é viver|Quem não deve não teme|Cada cabeça, uma sentença|Quem é vivo sempre aparece|Dinheiro não traz felicidade|Nada como um dia após o outro|O peixe morre pela boca|Rei morto, rei posto|Quem planta colhe|Mente vazia, oficina do diabo|Uma coisa é uma coisa, outra coisa é outra coisa|Quem dá aos pobres empresta a Deus|Mais vale quem Deus ajuda do que quem cedo madruga|Olho por olho, dente por dente|Cobra que não anda não engole sapo|Quem não se comunica se trumbica|Aqui se faz, aqui se paga|Quem muito escolhe pouco acerta|Longe dos olhos, perto do coração|Quem conta um conto aumenta um ponto|É dando que se recebe|Quem guarda tem|Não se faz omelete sem quebrar os ovos|Tristeza não paga dívidas|Mais vale um gosto do que seis vinténs|Cada um sabe onde aperta o sapato|O barato sai caro`.split('|');
@@ -16,11 +16,11 @@
     const T = TIERS[t];
     const opts = DITOS.filter(d => { const n = letters(d).length; return n <= T.max && n >= T.min; });
     const text = U.pick(r, opts), plain = norm(text);
-    // troca sem nenhuma letra ficar igual a si mesma
+    // substitution where no letter maps to itself
     let key; do { key = U.shuffle(r, [...ABC]); } while (key.some((c, i) => c === ABC[i]));
     const enc = {}; [...ABC].forEach((c, i) => enc[c] = key[i]);
     const used = [...new Set(letters(text))];
-    // revela as letras menos frequentes primeiro? Não: as que mais ajudam sem entregar tudo, escolhidas ao acaso entre as usadas
+    // which letters to reveal: picked at random among the letters actually used
     const given = U.shuffle(r, used.slice()).slice(0, T.reveal).map(c => enc[c]);
     return { text, plain, enc, given };
   }
@@ -46,7 +46,7 @@
     let g = {}, hist = [], cur = null, hl = new Set(), fixed = new Set(pz.given);
     for (const c of pz.given) g[c] = dec[c];
     const cnt = {}; code.forEach(c => c && (cnt[c] = (cnt[c] || 0) + 1));
-    // palavras
+    // words
     const words = []; let w = [];
     [...plain].forEach((ch, i) => { if (ch === ' ') { if (w.length) words.push(w); w = []; } else w.push(i); }); if (w.length) words.push(w);
     el.board.innerHTML = `<div class="cp-wrap"><div class="cp-txt"></div><div class="kb">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, k) => `<div>${[...row].map(ch => `<button type="button" data-k="${ch}">${ch}</button>`).join('')}${k === 2 ? '<button type="button" data-k="BS" class="wide" aria-label="Apagar">⌫</button>' : ''}</div>`).join('')}</div></div>`;
@@ -88,7 +88,7 @@
       const wrong = codes.filter(c => g[c] && g[c] !== dec[c]);
       if (wrong.length) { hl = new Set(wrong); render(); return ctx.say(`${wrong.length > 1 ? 'Os códigos destacados estão errados' : 'O código destacado está errado'}.`, [{ label: 'Apagar', fn: () => { hist.push({ ...g }); wrong.forEach(c => delete g[c]); hl = new Set(); render(); ctx.say(''); ctx.save(); } }]); }
       const open = codes.filter(c => !g[c]); if (!open.length) return;
-      // prefere palavra de 1 letra, depois a letra mais frequente
+      // prefer a one-letter word, then the most frequent code
       const one = words.find(ix => ix.length === 1 && code[ix[0]] && !g[code[ix[0]]]);
       let c, why;
       if (one) { c = code[one[0]]; why = `Uma palavra de uma letra só: em português, quase sempre A, E ou O. Aqui é <b>${dec[c]}</b>.`; }

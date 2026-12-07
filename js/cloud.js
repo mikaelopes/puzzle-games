@@ -1,15 +1,15 @@
-// Conta e sincronização: entrar com Google ou e-mail (Firebase) e guardar o progresso de cada pessoa na nuvem.
-// Sem configuração (js/firebase-config.js vazio, como na cópia do Claude) nada disto aparece e tudo fica só no aparelho.
-// O SDK do Firebase só é baixado quando a pessoa abre "Entrar", ou na abertura se ela já entrou antes neste aparelho.
-// Dados: um documento por pessoa em progresso/{uid}: { d: {chave: json}, t: {chave: hora da última mudança}, at }.
-// As regras do Firestore deixam cada pessoa ler e escrever só o próprio documento.
+// Account and sync: sign in with Google or email (Firebase) and keep each player's progress in the cloud.
+// Without a config (js/firebase-config.js empty, as in the Claude copy) none of this shows and everything stays on the device.
+// The Firebase SDK is only downloaded when the player opens "Entrar" (sign in), or at startup if they signed in on this device before.
+// Data: one document per player at progress/{uid}: { d: {key: json}, t: {key: time of last change}, at }.
+// The Firestore rules let each player read and write only their own document.
 (() => {
   const { Store, U } = CDL;
   const CFG = window.CDL_FB && window.CDL_FB.apiKey ? window.CDL_FB : null;
-  const FB_V = '10.12.2', COL = 'progresso', MAX = 700000, TOMB = 90 * 864e5;
+  const FB_V = '10.12.2', COL = 'progress', MAX = 700000, TOMB = 90 * 864e5;
 
-  // ---------- junção (pura, testável) ----------
-  // progresso: em cada nível fica a melhor nota (mais estrelas, depois menor tempo); lições e desafios do dia somam
+  // ---------- merge (pure, testable) ----------
+  // progress: each level keeps the best result (more stars, then lower time); lessons and daily challenges are unioned
   function mergeProg(a, b) {
     const out = {};
     for (const id of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
@@ -19,7 +19,7 @@
     }
     return out;
   }
-  // o resto (partidas em andamento, última partida, preferências): vale a versão mais nova, inclusive uma remoção
+  // everything else (games in progress, last game, preferences): the newest version wins, deletions included
   function merge(L, R, now = Date.now()) {
     L = L || { d: {}, t: {} }; R = R || { d: {}, t: {} };
     const d = {}, t = {};
@@ -33,7 +33,7 @@
       if (k in src.d) d[k] = src.d[k];
       const tt = Math.max(lt, rt); if (k in d || now - tt < TOMB) t[k] = tt;
     }
-    // limite do documento: tira as partidas em andamento mais antigas
+    // document size limit: drop the oldest games in progress
     let size = JSON.stringify(d).length;
     if (size > MAX) for (const k of Object.keys(d).filter(k => k.startsWith('s:')).sort((a, b) => (t[a] || 0) - (t[b] || 0))) { size -= d[k].length + k.length + 6; delete d[k]; if (size <= MAX) break; }
     return { d, t };
@@ -102,7 +102,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && fb.user) sync(); else if (fb.user) { clearTimeout(timer); sync(); } });
   if (Store.get('~on', 0)) load().catch(() => { });
 
-  // ---------- interface ----------
+  // ---------- UI ----------
   const MSG = {
     'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'Não há conta com este e-mail. Use "Criar conta".',
     'auth/invalid-email': 'Este e-mail não parece válido.', 'auth/email-already-in-use': 'Já existe conta com este e-mail. Use "Entrar".', 'auth/weak-password': 'A senha precisa de pelo menos 6 caracteres.',

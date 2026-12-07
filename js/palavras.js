@@ -1,4 +1,4 @@
-// Banco de palavras (pt-BR) para as palavras cruzadas: [palavra, dica, dificuldade 1-3]
+// Word bank (pt-BR) for the crosswords: [word, clue, difficulty 1-3]
 CDL.PALAVRAS = [
   ['casa', 'Lugar onde se mora', 1], ['gato', 'Felino doméstico que mia', 1], ['cão', 'Melhor amigo do homem', 1],
   ['sol', 'Estrela que ilumina a Terra', 1], ['lua', 'Satélite natural da Terra', 1], ['mar', 'Grande extensão de água salgada', 1],

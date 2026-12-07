@@ -1,4 +1,4 @@
-// Interface: telas, progresso, cronômetro, dicas e vitória
+// UI: screens, progress, timer, hints and the win dialog
 (() => {
   const { games, order, Store, U } = CDL;
   const LEVELS = 12, UNLOCK = 4;
@@ -30,7 +30,7 @@
   }
   function leave() { app.onclick = null; if (session) { session.stop(); session = null; } }
 
-  // ---------- Início ----------
+  // ---------- Home ----------
   function home() {
     leave(); setAcc(null);
     const last = Store.get('last', null); const lg = last && games[last.g];
@@ -69,7 +69,7 @@
     scrollTo(0, 0);
   }
 
-  // ---------- Página do jogo ----------
+  // ---------- Game page ----------
   function hub(id) {
     leave(); const g = games[id]; setAcc(g); const P = gp(id);
     app.innerHTML = `
@@ -96,7 +96,7 @@
     scrollTo(0, 0);
   }
 
-  // ---------- Lição ----------
+  // ---------- Lesson ----------
   function lesson(id, k) {
     leave(); const g = games[id], L = g.lessons[k]; let page = 0;
     const draw = () => {
@@ -116,7 +116,7 @@
     setAcc(g); draw();
   }
 
-  // ---------- Partida ----------
+  // ---------- Play ----------
   function start(id, mode, t, l, seed, from) {
     const fromHome = from === 'home';
     leave(); const g = games[id]; setAcc(g);
@@ -176,10 +176,10 @@
     document.querySelectorAll('.modal').forEach(m => m.remove());
     if (games[h]) hub(h); else home();
   }
-  // a conta trouxe progresso de outro aparelho: relê e redesenha (sem interromper uma partida aberta)
+  // the account brought progress from another device: reload it and redraw (without interrupting an open game)
   CDL.refresh = force => { prog = Store.get('p', {}); if (!session || force) route(); };
   addEventListener('hashchange', route);
-  // links para o endereço atual (ex.: voltar do jogo para a página do jogo) não disparam hashchange
+  // links to the current address (e.g. back from a game to its page) do not fire hashchange
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;

@@ -1,4 +1,4 @@
-// Setas: toque numa seta para ela sair pela direção que aponta; só sai se o caminho até a borda estiver livre
+// Setas (arrows): tap an arrow to slide it out the way it points; it only leaves if the path to the edge is clear
 (() => {
   const { U } = CDL;
   const TIERS = [
@@ -8,7 +8,7 @@
     { name: 'Difícil', desc: 'Grade 13×16, labirinto cheio.', w: 13, h: 16, len: 22, lives: 3, lesson: 'cadeia' },
     { name: 'Mestre', desc: 'Grade 16×20, setas enormes.', w: 16, h: 20, len: 30, lives: 2, lesson: 'mestre' }
   ];
-  const D = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // cima, direita, baixo, esquerda
+  const D = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // up, right, down, left
   const STYLES = ['reto', 'serpente', 'serpente', 'caracol', 'caracol', 'caracol'];
   const mover = (w, h) => (i, k) => { const y = ((i / w) | 0) + D[k][0], x = i % w + D[k][1]; return y < 0 || x < 0 || y >= h || x >= w ? -1 : y * w + x; };
   const ray = (w, h, i, d) => { const o = [], st = mover(w, h); let c = st(i, d); while (c >= 0) { o.push(c); c = st(c, d); } return o; };
@@ -18,7 +18,7 @@
     const dirOf = (from, to) => [0, 1, 2, 3].find(k => step(from, k) === to);
     let best = null;
     for (let att = 0; att < 8; att++) {
-      // 1) divide a grade inteira em caminhos (serpentes, caracóis, retas)
+      // 1) split the whole grid into paths (snakes, spirals, straight lines)
       const own = new Int16Array(N).fill(-1); let paths = [];
       const freeN = i => nbs(i).filter(j => own[j] < 0).length;
       for (;;) {
@@ -32,7 +32,7 @@
           const tail = P[P.length - 1];
           const cand = [0, 1, 2, 3].filter(k => { const j = step(tail, k); return j >= 0 && own[j] < 0; });
           if (!cand.length) break;
-          // não deixar casas isoladas para trás
+          // do not leave isolated cells behind
           const lonely = cand.filter(k => freeN(step(tail, k)) === 0);
           let k;
           if (lonely.length) k = lonely[0];
@@ -47,13 +47,13 @@
         }
         paths.push(P);
       }
-      // casas soltas: gruda na ponta de um caminho vizinho, se der
+      // loose cells: attach them to the end of a neighbouring path when possible
       paths.forEach((P, id) => {
         if (P.length !== 1) return; const c = P[0];
         for (const j of nbs(c)) { const Q = paths[own[j]]; if (Q.length < 2) continue; if (Q[Q.length - 1] === j) { Q.push(c); own[c] = own[j]; P.length = 0; return; } if (Q[0] === j) { Q.unshift(c); own[c] = own[j]; P.length = 0; return; } }
       });
       paths = paths.filter(P => P.length);
-      // 2) simula a resolução: escolhe a direção de cada seta no momento em que ela consegue sair; corta as travadas
+      // 2) simulate solving: pick each arrow's direction at the moment it can leave; split the stuck ones
       let alive = paths.map(P => P.slice()); const done = [];
       const owner = new Int16Array(N).fill(-1); alive.forEach((P, k) => P.forEach(i => owner[i] = k));
       const gone = new Uint8Array(N);
@@ -73,14 +73,14 @@
         if (pick) {
           const { k, o } = pick; done.push({ cells: o.body, d: o.d }); for (const i of o.body) { owner[i] = -1; gone[i] = 1; } alive[k] = null; continue;
         }
-        // ninguém sai: corta a seta mais comprida em duas
+        // nobody can leave: split the longest arrow in two
         let kk = -1; alive.forEach((P, k) => { if (P && P.length >= 2 && (kk < 0 || P.length > alive[kk].length)) kk = k; });
         if (kk < 0) { okAll = false; break; }
         const P = alive[kk], cut = 1 + U.int(r, P.length - 1);
         alive[kk] = P.slice(0, cut); alive.push(P.slice(cut)); alive[alive.length - 1].forEach(i => owner[i] = alive.length - 1);
       }
       if (!okAll) continue;
-      // a ordem de saída é a inversa da montagem: a primeira a sair é a última da lista
+      // exit order is the reverse of construction: the first to leave is the last in the list
       const cand = { w, h, arrows: done.reverse(), lives: T.lives, filled: 1 };
       cand.depth = layers(cand);
       const L = cand.arrows.map(a => a.cells.length), ones = L.filter(x => x === 1).length;
@@ -89,13 +89,13 @@
     }
     return best;
   }
-  // setas que podem sair agora
+  // arrows that can leave right now
   function free(pz, gone) {
     const { w, h } = pz, own = new Int16Array(w * h).fill(-1);
     pz.arrows.forEach((a, k) => { if (!gone.has(k)) for (const i of a.cells) own[i] = k; });
     return pz.arrows.map((a, k) => !gone.has(k) && ray(w, h, a.cells[0], a.d).every(i => own[i] < 0));
   }
-  // profundidade de dependência (quantas "camadas" até liberar tudo)
+  // dependency depth (how many "layers" until everything is free)
   function layers(pz) { const gone = new Set(); let L = 0; while (gone.size < pz.arrows.length) { const f = free(pz, gone); if (!f.some(Boolean)) return 999; f.forEach((ok, k) => ok && gone.add(k)); L++; } return L; }
 
   function svg(pz, gone, opt = {}) {
@@ -144,7 +144,7 @@
     box.addEventListener('click', e => {
       const g = e.target.closest('[data-k]'); if (g) release(+g.dataset.k);
     });
-    // ---------- animação: a seta anda pelo próprio caminho (o corpo segue a ponta) ----------
+    // ---------- animation: the arrow travels along its own path (the body follows the head) ----------
     const S = 10, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function geom(k) {
       const a = pz.arrows[k], { w, h } = pz;
@@ -171,7 +171,7 @@
       const dur = bump ? 420 : Math.min(800, 180 + travel / S * 28), t0 = performance.now();
       const frame = now => {
         const p = Math.min(1, (now - t0) / dur);
-        // sucesso: acelera até sair; erro: avança até encostar e volta
+        // success: accelerate out; mistake: move until touching the blocker, then come back
         const e = bump ? (p < .45 ? (p / .45) ** 2 : 1 - ((p - .45) / .55) ** .7 * 1) : p * p * (1.4 - .4 * p);
         const tip = G.B + travel * Math.max(0, e);
         ln.setAttribute('stroke-dashoffset', -(tip - G.B));
@@ -205,7 +205,7 @@
     function hint() {
       if (lives <= 0) return; ctx.assist();
       const f = free(pz, gone);
-      // prefere uma seta livre que, ao sair, libere outra
+      // prefer a free arrow whose exit frees another one
       let pickK = -1, bestGain = -1;
       f.forEach((ok, k) => { if (!ok) return; const g2 = new Set(gone); g2.add(k); const gain = free(pz, g2).filter(Boolean).length; if (gain > bestGain) { bestGain = gain; pickK = k; } });
       if (pickK < 0) return;

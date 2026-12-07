@@ -1,11 +1,11 @@
-// Palavra Oculta: descubra a palavra em poucas tentativas. Cada letra do palpite diz se está no lugar certo, em outro lugar ou fora.
+// Palavra Oculta (hidden word): find the word in a few tries. Each letter of a guess says right spot, elsewhere or absent.
 (() => {
   const { U } = CDL, W = window.OCULTA_WORDS;
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const ANS = {}; for (const n in W.ans) ANS[n] = W.ans[n].split(' ');
   const ACC = {}; for (const w of W.acc.split(' ')) ACC[norm(w)] = w;
   const show = w => (ACC[w] || w).toUpperCase();
-  // palpites aceitos: arquivo grande, carregado só quando o jogo abre
+  // accepted guesses: a large file, loaded only when the game opens
   let okReady = null;
   function loadOk() {
     if (okReady) return okReady;
@@ -26,7 +26,7 @@
     const T = TIERS[t], L = ANS[T.n], pool = L.slice(0, Math.max(60, Math.round(L.length * T.top)));
     return { t, w: U.pick(r, pool) };
   }
-  // 2 = lugar certo, 1 = está na palavra em outro lugar, 0 = não está (com letras repetidas contadas certo)
+  // 2 = right spot, 1 = in the word elsewhere, 0 = absent (repeated letters counted correctly)
   function score(g, a) {
     const n = a.length, res = new Array(n).fill(0), left = {};
     for (let i = 0; i < n; i++) if (g[i] === a[i]) res[i] = 2; else left[a[i]] = (left[a[i]] || 0) + 1;
@@ -34,7 +34,7 @@
     return res;
   }
   const code = r => r.join('');
-  // modo rigoroso: as letras certas ficam no lugar e as de outro lugar têm de aparecer
+  // strict mode: right-spot letters must stay put and elsewhere letters must be used
   function strictErr(g, hist) {
     for (const h of hist) {
       const need = {};
@@ -47,7 +47,7 @@
     return '';
   }
   const fits = (w, hist) => hist.every(h => code(score(h.w, w)) === code(h.r));
-  // melhor palpite: o que divide as possibilidades restantes no maior número de grupos
+  // best guess: the one that splits the remaining candidates into the most groups
   function bestGuess(cands, pool, r) {
     if (cands.length <= 2) return cands[0];
     const tryList = (pool.length > 260 ? U.shuffle(r, pool.slice()).slice(0, 260) : pool).concat(cands.slice(0, 80));

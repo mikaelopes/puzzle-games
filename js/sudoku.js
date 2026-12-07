@@ -1,4 +1,4 @@
-// Sudoku: gerador com dificuldade por técnica, dicas explicadas e lições com exemplos reais
+// Sudoku: generator graded by technique, explained hints and lessons with real examples
 (() => {
   const { U } = CDL;
   const ROW = i => (i / 9) | 0, COL = i => i % 9, BOX = i => ((ROW(i) / 3) | 0) * 3 + ((COL(i) / 3) | 0);
@@ -17,7 +17,7 @@
   const digits = m => { const a = []; for (let d = 1; d <= 9; d++) if (m & BIT(d)) a.push(d); return a; };
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
 
-  // ---------- Força bruta (contagem de soluções, grade cheia) ----------
+  // ---------- Brute force (solution counting, full grid) ----------
   function brute(g0, limit, r) {
     const g = g0.slice(); const rm = Array(9).fill(0), cm = Array(9).fill(0), bm = Array(9).fill(0);
     for (let i = 0; i < 81; i++) if (g[i]) {
@@ -45,7 +45,7 @@
     return { count, sol };
   }
 
-  // ---------- Motor lógico ----------
+  // ---------- Logic engine ----------
   const TECH = {
     hs: { name: 'Único lugar', lvl: 1 }, ns: { name: 'Único candidato', lvl: 2 },
     lc: { name: 'Candidatos bloqueados', lvl: 3 }, np: { name: 'Par nu', lvl: 4 },
@@ -181,7 +181,7 @@
     return { solved: g.every(v => v), hardest, adv, g };
   }
 
-  // ---------- Gerador ----------
+  // ---------- Generator ----------
   const TIERS = [
     { name: 'Iniciante', desc: 'Muitas pistas. Só precisa achar o "único lugar".', max: 1, min: 0, target: 42, lesson: 'hs' },
     { name: 'Fácil', desc: 'Único lugar e único candidato.', max: 2, min: 1, target: 30, lesson: 'ns' },
@@ -207,7 +207,7 @@
     return best;
   }
 
-  // ---------- Desenho estático (lições e exemplos) ----------
+  // ---------- Static drawing (lessons and examples) ----------
   function staticBoard(g, c, s, opt = {}) {
     const unit = s && s.unit != null ? new Set(UNITS[s.unit]) : new Set();
     const key = new Set(s ? s.cells : []);
@@ -297,7 +297,7 @@
   ];
   for (const L of LESSONS) for (const p of L.pages) if (p.ex) p.render = exampleBlock(p.ex);
 
-  // ---------- Jogo ----------
+  // ---------- Game ----------
   function play(el, pz, ctx) {
     const given = pz.grid.map(v => !!v);
     let vals, notes, sel = -1, noteMode = false, hist = [], marks = new Set(), hintFx = null;
@@ -372,7 +372,7 @@
         return ctx.say(`Antes de seguir: ${CN(wrong[0])} tem um número que não faz parte da solução.`, [{ label: 'Apagar', fn: () => { sel = wrong[0]; input(0); ctx.say(''); } }]);
       }
       const g = vals.slice(), c = initCands(g); const chain = [];
-      // respeita eliminações? partimos dos candidatos completos para a explicação ser autossuficiente
+      // start from full candidates so the explanation stands on its own
       let s, guard = 0;
       while ((s = findStep(g, c)) && guard++ < 200) {
         chain.push(s); if (s.place) break; apply(g, c, s);
@@ -396,7 +396,7 @@
     };
   }
 
-  // miniatura para o cartão da tela inicial
+  // thumbnail for the home screen card
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect width="90" height="90" fill="none" stroke="currentColor" stroke-width="3"/><path d="M30 0v90M60 0v90M0 30h90M0 60h90" stroke="currentColor" stroke-width="2"/><path d="M10 0v90M20 0v90M40 0v90M50 0v90M70 0v90M80 0v90M0 10h90M0 20h90M0 40h90M0 50h90M0 70h90M0 80h90" stroke="currentColor" stroke-width=".6" opacity=".5"/><g font-size="8" font-weight="700" text-anchor="middle" fill="currentColor"><text x="5" y="8">5</text><text x="25" y="18">3</text><text x="45" y="38">7</text><text x="75" y="28">9</text><text x="55" y="58">1</text><text x="15" y="68">8</text><text x="85" y="88">4</text><text x="65" y="78">2</text></g><rect x="40" y="40" width="10" height="10" fill="var(--hl)" opacity=".8"/></svg>';
 
   CDL.register({

@@ -1,4 +1,4 @@
-// Rainhas: uma por linha, coluna e região; duas rainhas nunca se tocam (nem na diagonal)
+// Rainhas (queens): one per row, column and region; two queens never touch (not even diagonally)
 (() => {
   const { U } = CDL;
   const TIERS = [
@@ -26,8 +26,8 @@
     })(0);
     return { cnt, sol, sols };
   }
-  // ---------- motor lógico (para graduar e para dicas) ----------
-  // estado: cand (Set de casas possíveis), queens (array)
+  // ---------- logic engine (for grading and hints) ----------
+  // state: cand (Set of possible cells), queens (array)
   function groups(n, reg) {
     const G = [];
     for (let r = 0; r < n; r++) G.push({ kind: 'linha', k: r, cells: U.range(n).map(c => r * n + c) });
@@ -41,7 +41,7 @@
     const done = new Set(st.queens.map(i => reg[i]));
     const open = G.filter(g => !g.cells.some(i => st.queens.includes(i)));
     for (const g of open) { const av = g.cells.filter(i => st.cand.has(i)); if (!av.length) return { t: 'dead' }; if (av.length === 1) return { t: 'single', i: av[0], g, txt: `Só sobrou uma casa possível em ${gname(g)}.` }; }
-    // k regiões confinadas a k linhas (ou colunas)
+    // k regions confined to k rows (or columns)
     const openR = open.filter(g => g.kind === 'região');
     for (const ax of ['linha', 'coluna']) {
       const f = ax === 'linha' ? i => (i / n) | 0 : i => i % n;
@@ -52,7 +52,7 @@
         const el = [...st.cand].filter(i => lines.has(f(i)) && !inside.has(i));
         if (el.length) return { t: 'elim', el, cells: [...inside], txt: k === 1 ? `Esta região só tem casas livres na ${ax} ${[...lines][0] + 1}. A rainha dela vai ficar nessa ${ax}, então o resto da ${ax} pode ser riscado.` : `Estas ${k} regiões só têm casas livres em ${k} ${ax}s (${[...lines].map(x => x + 1).join(', ')}). Elas ocupam essas ${ax}s inteiras, então as outras casas dessas ${ax}s podem ser riscadas.` };
       }
-      // o inverso: k linhas cujas casas livres ficam dentro de k regiões
+      // the reverse: k rows whose free cells lie inside k regions
       const openL = open.filter(g => g.kind === ax);
       for (let k = 1; k <= 3; k++) for (const combo of comb(openL, k)) {
         const rs = new Set(combo.flatMap(g => g.cells.filter(i => st.cand.has(i)).map(i => reg[i])));
@@ -62,7 +62,7 @@
         if (el.length) return { t: 'elim', el, cells: [...inside], txt: `As casas livres de ${k === 1 ? `a ${ax} ${combo[0].k + 1}` : `${k} ${ax}s`} ficam todas dentro de ${k === 1 ? 'uma só região' : k + ' regiões'}. A${k > 1 ? 's' : ''} rainha${k > 1 ? 's' : ''} dessa${k > 1 ? 's' : ''} região${k > 1 ? 'ões' : ''} tem que ficar ali, então o resto dela${k > 1 ? 's' : ''} pode ser riscado.` };
       }
     }
-    // casa que, se tivesse rainha, deixaria um grupo sem opção
+    // a cell that, holding a queen, would leave some group with no option
     for (const i of st.cand) {
       for (const g of open) {
         if (g.cells.includes(i)) continue;
@@ -88,7 +88,7 @@
   function generate(t, r) {
     const n = TIERS[t].n, N = n * n;
     for (let att = 0; att < 400; att++) {
-      // rainhas sem se tocar
+      // queens that do not touch
       let q = null;
       for (let k = 0; k < 200 && !q; k++) { const p = U.shuffle(r, U.range(n)); if (p.every((c, i) => !i || Math.abs(c - p[i - 1]) > 1)) q = p.map((c, i) => i * n + c); }
       if (!q) continue;
@@ -99,7 +99,7 @@
         for (let i = 0; i < N; i++) if (reg[i] === k) { const rr = (i / n) | 0, c = i % n; for (const j of [rr ? i - n : -1, rr < n - 1 ? i + n : -1, c ? i - 1 : -1, c < n - 1 ? i + 1 : -1]) if (j >= 0 && reg[j] < 0) fr.push(j); }
         if (!fr.length) continue; reg[U.pick(r, fr)] = k; left--;
       }
-      // reparo: quebra soluções alternativas movendo casas entre regiões vizinhas
+      // repair: break alternative solutions by moving cells between neighbouring regions
       const qs = new Set(q); let ok = false;
       for (let it = 0; it < 300; it++) {
         const res = count(n, reg, 2);

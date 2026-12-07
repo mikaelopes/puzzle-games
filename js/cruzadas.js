@@ -1,4 +1,4 @@
-// Palavras cruzadas em português, montadas a partir do banco de palavras
+// Palavras cruzadas (crosswords) in Portuguese, built from the word bank
 (() => {
   const { U } = CDL;
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');

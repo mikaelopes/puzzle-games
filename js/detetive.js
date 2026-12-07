@@ -1,4 +1,4 @@
-// Detetive: lógica de posicionamento com cômodos e pistas (gênero "mistério na grade")
+// Detetive (detective): placement logic with rooms and clues ("grid mystery" genre)
 (() => {
   const { U } = CDL;
   const NAMES = ['Vítor', 'Ana', 'Bruno', 'Carla', 'Davi', 'Elisa', 'Fábio', 'Gabi', 'Hugo'];
@@ -15,7 +15,7 @@
   };
   const OBJKEYS = Object.keys(OBJ);
   const CASES = ['O relógio parado', 'A xícara fria', 'Luzes apagadas', 'O último brinde', 'Chave perdida', 'A carta rasgada', 'Pegadas na lama', 'O cofre aberto', 'Silêncio no jantar', 'A janela entreaberta', 'Perfume no corredor', 'O piano desafinado', 'Noite de tempestade', 'O retrato torto', 'Vela derretida', 'A herança', 'Bilhete sem assinatura', 'O jardim molhado', 'Sapato trocado', 'Visita inesperada'];
-  // piso de cada tipo de cômodo
+  // floor texture for each kind of room
   const FLOOR = { Sala: 'wood', Cozinha: 'tile', Quarto: 'carpet', Banheiro: 'tile2', 'Escritório': 'wood2', Biblioteca: 'wood2', Jardim: 'grass', Garagem: 'concrete', Varanda: 'stone', Adega: 'brick' };
   const TIERS = [
     { name: 'Iniciante', desc: '4 pessoas, pistas diretas.', n: 4, rooms: 3, objs: 4, lesson: 'regras', w: { room: 3, row: 1.5, col: 1.5, on: 2, beside: 2, notroom: 1, empty: 1 } },
@@ -46,7 +46,7 @@
     }
   }
 
-  // ---------- Geração ----------
+  // ---------- Generation ----------
   function makeBoard(T, r) {
     const n = T.n, N = n * n;
     for (let tries = 0; tries < 200; tries++) {
@@ -71,7 +71,7 @@
     for (let t = 0; t < 400; t++) {
       const cols = U.shuffle(r, U.range(n));
       if (cols.some((c, rr) => b.obj[rr * n + c] && OBJ[b.obj[rr * n + c]].block)) continue;
-      const rows = U.shuffle(r, U.range(n)); // pessoa p fica na linha rows[p]
+      const rows = U.shuffle(r, U.range(n)); // person p sits in row rows[p]
       const pos = rows.map(rr => rr * n + cols[rr]);
       const vRoom = b.room[pos[0]];
       const inV = pos.filter(i => b.room[i] === vRoom).length;
@@ -101,7 +101,7 @@
     U.range(K).forEach(R => { if (!occ[R]) out.push({ t: 'empty', room: R }); else if (occ[R] >= 2) out.push({ t: 'count', room: R, k: occ[R] }); });
     return out.filter(k => T.w[k.t]);
   }
-  // Solucionador: conta soluções (até limit) respeitando as regras e as pistas
+  // Solver: counts solutions (up to limit) that satisfy the rules and the clues
   function solve(pz, clues, limit = 2, nodeLimit = 40000) {
     const { n, room, obj } = pz, N = n * n, P = pz.people.length, K = pz.roomNames.length;
     const isEdge = i => { const r = (i / n) | 0, c = i % n; return !r || !c || r === n - 1 || c === n - 1; };
@@ -185,7 +185,7 @@
     throw new Error('falhou');
   }
 
-  // ---------- Desenho ----------
+  // ---------- Drawing ----------
   const icon = o => `<svg class="obj" viewBox="0 0 100 100" aria-hidden="true">${OBJ[o].svg}</svg>`;
   const token = p => `<span class="tok${p.victim ? ' vic' : ''}" style="--pc:${p.color}">${p.name[0]}</span>`;
   const floorOf = (pz, R) => FLOOR[pz.roomNames[R][0]] || 'wood';
@@ -207,7 +207,7 @@
     if (st.axis) { for (let k = 0; k < n; k++) h += `<span class="axn c" style="--k:${k}">${k + 1}</span><span class="axn r" style="--k:${k}">${k + 1}</span>`; }
     return h + '</div>';
   }
-  // posição do nome de cada cômodo: perto do topo do cômodo, na faixa horizontal mais larga
+  // where each room name goes: near the top of the room, on its widest horizontal run
   function roomLabels(pz) {
     if (pz._labels) return pz._labels;
     const { n, room } = pz, out = [];
@@ -229,7 +229,7 @@
       <h4 class="dt-sep"><span>Cômodos</span></h4><div class="dt-lg">${pz.roomNames.map((R, k) => `<figure><span class="lg-fl dc fl-${floorOf(pz, k)}"></span><figcaption>${R[0]}</figcaption></figure>`).join('')}</div>`;
   }
 
-  // ---------- Dica por propagação ----------
+  // ---------- Hints by propagation ----------
   function deduce(pz, fixed) {
     const { n, room, obj } = pz, P = pz.people.length, N = n * n;
     const unary = U.range(P).map(() => []);
@@ -284,7 +284,7 @@
     ] }
   ];
 
-  // ---------- Jogo ----------
+  // ---------- Game ----------
   const RULES = '<ol class="dt-ol"><li>Cada linha e cada coluna tem <b>exatamente uma</b> pessoa, inclusive a vítima.</li><li>Mesa, planta e estante <b>bloqueiam</b> a casa (aparecem hachuradas). Cadeira, tapete e cama podem ser ocupados.</li><li>"Ao lado de" um objeto é a casa vizinha (sem diagonal) <b>no mesmo cômodo</b>: parede no meio não conta. Pistas entre pessoas ("linha acima de…") ignoram paredes.</li><li>O culpado é a <b>única pessoa que estava sozinha com a vítima</b> no mesmo cômodo.</li><li>Com todos no lugar, toque em <b>Acusar</b>.</li></ol>';
   const CONTROLS = '<ol class="dt-ol"><li>Toque no cartão de uma pessoa: <b>Colocar</b> fica ativo. No cartão, troque para <b>Anotar</b> ou toque de novo para cancelar.</li><li><b>Colocar:</b> toque numa casa para posicionar (as anotações dela somem). Toque numa pessoa já na planta para tirá-la.</li><li><b>Anotar:</b> toque nas casas para marcar onde a pessoa <i>talvez</i> esteja. Toque de novo para apagar.</li><li><b>Segure</b> uma casa para marcar × na linha ou na coluna inteira.</li><li><b>Arraste</b> uma pessoa da planta para movê-la, ou para trocar de lugar com outra.</li><li>Toque numa pista para riscá-la quando já tiver usado.</li></ol>';
   function play(el, pz, ctx) {
@@ -297,7 +297,7 @@
     const wrap = el.board.querySelector('.dt-wrap'), cards = el.side.querySelector('.dt-cards'), help = el.side.querySelector('.dt-help');
     const dlg = el.board.querySelector('.dt-dlg'), dlgB = dlg.querySelector('.dlg-b'), accBtn = el.board.querySelector('.dt-acc');
     const snap = () => { hist.push({ at: at.slice(), xs: new Set(xs), notes: JSON.parse(JSON.stringify(notes)) }); if (hist.length > 200) hist.shift(); };
-    // pistas agrupadas por pessoa (as gerais à parte), sem repetir o nome no começo
+    // clues grouped by person (general ones apart), without repeating the name at the start
     const groups = pz.people.map(() => []), general = [];
     pz.clues.forEach((k, idx) => (k.p != null ? groups[k.p] : general).push(idx));
     const short = (idx, p) => { const t = pz.texts[idx], nm = p != null ? pz.people[p].name + ' ' : ''; return nm && t.startsWith(nm) ? t[nm.length].toUpperCase() + t.slice(nm.length + 1) : t; };
@@ -348,7 +348,7 @@
       if (t === 'acc') return tryAccuse();
       render();
     });
-    // toque, segurar (marca linha/coluna) e arrastar (move a pessoa)
+    // tap, long-press (marks a row/column) and drag (moves a person)
     let press = null, suppress = false;
     const cellAt = (x, y) => { const e = document.elementFromPoint(x, y); const c = e && e.closest && e.closest('.dc[data-i]'); return c && wrap.contains(c) ? +c.dataset.i : -1; };
     wrap.addEventListener('pointerdown', e => {
@@ -397,7 +397,7 @@
         if (!notes[i].length) delete notes[i]; xs.delete(i); render(); ctx.save(); return;
       }
       placeP(selP, i);
-      // passa para a próxima pessoa que ainda não está na planta
+      // move on to the next person not yet placed on the plan
       const nx = U.range(P).map(k => (selP + 1 + k) % P).find(k => at[k] < 0); selP = nx ?? -1; mode = 'place';
       render(); ctx.save(); check();
     });

@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: um caderno de passatempos pessoal, calmo e preciso, que ensina sem pressa.
-   IDEA: a página de exercícios impressa: grades nítidas a tinta, marca-texto amarelo por cima.
-   PICTURE: o próprio tabuleiro de cada jogo, grande, no topo; miniaturas desenhadas a traço nos cartões.
-   COLOUR and TYPE: papel branco, tinta quase preta, marca-texto amarelo e uma cor por jogo; Archivo em quatro tamanhos.
-   LAYOUT: tabuleiro à esquerda e controles à direita no computador; empilhado no celular. */
+/* VOICE: a personal puzzle notebook, calm and precise, that teaches without hurry.
+   IDEA: the printed exercise page: crisp ink grids with yellow highlighter on top.
+   PICTURE: each game's own board, large, at the top; line-drawn thumbnails on the cards.
+   COLOUR and TYPE: white paper, near-black ink, yellow highlighter and one colour per game; Archivo in four sizes.
+   LAYOUT: board on the left and controls on the right on desktop; stacked on mobile. */
 :root{color-scheme:light dark;
   --bg:light-dark(#f6f6f3,#111216);--paper:light-dark(#ffffff,#1b1c22);--ink:light-dark(#16171c,#ecedf1);
   --mute:light-dark(#5b5e6c,#a6a9b6);--line:light-dark(#d7d8de,#363842);--hl:light-dark(#ffe066,#7a6200);
@@ -48,7 +48,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .row-btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row-btns.end{justify-content:flex-end}
 .back{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none;color:var(--ink)}
 
-/* início */
+/* home */
 .hero{padding-top:clamp(28px,5vw,64px)}
 .hero{display:grid;gap:24px 40px;align-items:center}
 @media(min-width:900px){.hero{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
@@ -70,7 +70,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
 .steps div{border-top:3px solid var(--ink);padding-top:10px}.steps p{color:var(--mute)}
 
-/* página do jogo */
+/* game page */
 .hub-t{display:flex;gap:18px;align-items:center}.hub-t .thumb{width:96px;height:96px}
 .hub-h{padding-bottom:0}
 .lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
@@ -89,7 +89,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .stars{display:inline-flex;gap:1px;font-size:13px;line-height:1}.stars i{font-style:normal;color:var(--line)}.stars i.on{color:#f59f00}
 .modal .stars{font-size:34px}
 
-/* lição */
+/* lesson */
 .lesson{max-width:780px}
 .dots{display:flex;gap:6px;margin-bottom:10px}.dots i{width:28px;height:5px;border-radius:5px;background:var(--line)}.dots i.on{background:var(--acc)}
 .lbody{background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:clamp(16px,3vw,28px);font-size:17px}
@@ -100,7 +100,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
 .sw.k{background:color-mix(in srgb,var(--acc) 35%,var(--paper))}.sw.u{background:var(--hl)}.sw.p{background:var(--good)}.sw.e{background:var(--bad)}
 
-/* partida */
+/* play */
 .play-top{display:flex;align-items:center;gap:12px;padding:8px max(4vw,16px) 0;max-width:1240px;margin:0 auto}
 .play-top .pt{flex:1;font-size:16px}
 .timer{font:800 18px Archivo,sans-serif;font-variant-numeric:tabular-nums;background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:4px 10px;white-space:nowrap}
@@ -155,7 +155,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .sk-r.p0{background:#ffc9c955}.sk-r.p1{background:#ffd8a855}.sk-r.p2{background:#ffec9955}.sk-r.p3{background:#c0eb7555}.sk-r.p4{background:#96f2d755}.sk-r.p5{background:#a5d8ff55}.sk-r.p6{background:#bac8ff55}.sk-r.p7{background:#d0bfff55}.sk-r.p8{background:#eebefa55}.sk-r.p9{background:#fcc2d755}.sk-r.p10{background:#99e9f255}.sk-r.p11{background:#b2f2bb55}
 .sk-tag{position:absolute;z-index:4;transform:translate(-100%,-120%);background:var(--ink);color:var(--paper);font:800 14px Archivo,sans-serif;padding:3px 7px;border-radius:6px;white-space:nowrap;pointer-events:none}
 
-/* detetive */
+/* detetive (detective) */
 .dt-top{width:var(--bw2);--bw2:var(--bw,min(92vw,540px));display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .dt-title{margin:0;flex:1;font:800 20px/1.2 Archivo,sans-serif}.dt-title::before{content:"Caso: ";color:var(--mute);font-weight:600}
 .dt-q{width:38px;height:38px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:800 19px Archivo,sans-serif;cursor:pointer}
@@ -224,7 +224,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .dt-sep{display:flex;align-items:center;gap:10px;color:var(--mute);font-weight:600;margin:16px 0 10px}.dt-sep::before,.dt-sep::after{content:"";flex:1;border-top:1.5px solid var(--line)}
 .dt-ol{padding-left:22px;margin:0}.dt-ol li{margin-bottom:10px;line-height:1.45}
 
-/* cruzadas */
+/* cruzadas (crosswords) */
 .cw-bar{display:flex;align-items:center;gap:6px;width:min(94vw,560px);background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:4px}
 .cw-q{flex:1;margin:0;font-size:16px;line-height:1.3;min-height:42px;display:flex;align-items:center;flex-wrap:wrap;gap:0 6px}
 .nav{width:44px;height:44px;border:0;background:transparent;color:var(--ink);font:800 26px Archivo,sans-serif;cursor:pointer;flex:none}
@@ -245,7 +245,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .cl li b{color:var(--acc);margin-right:4px}
 .cl li.on{background:var(--hl)}.cl li.full{color:var(--mute)}
 
-/* ligar os pontos */
+/* ligar os pontos (connect the dots) */
 .zp-wrap{touch-action:none;user-select:none;-webkit-user-select:none}
 .zp-board{--bw2:var(--bw,min(86vw,520px));position:relative;width:var(--bw2);aspect-ratio:1;display:grid;grid-template-columns:repeat(var(--n),1fr);background:var(--paper);border:3px solid var(--ink);border-radius:6px}
 .ex .zp-board{--bw2:min(70vw,260px)}
@@ -256,7 +256,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .zp-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .zp-line polyline{fill:none;stroke:var(--acc);stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .zp-line.ghost polyline{stroke:var(--ink);stroke-dasharray:2 2;opacity:.6}
-/* setas */
+/* setas (arrows) */
 .ar-board{--bw2:var(--bw,min(92vw,560px));position:relative;touch-action:manipulation}.ar-st,.ar-st .ar-svg{width:100%;height:100%}.ar-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.arw.fx{cursor:default}
 .ar-svg{width:100%;height:100%;display:block}
 .ar-svg .grid{fill:none;stroke:var(--line);stroke-width:.25}
@@ -269,7 +269,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 @keyframes shake{25%{transform:translate(1.2px,0)}50%{transform:translate(-1.2px,0)}75%{transform:translate(1.2px,0)}}
 @media(prefers-reduced-motion:reduce){.arw{transition:none}.arw.bad{animation:none}}
 .ar-lives{font-weight:600;font-size:17px}.heart{color:var(--bad);font-size:22px;margin-right:2px}.heart.off{color:var(--line)}
-/* rainhas */
+/* rainhas (queens) */
 .qn-board{--bw2:var(--bw,min(86vw,520px));width:var(--bw2);aspect-ratio:1;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);border:2px solid var(--ink);user-select:none}
 .qc{position:relative;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:light-dark(var(--rc),var(--rcd));padding:0;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
 .qc.bt{border-top:3px solid var(--ink)}.qc.bb{border-bottom:3px solid var(--ink)}.qc.bl{border-left:3px solid var(--ink)}.qc.br{border-right:3px solid var(--ink)}

@@ -1,4 +1,4 @@
-// Sol e Lua: metade de cada em toda linha e coluna, nunca três iguais seguidos, sinais = e × entre casas
+// Sol e Lua (sun and moon): half of each in every row and column, never three alike in a row, = and × signs between cells
 (() => {
   const { U } = CDL;
   const TIERS = [
@@ -23,7 +23,7 @@
     (function rec(i) { if (i === n * n) return true; for (const v of U.shuffle(r, [1, 2])) { g[i] = v; if (ok(i) && rec(i + 1)) return true; } g[i] = 0; return false; })(0);
     return g;
   }
-  // ---------- motor lógico ----------
+  // ---------- logic engine ----------
   function step(n, g, signs, max) {
     const L = linesOf(n);
     for (const s of signs) {
@@ -57,7 +57,7 @@
         if (row.filter(x => x === 1).length !== n / 2) continue;
         let ok = true; for (let k = 0; k + 2 < n; k++) if (row[k] === row[k + 1] && row[k] === row[k + 2]) { ok = false; break; }
         if (!ok || ls.some(s => (t[s.a] === t[s.b]) !== s.eq)) continue;
-        // não pode criar trinca na direção perpendicular
+        // must not create a triple in the perpendicular direction
         if (empt.some(i => { const v = t[i], r = (i / n) | 0, cc = i % n; const isRow = l.name[0] === 'l'; const st = isRow ? n : 1; const rr = isRow ? r : cc; const at = d => { const p = rr + d; if (p < 0 || p >= n) return 0; return g[i + d * st]; }; return (at(-1) === v && at(-2) === v) || (at(1) === v && at(2) === v) || (at(-1) === v && at(1) === v); })) continue;
         if (!common) common = empt.map(i => t[i]); else empt.forEach((i, k) => { if (common[k] !== t[i]) common[k] = 0; });
       }
@@ -79,7 +79,7 @@
       const edges = []; for (let i = 0; i < N; i++) { if (i % n < n - 1) edges.push([i, i + 1]); if (i + n < N) edges.push([i, i + n]); }
       let signs = U.shuffle(r, edges).slice(0, Math.round(edges.length * .25)).map(([a, b]) => ({ a, b, eq: sol[a] === sol[b] }));
       const g = sol.slice();
-      // tira casas e sinais enquanto continuar dedutível com as técnicas da faixa
+      // remove cells and signs while the puzzle stays solvable with the tier's techniques
       const items = U.shuffle(r, [...U.range(N).map(i => ({ c: i })), ...signs.map(s => ({ s }))]);
       const minKeep = Math.round(N * T.keep);
       for (const it of items) {
@@ -90,7 +90,7 @@
           const rest = signs.filter(s => s !== it.s); if (logic(n, g, rest, T.max)) signs = rest;
         }
       }
-      if (T.max === 3 && logic(n, g, signs, 2)) continue; // garante que a técnica avançada seja necessária
+      if (T.max === 3 && logic(n, g, signs, 2)) continue; // make sure the advanced technique is required
       return { n, given: g, signs, sol };
     }
     throw new Error('falhou');

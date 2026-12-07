@@ -1,4 +1,4 @@
-// Utilitários compartilhados e registro de jogos
+// Shared utilities and the game registry
 (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -30,8 +30,8 @@
   }
   const range = n => Array.from({ length: n }, (_, i) => i);
 
-  // Tudo o que o app guarda passa por aqui. Cada mudança anota a hora (cdl:~t) para a sincronização com a conta saber
-  // qual versão é a mais nova; a chave "~" (e o que começa com "~") é só do aparelho e não sobe para a nuvem.
+  // Everything the app stores goes through here. Each change records its time (cdl:~t) so account sync knows
+  // which version is newest; keys starting with "~" are device-only and never go to the cloud.
   const stamp = k => { if (k[0] === '~') return; try { const t = JSON.parse(localStorage.getItem('cdl:~t') || '{}'); t[k] = Date.now(); localStorage.setItem('cdl:~t', JSON.stringify(t)); } catch (e) { } };
   const listeners = [];
   const Store = {

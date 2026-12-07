@@ -1,7 +1,7 @@
-// Conexões: 16 palavras, 4 grupos escondidos de 4. Descubra o que liga cada grupo.
+// Conexões (connections): 16 words, 4 hidden groups of 4. Find what links each group.
 (() => {
   const { U } = CDL;
-  // d: dificuldade 1 (óbvio) a 4 (jogo de palavras). w: palavras oferecidas. x: outras que também pertencem (nunca oferecidas, só evitam ambiguidade)
+  // d: difficulty 1 (obvious) to 4 (wordplay). w: words that can be dealt. x: other words that also belong (never dealt, only used to avoid ambiguity)
   const CATS = [
     { n: 'Frutas', d: 1, w: 'BANANA MAÇÃ UVA MANGA PERA ABACAXI GOIABA CAJU', x: 'LARANJA LIMÃO MELANCIA MAMÃO AMORA LIMA FIGO SAPOTI' },
     { n: 'Cores', d: 1, w: 'AZUL VERDE AMARELO ROXO VERMELHO CINZA MARROM', x: 'ROSA LARANJA PRETO BRANCO VIOLETA TURQUESA PRATA' },

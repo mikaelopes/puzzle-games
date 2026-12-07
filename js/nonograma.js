@@ -1,4 +1,4 @@
-// Nonograma: pinte as casas para revelar a figura; os números dizem os blocos de cada linha e coluna, em ordem
+// Nonograma (nonogram): fill cells to reveal the picture; the numbers give the runs in each row and column, in order
 (() => {
   const { U } = CDL;
   const TIERS = [
@@ -9,7 +9,7 @@
     { name: 'Mestre', desc: 'Grade 15×15.', n: 15, dens: .53, lesson: 'vazias' }
   ];
   const cluesOf = line => { const o = []; let run = 0; for (const v of line) { if (v === 1) run++; else if (run) { o.push(run); run = 0; } } if (run) o.push(run); return o; };
-  // resolve uma linha: line com -1 (desconhecida), 0 (vazia), 1 (pintada). Devolve nova linha ou null (contradição)
+  // solves one line: line holds -1 (unknown), 0 (empty), 1 (filled). Returns the new line or null (contradiction)
   function solveLine(cl, line) {
     const n = line.length, m = cl.length;
     const F = Array.from({ length: n + 2 }, () => new Uint8Array(m + 1));
@@ -56,15 +56,15 @@
     const T = TIERS[t], n = T.n, N = n * n;
     let best = null;
     for (let att = 0; att < 60; att++) {
-      // ruído suavizado: manchas parecidas com desenho, não chuvisco
+      // smoothed noise: blobs that look like a drawing, not static
       let s = U.range(N).map(() => r() < T.dens ? 1 : 0);
       for (let pass = 0; pass < (n > 6 ? 1 : 0); pass++) s = s.map((v, i) => { const rr = (i / n) | 0, c = i % n; let a = 0, k = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const y = rr + dr, x = c + dc; if (y < 0 || x < 0 || y >= n || x >= n) continue; k++; a += s[y * n + x]; } return a * 2 > k ? 1 : a * 2 < k ? 0 : v; });
       for (let fix = 0; fix < 80; fix++) {
         const clues = U.range(2 * n).map(L => cluesOf(lineIdx(n, L).map(i => s[i])));
-        if (clues.some(c => !c.length) && t > 1 && fix === 0) { /* linhas vazias deixam fácil demais em grades grandes */ }
+        if (clues.some(c => !c.length) && t > 1 && fix === 0) { /* empty lines make large grids too easy */ }
         const res = logic(n, clues);
         if (res.ok) { const empt = clues.filter(c => !c.length).length; const sc = res.passes - empt * 2; if (!best || sc > best.sc) best = { n, clues, sol: s.slice(), sc }; break; }
-        // trava: inverte uma casa ainda indefinida para quebrar a ambiguidade
+        // stuck: flip a still-undetermined cell to break the ambiguity
         const und = U.range(N).filter(i => res.g[i] === -1); const i = U.pick(r, und); s[i] = 1 - s[i];
       }
       if (best && (t < 2 || best.sc >= 3 + t)) break;
@@ -108,7 +108,7 @@
       keys.forEach(k => { const L = +k.dataset.ln; const got = cluesOf(lineIdx(n, L).map(i => g[i] === 1 ? 1 : 0)); k.classList.toggle('done', got.join() === clues[L].join()); k.classList.toggle('hl', L === hlL); });
       live.textContent = `${g.filter(v => v === 1).length} casas pintadas`;
     }
-    // arrastar: decide o valor pela primeira casa e trava no eixo
+    // drag: the first cell decides the value and the drag locks to one axis
     let drag = null;
     const cellAt = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest && e.closest('.ngc') ? +e.closest('.ngc').dataset.i : -1; };
     function paint(i) { if (drag.val === 0 ? g[i] === drag.from : g[i] === 0) g[i] = drag.val; }

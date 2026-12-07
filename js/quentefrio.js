@@ -1,7 +1,7 @@
-// Quente ou Frio: adivinhe a palavra secreta do tema. Cada palpite recebe uma posição: quanto mais perto do 1, mais quente.
+// Quente ou Frio (hot or cold): guess the secret word of a theme. Each guess gets a rank: the closer to 1, the hotter.
 (() => {
   const { U } = CDL;
-  // tema > subgrupo > palavras/características. As palavras de cada subgrupo vêm das mais comuns para as menos comuns.
+  // theme > subgroup > words/tags. Words in each subgroup go from most to least common.
   const BANK = {
     'Roupa': {
       'parte de cima': 'CAMISA/tronco,botao,tecido,manga CAMISETA/tronco,tecido,verao,manga BLUSA/tronco,tecido,feminino REGATA/tronco,verao,praia,esporte SUETER/tronco,frio,inverno,la MOLETOM/tronco,frio,esporte,inverno JAQUETA/tronco,frio,ziper,couro CASACO/tronco,frio,inverno,botao COLETE/tronco,formal,botao BLAZER/tronco,formal,trabalho',
@@ -63,16 +63,16 @@
     }
   };
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
-  // vocabulário: palavra -> {tema, sub, tags}. Uma palavra pode estar em mais de um tema (ex.: JUIZ): usa a primeira.
+  // vocabulary: word -> {theme, sub, tags}. A word can be in more than one theme (e.g. JUIZ): the first one wins.
   const V = {};
   for (const [th, subs] of Object.entries(BANK)) for (const [sb, str] of Object.entries(subs)) str.split(' ').forEach((it, k) => {
     const [w, t] = it.split('/'); if (V[w]) return; V[w] = { w, th, sb, tags: new Set(t.split(',')), k };
   });
   const WORDS = Object.keys(V);
-  // como mostrar a palavra (com acento) quando o jogador acerta ou recebe dica
+  // how to show the word (with accents) when the player gets it or receives a hint
   const SHOW = { CALCA: 'CALÇA', SUETER: 'SUÉTER', TENIS: 'TÊNIS', SANDALIA: 'SANDÁLIA', CHAPEU: 'CHAPÉU', BONE: 'BONÉ', OCULOS: 'ÓCULOS', SUTIA: 'SUTIÃ', ROUPAO: 'ROUPÃO', MACACAO: 'MACACÃO', BIQUINI: 'BIQUÍNI', MAIO: 'MAIÔ', LEAO: 'LEÃO', ONCA: 'ONÇA', TUBARAO: 'TUBARÃO', JACARE: 'JACARÉ', AGUIA: 'ÁGUIA', BEIJAFLOR: 'BEIJA-FLOR', FOGAO: 'FOGÃO', MICROONDAS: 'MICRO-ONDAS', ESPATULA: 'ESPÁTULA', TABUA: 'TÁBUA', XICARA: 'XÍCARA', ARMARIO: 'ARMÁRIO', MACA: 'MAÇÃ', LIMAO: 'LIMÃO', FEIJAO: 'FEIJÃO', MACARRAO: 'MACARRÃO', HAMBURGUER: 'HAMBÚRGUER', PAO: 'PÃO', SANDUICHE: 'SANDUÍCHE', PAODEQUEIJO: 'PÃO DE QUEIJO', PACOCA: 'PAÇOCA', LINGUICA: 'LINGUIÇA', AGUA: 'ÁGUA', CAFE: 'CAFÉ', CHA: 'CHÁ', VOLEI: 'VÔLEI', NATACAO: 'NATAÇÃO', JUDO: 'JUDÔ', KARATE: 'CARATÊ', GINASTICA: 'GINÁSTICA', TROFEU: 'TROFÉU', ESTADIO: 'ESTÁDIO', MEDICO: 'MÉDICO', VETERINARIO: 'VETERINÁRIO', PSICOLOGO: 'PSICÓLOGO', FARMACEUTICO: 'FARMACÊUTICO', SECRETARIO: 'SECRETÁRIO', MECANICO: 'MECÂNICO', GARCOM: 'GARÇOM', SALVAVIDAS: 'SALVA-VIDAS', SEGURANCA: 'SEGURANÇA', DANCARINO: 'DANÇARINO', FOTOGRAFO: 'FOTÓGRAFO', TROVAO: 'TROVÃO', ARCOIRIS: 'ARCO-ÍRIS', VULCAO: 'VULCÃO', ARVORE: 'ÁRVORE', SOFA: 'SOFÁ', GUARDAROUPA: 'GUARDA-ROUPA', TELEVISAO: 'TELEVISÃO', LENCOL: 'LENÇOL', RELOGIO: 'RELÓGIO', LAMPADA: 'LÂMPADA', CHAO: 'CHÃO', ONDA: 'ONDA' };
   const show = w => SHOW[w] || w;
-  // apelidos e plurais aceitos
+  // accepted aliases and plurals
   const ALIAS = { TV: 'TELEVISAO', TELEVISOR: 'TELEVISAO', CAO: 'CACHORRO', CACHORRA: 'CACHORRO', GATA: 'GATO', SHORTS: 'SHORT', CALCAS: 'CALCA', OCULO: 'OCULOS', MICROONDA: 'MICROONDAS', FUT: 'FUTEBOL', BOLACHA: 'BISCOITO', REFRI: 'REFRIGERANTE', SAPATENIS: 'TENIS', CAMISETE: 'CAMISETA', JAQUETAS: 'JAQUETA', DOUTOR: 'MEDICO', PROFESSORA: 'PROFESSOR', MEDICA: 'MEDICO', ENFERMEIRA: 'ENFERMEIRO', COZINHEIRA: 'COZINHEIRO', GARCONETE: 'GARCOM', ADVOGADA: 'ADVOGADO', DENTISTAS: 'DENTISTA', MOTO: null };
   function lookup(raw) {
     let w = norm(raw); if (!w) return null;
@@ -81,14 +81,14 @@
     for (const t of [w.replace(/S$/, ''), w.replace(/ES$/, ''), w.replace(/OES$/, 'AO'), w.replace(/AES$/, 'AO'), w.replace(/IS$/, 'L'), w.replace(/A$/, 'O'), w.replace(/INHO$|INHA$/, 'O'), w.replace(/ZINHO$/, '')]) if (V[t]) return t;
     return null;
   }
-  // parecença entre duas palavras do vocabulário
+  // similarity between two vocabulary words
   function sim(a, b) {
     if (a === b) return 1000;
     const A = V[a], B = V[b]; let s = 0;
     if (A.th === B.th) s += 6; if (A.sb === B.sb && A.th === B.th) s += 6;
     let inter = 0; for (const t of A.tags) if (B.tags.has(t)) inter++;
     s += inter * 5 / Math.sqrt(A.tags.size * B.tags.size) * 2;
-    // uma palavra citada nas características da outra (TRAVESSEIRO tem "cama")
+    // one word named in the other's tags (TRAVESSEIRO has "cama")
     if (A.tags.has(b.toLowerCase()) || B.tags.has(a.toLowerCase())) s += 6;
     return s + (U.hashStr(a < b ? a + b : b + a) % 97) / 1000;
   }
@@ -154,7 +154,7 @@
       if (over) return; ctx.assist();
       const best = guesses.length ? Math.min(...guesses.map(w => R[w])) : WORDS.length;
       if (best <= 2) { const w = pz.secret; return ctx.say(`<p>Você está do lado: a palavra é <b>${sec}</b>.</p>`, [{ label: 'Chutar', fn: () => { inp.value = sec; form.requestSubmit(); } }]); }
-      // uma palavra na metade do caminho entre o melhor palpite e a resposta
+      // a word halfway between the best guess and the answer
       const target = Math.max(2, Math.floor(best / 2)); const w = order.slice(1, target + 1).reverse().find(x => !guesses.includes(x)) || order[1];
       const sub = V[pz.secret].sb;
       ctx.say(`<p>${guesses.length < 2 && T.theme ? `A palavra é do grupo <b>${sub}</b>. ` : ''}Tente <b>${show(w)}</b>: ela fica na posição ${R[w]}.</p>`, [{ label: 'Chutar', fn: () => { inp.value = show(w); form.requestSubmit(); } }]);

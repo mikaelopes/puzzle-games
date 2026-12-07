@@ -1,4 +1,4 @@
-name: Publicar no GitHub Pages
+name: Deploy to GitHub Pages
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  testes:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,17 +24,17 @@ jobs:
           node-version: 22
       - run: node tests/unit.mjs
 
-  publicar:
-    needs: testes
+  deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      # As chaves do app Web do Firebase são públicas por natureza (vão para o navegador de qualquer jeito);
-      # quem protege os dados são as regras do Firestore. Aceita tanto Variables quanto Secrets do repositório.
-      - name: Gerar js/firebase-config.js
+      # Firebase Web app keys are public by design (they reach the browser anyway);
+      # the Firestore rules are what protect the data. Accepts repository Variables or Secrets.
+      - name: Generate js/firebase-config.js
         env:
           APIKEY: ${{ vars.APIKEY || secrets.APIKEY }}
           AUTHDOMAIN: ${{ vars.AUTHDOMAIN || secrets.AUTHDOMAIN }}
@@ -46,10 +46,10 @@ jobs:
           node -e '
             const e = process.env, c = { apiKey: e.APIKEY, authDomain: e.AUTHDOMAIN, projectId: e.PROJECTID, storageBucket: e.STORAGEBUCKET, messagingSenderId: e.MESSAGINGSENDERID, appId: e.APPID };
             const missing = Object.entries(c).filter(([, v]) => !v).map(([k]) => k);
-            if (missing.length) console.log("::warning::Faltam variáveis do Firebase: " + missing.join(", ") + ". O site sai sem login.");
+            if (missing.length) console.log("::warning::Missing Firebase variables: " + missing.join(", ") + ". The site ships without sign-in.");
             require("fs").writeFileSync("js/firebase-config.js", "window.CDL_FB = " + (missing.length ? "null" : JSON.stringify(c)) + ";\n");
           '
-      - name: Montar o site
+      - name: Assemble the site
         run: mkdir _site && cp -r index.html js _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

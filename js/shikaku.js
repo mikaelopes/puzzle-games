@@ -1,4 +1,4 @@
-// Shikaku: dividir a grade em retângulos, cada um com um número igual à sua área
+// Shikaku: split the grid into rectangles, each holding one number equal to its area
 (() => {
   const { U } = CDL;
   const TIERS = [
@@ -35,7 +35,7 @@
     return rects;
   }
 
-  // ---------- Motor lógico ----------
+  // ---------- Logic engine ----------
   function candidates(pz, k, clueAt) {
     const { w, h } = pz, cl = pz.clues[k], out = [];
     for (let hh = 1; hh <= cl.n; hh++) {
@@ -61,7 +61,7 @@
     for (const i of cellsOf(R, pz.w)) st.own[i] = k;
     st.cand.forEach((L, j) => { if (j !== k && !st.placed[j]) st.cand[j] = L.filter(Q => !overlap(Q, R)); });
   }
-  // Deduções. Cada uma devolve um passo ou null. Tipos: only, reach, overlap, block, dead
+  // Deductions. Each returns a step or null. Kinds: only, reach, overlap, block, dead
   function fOnly(pz, st) {
     for (let k = 0; k < pz.clues.length; k++) if (!st.placed[k]) {
       if (st.cand[k].length === 0) return { type: 'dead', k };
@@ -136,7 +136,7 @@
     throw new Error('falhou');
   }
 
-  // ---------- Desenho ----------
+  // ---------- Drawing ----------
   const PAL = 12;
   function boardHTML(pz, rects, opt = {}) {
     const { w, h } = pz; let s = `<div class="sk-board" style="--w:${w};--h:${h}"><div class="sk-cells">`;
@@ -160,7 +160,7 @@
     return rects.map(R => ({ ...R, cls: validRect(pz, R) ? `ok p${(R.r * 7 + R.c * 3) % PAL}` : 'bad' }));
   }
 
-  // ---------- Exemplos das lições ----------
+  // ---------- Lesson examples ----------
   function lessonExample(kind) {
     return el => {
       let seed = U.hashStr('sk' + kind);
@@ -221,7 +221,7 @@
     ] }
   ];
 
-  // ---------- Jogo ----------
+  // ---------- Game ----------
   function play(el, pz, ctx) {
     const { w, h } = pz; let rects = [], hist = [], drag = null, hintFx = null;
     el.board.innerHTML = '<div class="sk-wrap"></div>';
