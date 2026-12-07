@@ -153,7 +153,8 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .sk-tag{position:absolute;z-index:4;transform:translate(-100%,-120%);background:var(--ink);color:var(--paper);font:800 14px Archivo,sans-serif;padding:3px 7px;border-radius:6px;white-space:nowrap;pointer-events:none}
 
 /* detetive */
-.dt-board{--bw2:var(--bw,min(86vw,520px));width:var(--bw2);display:grid;grid-template-columns:20px repeat(var(--n),1fr);gap:0;user-select:none}
+.dt-board{--bw2:var(--bw,min(86vw,520px));width:var(--bw2);display:grid;grid-template-columns:20px repeat(var(--n),1fr);grid-template-rows:20px;gap:0;user-select:none;position:relative}
+.rl{position:absolute;z-index:1;pointer-events:none;left:calc(20px + (var(--bw2) - 20px) * var(--x) / var(--n));top:calc(20px + (var(--bw2) - 20px) * var(--y) / var(--n));transform:translate(-50%,-50%);font:700 clamp(10px,calc((var(--bw2) - 20px) / var(--n) * .19),13px)/1.15 Archivo,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--paper) 78%,transparent);padding:1px 6px;border-radius:6px;white-space:nowrap}
 .dt-board .ax{font-size:13px;color:var(--mute);display:grid;place-items:center;font-weight:600}
 .dc{aspect-ratio:1;position:relative;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);background:light-dark(var(--rc),var(--rcd));padding:0;cursor:pointer;display:grid;place-items:center}
 .dc.bt{border-top:3px solid var(--ink)}.dc.bb{border-bottom:3px solid var(--ink)}.dc.bl{border-left:3px solid var(--ink)}.dc.br{border-right:3px solid var(--ink)}

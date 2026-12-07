@@ -202,7 +202,27 @@
         h += `<button type="button" class="${cls.join(' ')}" data-i="${i}" style="--rc:${RCOL[R]};--rcd:${RCOLD[R]}" aria-label="linha ${r + 1} coluna ${c + 1}, ${pz.roomNames[R][0]}${obj[i] ? ', ' + OBJ[obj[i]].label : ''}${p >= 0 ? ', ' + pz.people[p].name : ''}">${obj[i] ? icon(obj[i]) : ''}${p >= 0 ? token(pz.people[p]) : st.x && st.x.has(i) ? '<span class="xm">×</span>' : nt}</button>`;
       }
     }
+    for (const L of roomLabels(pz)) h += `<span class="rl" style="--x:${L.x};--y:${L.y}">${pz.roomNames[L.R][0]}</span>`;
     return h + '</div>';
+  }
+  // posição do nome de cada cômodo: centro da faixa horizontal mais larga, perto do meio do cômodo
+  function roomLabels(pz) {
+    if (pz._labels) return pz._labels;
+    const { n, room } = pz, out = [];
+    pz.roomNames.forEach((_, R) => {
+      const cells = U.range(n * n).filter(i => room[i] === R);
+      const cr = cells.reduce((a, i) => a + ((i / n) | 0), 0) / cells.length, cc = cells.reduce((a, i) => a + i % n, 0) / cells.length;
+      let best = null;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        if (room[r * n + c] !== R || (c > 0 && room[r * n + c - 1] === R)) continue;
+        let e = c; while (e + 1 < n && room[r * n + e + 1] === R) e++;
+        const len = e - c + 1, mid = (c + e + 1) / 2;
+        const sc = len * 3 - Math.abs(r + .5 - cr - .5) - Math.abs(mid - cc - .5) * .5;
+        if (!best || sc > best.sc) best = { sc, x: mid, y: r + .84, R };
+      }
+      out.push(best);
+    });
+    return (pz._labels = out);
   }
   function legend(pz) {
     const used = [...new Set(pz.obj.filter(Boolean))];
