@@ -257,7 +257,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .zp-line polyline{fill:none;stroke:var(--acc);stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .zp-line.ghost polyline{stroke:var(--ink);stroke-dasharray:2 2;opacity:.6}
 /* setas */
-.ar-board{--bw2:var(--bw,min(92vw,560px));background:var(--paper);border:3px solid var(--ink);border-radius:10px;overflow:hidden;touch-action:manipulation}
+.ar-board{--bw2:var(--bw,min(92vw,560px));position:relative;touch-action:manipulation}.ar-st,.ar-st .ar-svg{width:100%;height:100%}.ar-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.arw.fx{cursor:default}
 .ar-svg{width:100%;height:100%;display:block}
 .ar-svg .grid{fill:none;stroke:var(--line);stroke-width:.25}
 .arw{cursor:pointer;transition:transform .3s ease-in,opacity .3s}
@@ -265,7 +265,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .arw polygon{fill:var(--ink);stroke:var(--ink);stroke-width:.6;stroke-linejoin:round}@media(hover:hover){.arw:hover .ln{stroke:var(--acc)}.arw:hover polygon{fill:var(--acc);stroke:var(--acc)}}
 .arw.hl .ln{stroke:var(--acc)}.arw.hl polygon{stroke:var(--acc);fill:var(--acc)}.arw.hl{filter:drop-shadow(0 0 2px var(--hl))}
 .arw.out{transform:translate(var(--dx),var(--dy));opacity:0}
-.arw.bad{animation:shake .35s}
+.arw.bad:not(.fx){animation:shake .35s}.arw.bad .ln{stroke:var(--bad)}.arw.bad polygon{fill:var(--bad);stroke:var(--bad)}
 @keyframes shake{25%{transform:translate(1.2px,0)}50%{transform:translate(-1.2px,0)}75%{transform:translate(1.2px,0)}}
 @media(prefers-reduced-motion:reduce){.arw{transition:none}.arw.bad{animation:none}}
 .ar-lives{font-weight:600;font-size:17px}.heart{color:var(--bad);font-size:22px;margin-right:2px}.heart.off{color:var(--line)}

@@ -62,7 +62,7 @@
         <p class="small muted">O progresso fica salvo só neste navegador. Nenhum dado sai do seu aparelho.</p>
       </section>`;
     const c = $('#cont'); if (c) c.onclick = () => start(last.g, last.mode, last.t, last.l, last.seed);
-    app.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => start(b.dataset.daily, 'daily', 2, 0));
+    app.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => start(b.dataset.daily, 'daily', 2, 0, undefined, 'home'));
     app.querySelectorAll('[data-next]').forEach(b => b.onclick = () => { const n = nextLv(b.dataset.next); start(b.dataset.next, 'track', n[0], n[1]); });
     scrollTo(0, 0);
   }
@@ -115,7 +115,8 @@
   }
 
   // ---------- Partida ----------
-  function start(id, mode, t, l, seed) {
+  function start(id, mode, t, l, seed, from) {
+    const fromHome = from === 'home';
     leave(); const g = games[id]; setAcc(g);
     const key = mode === 'track' ? `${t}-${l}` : mode === 'daily' ? `d-${today()}` : `f-${seed}`;
     const sk = `s:${id}:${g.ver ? 'v' + g.ver + ':' : ''}${key}`;
@@ -127,7 +128,7 @@
       try { pz = g.generate(t, U.rng(s)); } catch (e) { app.innerHTML = `<div class="band"><p>Não consegui gerar este quebra-cabeça. <a href="#${id}">Voltar</a></p></div>`; return; }
       Store.set('last', { g: id, mode, t, l, seed, label });
       const saved = Store.get(sk, null);
-      app.innerHTML = `<div class="play-top"><a href="#${id}" class="back" aria-label="Voltar para ${g.name}">←<span class="bn">&nbsp;${g.name}</span></a><div class="pt"><b>${label}</b></div><span class="timer" aria-live="off">0:00</span></div>
+      app.innerHTML = `<div class="play-top"><a href="${fromHome ? '#inicio' : '#' + id}" class="back" aria-label="Voltar para ${fromHome ? 'o início' : g.name}">←<span class="bn">&nbsp;${fromHome ? 'Início' : g.name}</span></a><div class="pt"><b>${label}</b></div><span class="timer" aria-live="off">0:00</span></div>
         <div class="tools"><button type="button" class="btn pri" id="hint">Dica</button><button type="button" class="btn" id="undo">Desfazer</button><button type="button" class="btn" id="restart">Recomeçar</button><button type="button" class="btn ghost" id="rules">Regras</button></div>
         <div class="play"><div class="board"></div><aside class="side-w"><div id="say" class="say" hidden></div><div class="side"></div></aside></div>`;
       let time = saved ? saved.time : 0, as = saved ? saved.as : 0, done = false, saveT = 0;
@@ -153,7 +154,7 @@
           saveProg(); Store.del(sk); Store.del('last');
           const next = mode === 'track' ? (l + 1 < LEVELS ? [t, l + 1] : t + 1 < g.tiers.length && tierOpen(id, t + 1) ? [t + 1, 0] : null) : null;
           setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas e verificações: <b>${as}</b></p>${st < 3 ? '<p class="small muted">Resolva sem dicas para ganhar 3 estrelas.</p>' : ''}`,
-            [{ label: 'Voltar', fn: () => { location.hash === '#' + id ? hub(id) : (location.hash = id); } },
+            [{ label: 'Voltar', fn: () => { const to = fromHome ? '#inicio' : '#' + id; location.hash === to ? route() : (location.hash = to.slice(1)); } },
               next ? { label: 'Próximo nível', primary: true, fn: () => start(id, 'track', next[0], next[1]) } : { label: 'Outro jogo livre', primary: true, fn: () => start(id, 'free', t, 0, Date.now() >>> 0) }]), 450);
         }
       };

@@ -102,7 +102,7 @@
     const { w, h } = pz, s = 10; let o = `<svg viewBox="-2 -2 ${w * s + 4} ${h * s + 4}" class="ar-svg">`;
     if (opt.grid) { let g = ''; for (let x = 0; x <= w; x++) g += `M${x * s} 0V${h * s}`; for (let y = 0; y <= h; y++) g += `M0 ${y * s}H${w * s}`; o += `<path d="${g}" class="grid"/>`; }
     pz.arrows.forEach((a, k) => {
-      if (gone.has(k) && opt.anim !== k) return;
+      if ((gone.has(k) && opt.anim !== k) || (opt.skip && opt.skip.has(k))) return;
       const pts = a.cells.slice().reverse().map(i => [(i % w + .5) * s, (((i / w) | 0) + .5) * s]);
       const [hx, hy] = pts[pts.length - 1], [dy, dx] = D[a.d];
       const tip = [hx + dx * s * .42, hy + dy * s * .42], base = [tip[0] - dx * s * .32, tip[1] - dy * s * .32], hw = s * .2;
@@ -129,31 +129,77 @@
   ];
 
   function play(el, pz, ctx) {
-    let gone = new Set(), lives = pz.lives, errors = 0, hist = [], hl = -1, bad = -1, anim = -1, busy = false;
+    let gone = new Set(), lives = pz.lives, errors = 0, hist = [], hl = -1, bad = -1, anim = -1, busy = false; const moving = new Set();
     let grid = !!CDL.Store.get('ar:grid', false);
     el.board.innerHTML = `<div class="ar-board" style="aspect-ratio:${pz.w + .4}/${pz.h + .4};width:min(var(--bw2), calc(74vh * ${(pz.w + .4) / (pz.h + .4)}))"></div>`;
     el.side.innerHTML = '<p class="ar-lives" aria-live="polite"></p><p class="muted small">Toque numa seta para soltá-la. Ela só sai se a linha em frente à ponta estiver livre até a borda.</p><div class="row-btns"><button type="button" class="btn tog" data-a="grid" aria-pressed="false">Mostrar grade</button></div>';
-    const box = el.board.firstChild, livesEl = el.side.querySelector('.ar-lives'), gb = el.side.querySelector('[data-a=grid]');
+    const box0 = el.board.firstChild; box0.innerHTML = `<div class="ar-st"></div><svg class="ar-fx" viewBox="-2 -2 ${pz.w * 10 + 4} ${pz.h * 10 + 4}" aria-hidden="true"></svg>`;
+    const box = box0.querySelector('.ar-st'), fx = box0.querySelector('.ar-fx'), livesEl = el.side.querySelector('.ar-lives'), gb = el.side.querySelector('[data-a=grid]');
     const syncGrid = () => { gb.classList.toggle('on', grid); gb.setAttribute('aria-pressed', grid); };
     gb.onclick = () => { grid = !grid; CDL.Store.set('ar:grid', grid); syncGrid(); render(); }; syncGrid();
     function render() {
-      box.innerHTML = svg(pz, gone, { hl, bad, anim, grid });
+      box.innerHTML = svg(pz, gone, { hl, bad, anim, grid, skip: moving });
       livesEl.innerHTML = `Vidas: ${'<b class="heart">♥</b>'.repeat(lives)}${'<b class="heart off">♥</b>'.repeat(Math.max(0, pz.lives - lives))} · ${pz.arrows.length - gone.size} setas restantes`;
     }
     box.addEventListener('click', e => {
       const g = e.target.closest('[data-k]'); if (g) release(+g.dataset.k);
     });
+    // ---------- animação: a seta anda pelo próprio caminho (o corpo segue a ponta) ----------
+    const S = 10, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function geom(k) {
+      const a = pz.arrows[k], { w, h } = pz;
+      const pts = a.cells.slice().reverse().map(i => [(i % w + .5) * S, (((i / w) | 0) + .5) * S]);
+      const [dy, dx] = D[a.d], hd = pts[pts.length - 1], far = (w + h + 4) * S;
+      const full = pts.concat([[hd[0] + dx * far, hd[1] + dy * far]]);
+      return { full, B: (pts.length - 1) * S + .42 * S, n: pts.length };
+    }
+    function pointAt(full, dist) {
+      for (let i = 1; i < full.length; i++) {
+        const [ax, ay] = full[i - 1], [bx, by] = full[i], L = Math.hypot(bx - ax, by - ay);
+        if (dist <= L || i === full.length - 1) { const ux = (bx - ax) / L, uy = (by - ay) / L; return [ax + ux * dist, ay + uy * dist, ux, uy]; }
+        dist -= L;
+      }
+    }
+    function run(k, travel, bump, done) {
+      if (reduce) return done();
+      const G = geom(k), NS = 'http://www.w3.org/2000/svg';
+      const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'arw fx' + (bump ? ' bad' : ''));
+      const ln = document.createElementNS(NS, 'polyline'), hd = document.createElementNS(NS, 'polygon');
+      ln.setAttribute('class', 'ln'); ln.setAttribute('points', G.full.map(p => p.join(',')).join(' '));
+      ln.setAttribute('stroke-dasharray', `${G.B - .32 * S} 99999`);
+      g.append(ln, hd); fx.appendChild(g);
+      const dur = bump ? 420 : Math.min(800, 180 + travel / S * 28), t0 = performance.now();
+      const frame = now => {
+        const p = Math.min(1, (now - t0) / dur);
+        // sucesso: acelera até sair; erro: avança até encostar e volta
+        const e = bump ? (p < .45 ? (p / .45) ** 2 : 1 - ((p - .45) / .55) ** .7 * 1) : p * p * (1.4 - .4 * p);
+        const tip = G.B + travel * Math.max(0, e);
+        ln.setAttribute('stroke-dashoffset', -(tip - G.B));
+        const [x, y, ux, uy] = pointAt(G.full, tip), bx = x - ux * .32 * S, by = y - uy * .32 * S, hw = .2 * S;
+        hd.setAttribute('points', `${x},${y} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}`);
+        if (p < 1) requestAnimationFrame(frame); else { g.remove(); done(); }
+      };
+      requestAnimationFrame(frame);
+    }
+    function blocker(k) {
+      const { w, h } = pz, own = new Int16Array(w * h).fill(-1);
+      pz.arrows.forEach((a, q) => { if (!gone.has(q)) for (const i of a.cells) own[i] = q; });
+      const rr = ray(w, h, pz.arrows[k].cells[0], pz.arrows[k].d), j = rr.findIndex(i => own[i] >= 0);
+      return { j, q: own[rr[j]], len: rr.length };
+    }
     function release(k) {
-      if (busy || lives <= 0 || gone.has(k)) return;
+      if (lives <= 0 || !pz.arrows[k] || gone.has(k) || moving.has(k)) return;
       hl = -1;
       if (free(pz, gone)[k]) {
-        hist.push(new Set(gone)); gone.add(k); anim = k; busy = true; render(); ctx.save();
-        setTimeout(() => { anim = -1; busy = false; render(); if (gone.size === pz.arrows.length) ctx.solved(); }, 320);
+        const len = ray(pz.w, pz.h, pz.arrows[k].cells[0], pz.arrows[k].d).length;
+        hist.push(new Set(gone)); gone.add(k); moving.add(k); render(); ctx.save();
+        run(k, (len + 1) * S + geom(k).B + S, false, () => { moving.delete(k); render(); if (gone.size === pz.arrows.length && !moving.size) ctx.solved(); });
       } else {
-        lives--; errors++; ctx.assist(); bad = k; render(); ctx.save();
-        setTimeout(() => { bad = -1; render(); }, 450);
+        const bl = blocker(k);
+        lives--; errors++; ctx.assist(); moving.add(k); bad = bl.q; render(); ctx.save();
+        run(k, (bl.j + .08) * S, true, () => { moving.delete(k); bad = -1; render(); });
         if (lives <= 0) ctx.say('<p><b>Sem vidas.</b> Use "Recomeçar" para tentar este tabuleiro de novo.</p>', [{ label: 'Recomeçar', fn: () => { restart(); ctx.say(''); } }]);
-        else ctx.say('Bloqueada: tem outra seta na frente da ponta. −1 vida.');
+        else ctx.say('Bateu: tem outra seta na frente da ponta. −1 vida.');
       }
     }
     function hint() {
@@ -162,13 +208,14 @@
       // prefere uma seta livre que, ao sair, libere outra
       let pickK = -1, bestGain = -1;
       f.forEach((ok, k) => { if (!ok) return; const g2 = new Set(gone); g2.add(k); const gain = free(pz, g2).filter(Boolean).length; if (gain > bestGain) { bestGain = gain; pickK = k; } });
+      if (pickK < 0) return;
       hl = pickK; render();
       ctx.say('A seta destacada tem a linha livre até a borda. Soltá-la abre espaço para as outras.', [{ label: 'Soltar', fn: () => { ctx.say(''); release(pickK); } }]);
     }
     function restart() { gone = new Set(); lives = pz.lives; hist = []; hl = -1; render(); }
     render();
     return {
-      hint, undo() { if (hist.length && lives > 0) { gone = hist.pop(); hl = -1; render(); ctx.save(); } }, restart,
+      hint, undo() { if (hist.length && lives > 0 && !moving.size) { gone = hist.pop(); hl = -1; render(); ctx.save(); } }, restart,
       getState: () => ({ g: [...gone], l: lives }), setState(s) { if (s && s.g) { gone = new Set(s.g); lives = s.l; render(); } }, destroy() { }
     };
   }
