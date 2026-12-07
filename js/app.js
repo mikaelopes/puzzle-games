@@ -43,6 +43,20 @@
     catch (e) { modal(`<h2>Compartilhar</h2><p class="small muted">Copie o texto abaixo.</p><textarea class="share-txt" rows="6" readonly>${U.esc(text)}</textarea>`, [{ label: 'Fechar', primary: true }]); $('.share-txt').select(); }
   }
   const streakNow = () => CDL.streak(prog, today());
+  // achievements are derived from progress; cdl:ach remembers which ones the player has already been told about
+  const achNow = () => CDL.achievements(prog, order, games, today());
+  function newAch(silent) {
+    const seen = new Set(Store.get('ach', [])), fresh = achNow().filter(a => a.done && !seen.has(a.id));
+    if (fresh.length) Store.set('ach', [...seen, ...fresh.map(a => a.id)].sort());
+    return silent ? [] : fresh;
+  }
+  const achLine = list => list.map(a => `<p class="ach-new"><span aria-hidden="true">${a.icon}</span> Nova conquista: <b>${a.name}</b></p>`).join('');
+  function achHTML() {
+    const A = achNow(), n = A.filter(a => a.done).length;
+    return `<section class="band ach-band"><h2>Conquistas <span class="muted small">${n} de ${A.length}</span></h2>
+      <div class="achs">${A.map(a => `<div class="ach${a.done ? ' done' : ''}"><span class="ai" aria-hidden="true">${a.icon}</span><div><b>${a.name}</b><span class="small muted">${a.desc}</span>
+        ${a.done ? '<span class="small ok">Conquistada ✓</span>' : `<div class="meter" role="img" aria-label="${a.cur} de ${a.goal}"><i style="width:${a.cur / a.goal * 100}%"></i></div><span class="small muted">${a.cur} de ${a.goal}</span>`}</div></div>`).join('')}</div></section>`;
+  }
   function leave() { app.onclick = null; if (session) { session.stop(); session = null; } }
 
   function streakHTML() {
@@ -75,12 +89,13 @@
           <p class="small muted">${n} de ${tot} níveis da trilha · ${Object.keys(gp(id).ls).length} de ${g.lessons.length} lições</p>
           <div class="row-btns"><a class="btn pri" href="#${id}">Abrir</a>${nextLv(id) ? `<button type="button" class="btn" data-next="${id}">Próximo nível: ${nextLv(id)[2]}</button>` : ''}</div></article>`;
       }).join('')}</section>
+      ${achHTML()}
       <section class="band how">
         <h2>Como o app ensina</h2>
         <div class="steps"><div><b>Escola</b><p>Cada jogo tem lições curtas. As de Sudoku e Shikaku mostram exemplos tirados de jogos reais, gerados na hora.</p></div>
         <div><b>Trilha</b><p>Cinco faixas de dificuldade com ${LEVELS} níveis cada. Resolva ${UNLOCK} níveis para abrir a faixa seguinte.</p></div>
         <div><b>Dicas que ensinam</b><p>A dica aponta onde olhar e qual técnica usar antes de revelar a resposta. Sem dicas, 3 estrelas.</p></div></div>
-        <p class="small muted">O progresso fica salvo só neste navegador. Nenhum dado sai do seu aparelho.</p>
+        <p class="small muted">Sem conta, o progresso fica salvo só neste navegador. Com conta, ele acompanha você em qualquer aparelho.</p>
       </section>`;
     const c = $('#cont'); if (c) c.onclick = () => start(last.g, last.mode, last.t, last.l, last.seed);
     if (CDL.cloud) CDL.cloud.mount($('#acct'));
@@ -128,7 +143,7 @@
       if (p.render) p.render($('.lfig'));
       const on = (s, f) => { const b = $(s); if (b) b.onclick = f; };
       on('#prev', () => { page--; draw(); }); on('#next', () => { page++; draw(); });
-      const mark = () => { gp(id).ls[L.id] = 1; saveProg(); };
+      const mark = () => { gp(id).ls[L.id] = 1; saveProg(); newAch().forEach(a => toast(`${a.icon} Nova conquista: <b>${a.name}</b>`)); };
       on('#fin', () => { mark(); start(id, 'free', L.tier, 0, Date.now() >>> 0); });
       on('#nextL', () => { mark(); lesson(id, k + 1); });
       scrollTo(0, 0);
@@ -176,11 +191,12 @@
           if (mode === 'track') { const prev = P.lv[key]; if (!prev || prev.s < st || (prev.s === st && prev.t > time)) P.lv[key] = { s: st, t: time }; }
           if (mode === 'daily') P.dy[today()] = 1;
           saveProg(); Store.del(sk); Store.del('last');
+          const unlocked = newAch();
           const next = mode === 'track' ? (l + 1 < LEVELS ? [t, l + 1] : t + 1 < g.tiers.length && tierOpen(id, t + 1) ? [t + 1, 0] : null) : null;
           const k = mode === 'daily' ? streakNow() : null;
           const shareText = [`Caderno de Lógica · ${g.name}`, `${label} · ${fmt(time)} · ${'★'.repeat(st)}${'☆'.repeat(3 - st)} · ${as ? `${as} dica${as > 1 ? 's' : ''}` : 'sem dicas'}`,
             k && k.current > 1 ? `🔥 ${k.current} dias seguidos` : '', `${SITE}#${id}`].filter(Boolean).join('\n');
-          setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas e verificações: <b>${as}</b></p>${st < 3 ? '<p class="small muted">Resolva sem dicas para ganhar 3 estrelas.</p>' : ''}${k ? `<p class="streak-won">🔥 <b>${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</b> de desafio do dia</p>` : ''}`,
+          setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas e verificações: <b>${as}</b></p>${st < 3 ? '<p class="small muted">Resolva sem dicas para ganhar 3 estrelas.</p>' : ''}${k ? `<p class="streak-won">🔥 <b>${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</b> de desafio do dia</p>` : ''}${achLine(unlocked)}`,
             [{ label: 'Compartilhar', keep: true, fn: () => share(shareText) }, { label: 'Voltar', fn: () => { const to = fromHome ? '#inicio' : '#' + id; location.hash === to ? route() : (location.hash = to.slice(1)); } },
               next ? { label: 'Próximo nível', primary: true, fn: () => start(id, 'track', next[0], next[1]) } : { label: 'Outro jogo livre', primary: true, fn: () => start(id, 'free', t, 0, Date.now() >>> 0) }]), 450);
         }
@@ -203,7 +219,7 @@
     if (games[h]) hub(h); else home();
   }
   // the account brought progress from another device: reload it and redraw (without interrupting an open game)
-  CDL.refresh = force => { prog = Store.get('p', {}); if (!session || force) route(); };
+  CDL.refresh = force => { prog = Store.get('p', {}); newAch(true); if (!session || force) route(); };
   addEventListener('hashchange', route);
   // links to the current address (e.g. back from a game to its page) do not fire hashchange
   document.addEventListener('click', e => {
@@ -213,5 +229,7 @@
     if (h === location.hash || (h === '#inicio' && !games[location.hash.slice(1)])) { e.preventDefault(); if (h === '#inicio' && location.hash !== h) location.hash = h; else route(); }
   });
   addEventListener('pagehide', leave);
+  // first run of this version: what was already earned is not "new"
+  if (Store.get('ach', null) === null) newAch(true);
   route();
 })();

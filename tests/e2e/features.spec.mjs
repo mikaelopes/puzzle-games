@@ -38,3 +38,35 @@ test('daily streak: shown on the home screen, extended by today\'s challenge, sh
   await expect(page.locator('.streak')).toContainText('garantida hoje');
   expect(errors).toEqual([]);
 });
+
+test('achievements: earned on the first win, announced once, listed on the home screen', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator('.ach-band h2')).toContainText('0 de');
+  await page.goto('./#rainhas'); await page.click('.lv[data-t="0"][data-l="0"]');
+  await page.waitForSelector('#hint');
+  await solveWithHints(page, 'rainhas');
+  await expect(page.locator('.modal .ach-new')).toContainText('Primeira página');
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  // the next win does not announce it again
+  await page.click('.lv[data-t="0"][data-l="1"]'); await page.waitForSelector('#hint');
+  await solveWithHints(page, 'rainhas');
+  await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
+  await expect(page.locator('.modal .ach-new')).toHaveCount(0);
+  await page.goto('./#inicio');
+  await expect(page.locator('.ach.done')).toContainText('Primeira página');
+  await expect(page.locator('.ach-band h2')).toContainText('1 de');
+  expect(errors).toEqual([]);
+});
+
+test('players who already had progress are not flooded with old achievements', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ rainhas: { lv: { '0-0': { s: 3, t: 40 } }, ls: {}, dy: {} } })); });
+  await page.reload();
+  await page.goto('./#rainhas'); await page.click('.lv[data-t="0"][data-l="1"]'); await page.waitForSelector('#hint');
+  await solveWithHints(page, 'rainhas');
+  await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
+  await expect(page.locator('.modal .ach-new')).toHaveCount(0);
+});

@@ -351,6 +351,12 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .qf-bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}.qf-bar i{display:block;height:100%;background:var(--hc)}
 .qf-r.win{--hc:#2f9e44}.qf-r.hot{--hc:#e03131}.qf-r.warm{--hc:#f76707}.qf-r.mild{--hc:#fab005}.qf-r.cold{--hc:#4dabf7}
 .qc .xm{font-size:calc(var(--bw2) / var(--n) * .42);color:color-mix(in srgb,var(--ink) 60%,transparent);font-weight:800;line-height:1}
+/* achievements */
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.ach{display:flex;gap:12px;align-items:flex-start;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--paper)}
+.ach .ai{font-size:26px;line-height:1;filter:grayscale(1);opacity:.55}.ach.done{border-color:var(--ink)}.ach.done .ai{filter:none;opacity:1}
+.ach>div{flex:1}.ach b{display:block}.ach .small{display:block}.ach .meter{margin:8px 0 4px;height:6px}.ach .ok{color:var(--good);font-weight:700;margin-top:4px}
+.ach-new{margin:8px 0 0;font-size:16px}.ach-new span{font-size:20px}
 /* streak, toast, share */
 .streak{display:flex;gap:12px;align-items:center;margin:0 0 14px;padding:10px 12px;border:2px dashed var(--line);border-radius:12px}.streak.ok{border-style:solid;border-color:var(--good)}
 .streak .fire{font-size:28px;line-height:1}.streak b{display:block;font:800 19px Archivo,sans-serif}.streak .small{display:block}
