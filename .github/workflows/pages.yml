@@ -1,8 +1,9 @@
-name: Deploy to GitHub Pages
+name: Test and deploy
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -11,10 +12,11 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Unit tests, property-based tests (fast-check) and golden levels: plain Node, no browser.
   test:
     runs-on: ubuntu-latest
     steps:
@@ -22,10 +24,37 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node tests/unit.mjs
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  # Security rules and the sign-in/sync flow against the real Firebase emulators (Firestore needs Java).
+  firebase:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Firestore rules (emulator)
+        run: npm run test:rules
+      - name: Sign-in and sync, real SDK in Chromium (Auth + Firestore emulators)
+        run: npm run test:account
 
   deploy:
-    needs: test
+    needs: [test, firebase]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

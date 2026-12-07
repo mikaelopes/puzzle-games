@@ -1,5 +1,7 @@
 # Caderno de Lógica
 
+[![Test and deploy](https://github.com/mikaelopes/puzzle-games/actions/workflows/pages.yml/badge.svg)](https://github.com/mikaelopes/puzzle-games/actions/workflows/pages.yml)
+
 Free logic puzzles in the browser, with no ads and no purchases. **Live:** https://mikaelopes.github.io/puzzle-games/
 
 The app itself is in Brazilian Portuguese; the code, comments and documentation are in English.
@@ -58,10 +60,57 @@ GitHub Pages publishes the site on every push to `main` (`.github/workflows/page
 3. Firestore Database → Rules: paste `firestore.rules` and publish.
 4. GitHub → Settings → Pages → Source: **GitHub Actions**.
 
-### Tests
+## Testing
 
-```
-node tests/unit.mjs                      # progress merge and generation for every game
-python3 -m http.server 8765 &            # local server
-node tests/account.e2e.cjs               # sign-in and sync against a fake Firebase (Playwright)
-```
+Every push and pull request runs the whole suite in GitHub Actions; the site is only deployed from `main` when everything passes.
+
+| Layer | Command | What it proves |
+|---|---|---|
+| Unit | `npm run test:unit` | Merge rules on known cases; every game generates every tier in time |
+| Property-based ([fast-check](https://fast-check.dev)) | `npm run test:property` | Invariants over thousands of random inputs (below) |
+| Golden levels | part of `test:property` | Track levels never change silently |
+| Security rules | `npm run test:rules` | `firestore.rules` on the real Firestore emulator |
+| Account end to end | `npm run test:account` | The real Firebase SDK in Chromium against the Auth + Firestore emulators |
+
+`npm test` runs the first three (Node only). The last two need Java 21 for the Firestore emulator; `firebase emulators:exec` starts and stops the emulators around the run.
+
+### Property-based tests
+
+- **Progress merge** (`tests/property/merge.test.mjs`): `mergeProg` is commutative, associative and idempotent;
+  it never loses a level, a star, a lesson or a daily challenge, and keeps the best result. The document merge lets the
+  newest change win (deletions included), and **two devices and the server converge after syncing in any order**.
+  Merged documents always fit the limits `firestore.rules` enforces.
+- **Generators** (`tests/property/generators.test.mjs`): the same seed always builds the same puzzle, and each game's
+  contract holds for random seeds, using the game's own solver as the oracle: exactly one solution (Sudoku, Rainhas,
+  Ligar os pontos, Detetive), solvable by logic without guessing (Sudoku, Shikaku, Rainhas, Sol e Lua, Nonograma),
+  no one-cell or overlapping arrows and always clearable (Setas), a valid substitution (Criptograma).
+  `FC_RUNS=50 npm run test:property` runs a deeper search.
+
+Bugs these tests found, now fixed:
+
+1. Two devices with identical progress serialised it with keys in a different order, so each sync looked like a change and
+   devices would keep rewriting the cloud document. The merge now emits sorted keys.
+2. When both sides changed the same key in the same millisecond, the tie went to "the local side", so each device kept its
+   own value and they never converged. Ties are now broken by content.
+3. Up to a third of the hardest Setas boards contained one-cell arrows. Splitting stuck arrows no longer produces them,
+   and a board with one is only accepted as a last resort (none in 750 sampled boards per tier).
+
+### Golden levels
+
+`tests/property/golden.json` fingerprints a sample of track levels per game. If a generator change alters them while the
+game's `ver` stays the same, the test fails: players' games in progress would load onto a different board. For an
+intentional change, bump `ver` in the game's `register()` call and run `npm run golden:update`.
+
+### Security rules
+
+`firestore.rules` only lets a signed-in player read, write or delete `progress/{their uid}`, rejects listing the
+collection, and validates the document shape: only `d`, `t` and `at`, maps of bounded size, and `at` equal to the
+server time. The rules tests (`tests/rules/`) started as failing tests: the first version of the rules let a player
+store any fields (for example `isAdmin: true`) in their own document.
+
+### Account end to end
+
+`tests/account.emulator.e2e.cjs` serves the site, points the real Firebase SDK at the emulators and drives two browser
+"devices": create an account (weak password refused), automatic upload of progress already on the device and of new
+wins, sign-in on a second device with a wrong then right password, merge of both devices, pull on the first device,
+session kept across reloads, and a password reset that reaches the Auth emulator.
