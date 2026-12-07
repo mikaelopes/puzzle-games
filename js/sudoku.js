@@ -303,7 +303,7 @@
     let vals, notes, sel = -1, noteMode = false, hist = [], marks = new Set(), hintFx = null;
     const reset = () => { vals = pz.grid.slice(); notes = Array(81).fill(0); hist = []; marks.clear(); hintFx = null; };
     reset();
-    el.board.innerHTML = '<div class="sd-grid live" role="grid" aria-label="Sudoku"></div>';
+    el.board.innerHTML = '<div class="sd-grid live" role="group" aria-label="Sudoku"></div>';
     el.side.innerHTML = `<div class="pad">${U.range(9).map(k => `<button type="button" class="key" data-d="${k + 1}">${k + 1}<small></small></button>`).join('')}</div>
       <div class="row-btns"><button type="button" class="btn tog" data-a="note" aria-pressed="false">Notas</button><button type="button" class="btn" data-a="erase">Apagar</button><button type="button" class="btn" data-a="auto">Anotar tudo</button><button type="button" class="btn" data-a="check">Verificar</button></div>`;
     const grid = el.board.firstChild;

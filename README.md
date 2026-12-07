@@ -2,7 +2,7 @@
 
 [![Test and deploy](https://github.com/mikaelopes/puzzle-games/actions/workflows/pages.yml/badge.svg)](https://github.com/mikaelopes/puzzle-games/actions/workflows/pages.yml)
 
-Free logic puzzles in the browser, with no ads and no purchases. **Live:** https://mikaelopes.github.io/puzzle-games/
+Free logic puzzles in the browser, with no ads and no purchases. **Live:** https://mikaelopes.github.io/puzzle-games/ · **QA dashboard:** https://mikaelopes.github.io/puzzle-games/qa/
 
 The app itself is in Brazilian Portuguese; the code, comments and documentation are in English.
 
@@ -71,8 +71,11 @@ Every push and pull request runs the whole suite in GitHub Actions; the site is 
 | Golden levels | part of `test:property` | Track levels never change silently |
 | Security rules | `npm run test:rules` | `firestore.rules` on the real Firestore emulator |
 | Account end to end | `npm run test:account` | The real Firebase SDK in Chromium against the Auth + Firestore emulators |
+| Solver bot | `npm run test:e2e` | A browser wins a level of every game using only the hints, on desktop and a phone |
+| Accessibility ([axe-core](https://github.com/dequelabs/axe-core)) | `npm run test:e2e` | WCAG 2.1 A/AA on every screen, light and dark mode |
+| Performance budgets | `npm run test:e2e` | Home download size, what the home screen must not load, time to a playable board |
 
-`npm test` runs the first three (Node only). The last two need Java 21 for the Firestore emulator; `firebase emulators:exec` starts and stops the emulators around the run.
+`npm test` runs the first three (Node only). Rules and account tests need Java 21 for the Firestore emulator; `firebase emulators:exec` starts and stops the emulators around the run. The browser suites use [Playwright Test](https://playwright.dev) (`npx playwright install chromium` once).
 
 ### Property-based tests
 
@@ -119,3 +122,25 @@ without the secret the job only warns.
 "devices": create an account (weak password refused), automatic upload of progress already on the device and of new
 wins, sign-in on a second device with a wrong then right password, merge of both devices, pull on the first device,
 session kept across reloads, and a password reset that reaches the Auth emulator.
+
+### Browser suites and the QA dashboard
+
+`tests/e2e/` runs on a desktop viewport and on a Pixel 7, with no retries (a flaky test is a bug to fix, not to retry):
+
+- **Solver bot** (`solve.spec.mjs`): opens a level, presses "Dica" and accepts each suggestion until the win screen,
+  for every game (two tiers on desktop, one on the phone). Any uncaught error or console error fails the test. Detetive
+  ends with an accusation, so the bot reads the culprit the last hint highlights on the floor plan.
+- **Accessibility** (`a11y.spec.mjs`): axe-core with the WCAG 2.1 A and AA rules on the home screen and, for each game,
+  its page, first lesson, play screen and hint state, in light and dark mode. Known exceptions would go in `ALLOW` with
+  a reason; there are none. Its first run found and fixed: three game colours below 4.5:1 contrast in light mode, a
+  Sudoku board marked as an ARIA grid without rows, grey text on the highlighted crossword clue, and crossword cells
+  whose accessible name did not match their visible letter.
+- **Performance budgets** (`perf.spec.mjs`): the home screen downloads at most 450 KB and is on screen within 1.5 s; it
+  never loads the 390 KB guess list of Palavra Oculta or, signed out, the Firebase SDK; a level of each game's hardest
+  tier is playable within 2.5 s. These run as their own Playwright project after the others, one at a time, so CPU
+  contention from parallel tests does not skew the timings.
+
+`npm run qa:dashboard` turns `qa-report/results.json` into `qa-report/index.html`: matrices per game for the bot and
+accessibility, and each performance metric against its budget. CI publishes it at
+[`/qa`](https://mikaelopes.github.io/puzzle-games/qa/) with the full Playwright report, and keeps it as a build artifact
+when a test fails.

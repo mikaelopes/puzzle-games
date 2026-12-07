@@ -107,7 +107,7 @@
       for (let i = 0; i < w * h; i++) {
         if (!pz.sol[i]) { s += '<span class="blk"></span>'; continue; }
         const cls = ['cc']; if (i === cur) cls.push('cur'); else if (inW.has(i)) cls.push('inw'); if (bad.has(i)) cls.push('bad'); if (revealed.has(i)) cls.push('rev');
-        s += `<button type="button" class="${cls.join(' ')}" data-i="${i}" aria-label="casa ${numAt[i] || ''}">${numAt[i] ? `<sup>${numAt[i]}</sup>` : ''}${ent[i]}</button>`;
+        s += `<button type="button" class="${cls.join(' ')}" data-i="${i}" ${ent[i] ? '' : `aria-label="casa vazia${numAt[i] ? `, ${numAt[i]}` : ''}"`}>${numAt[i] ? `<sup aria-hidden="true">${numAt[i]}</sup>` : ''}${ent[i]}</button>`;
       }
       grid.innerHTML = s;
       q.innerHTML = wd ? `<b>${wd.num} ${wd.dir === 'A' ? 'Horizontal' : 'Vertical'}</b> ${U.esc(wd.clue)} <span class="muted">(${wd.ans.length})</span>` : '';

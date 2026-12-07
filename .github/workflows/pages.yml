@@ -52,11 +52,35 @@ jobs:
       - name: Sign-in and sync, real SDK in Chromium (Auth + Firestore emulators)
         run: npm run test:account
 
+  # Browser suites (Playwright, desktop + phone): the solver bot plays every game to the win screen, axe-core checks
+  # WCAG 2.1 AA in light and dark mode, and performance budgets run last on an idle machine. The report becomes the
+  # QA dashboard published at /qa, and is kept as a build artifact even when a test fails.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Build the QA dashboard
+        if: ${{ !cancelled() }}
+        run: npm run qa:dashboard
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: qa-report
+          path: qa-report
+          retention-days: 30
+
   # Publishes firestore.rules to the real project once every test passed, so production always runs the
   # rules the emulator tests checked. Needs a service account key in the FIREBASE_SERVICE_ACCOUNT secret
   # (roles: Firebase Rules Admin + Firebase Viewer); without it the job only warns.
   rules:
-    needs: [test, firebase]
+    needs: [test, firebase, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
@@ -88,7 +112,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/sa.json"
 
   deploy:
-    needs: [test, firebase, rules]
+    needs: [test, firebase, e2e, rules]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
@@ -113,8 +137,12 @@ jobs:
             if (missing.length) console.log("::warning::Missing Firebase variables: " + missing.join(", ") + ". The site ships without sign-in.");
             require("fs").writeFileSync("js/firebase-config.js", "window.CDL_FB = " + (missing.length ? "null" : JSON.stringify(c)) + ";\n");
           '
-      - name: Assemble the site
-        run: mkdir _site && cp -r index.html js _site/
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-report
+          path: qa-report
+      - name: Assemble the site (the QA dashboard goes to /qa)
+        run: mkdir _site && cp -r index.html js _site/ && cp -r qa-report _site/qa
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

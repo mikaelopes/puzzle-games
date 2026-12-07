@@ -1,30 +1,13 @@
 // End-to-end account test: the real Firebase SDK in a real browser, talking to the local Auth and Firestore
 // emulators (with the real firestore.rules). Two "devices" share one account and their progress must merge.
 // Run with: npm run test:account   (starts the emulators, serves the site, runs Playwright, stops everything)
-const http = require('node:http');
-const fs = require('node:fs');
-const path = require('node:path');
 const { chromium } = require('playwright');
 
-const ROOT = path.join(__dirname, '..');
 const PROJECT = 'demo-puzzle-games';
 const FS = 'http://127.0.0.1:8080', AUTH = 'http://127.0.0.1:9099';
 const CFG = `window.CDL_FB = ${JSON.stringify({ apiKey: 'demo-key', authDomain: `${PROJECT}.firebaseapp.com`, projectId: PROJECT, appId: 'demo-app', emulators: { auth: AUTH, host: '127.0.0.1', firestore: 8080 } })};`;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const { serve } = require('./helpers/serve.cjs');
 
-// tiny static server for the site
-function serve() {
-  const srv = http.createServer((req, res) => {
-    const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-    if (!p.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
-    const file = p.endsWith('/') ? p + 'index.html' : p;
-    fs.readFile(file, (err, buf) => {
-      if (err) { res.writeHead(404); return res.end(); }
-      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); res.end(buf);
-    });
-  });
-  return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)));
-}
 // read a document as an admin ("Bearer owner" bypasses the rules on the emulator)
 async function adminRead(uid) {
   const r = await fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/progress/${uid}`, { headers: { Authorization: 'Bearer owner' } });
