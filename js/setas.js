@@ -17,7 +17,7 @@
     const nbs = i => [0, 1, 2, 3].map(k => step(i, k)).filter(j => j >= 0);
     const dirOf = (from, to) => [0, 1, 2, 3].find(k => step(from, k) === to);
     let best = null;
-    for (let att = 0; att < 8; att++) {
+    for (let att = 0; att < 40 && !(att >= 8 && best && best.ones === 0); att++) { // a board with one-cell arrows is only a last resort
       // 1) split the whole grid into paths (snakes, spirals, straight lines)
       const own = new Int16Array(N).fill(-1); let paths = [];
       const freeN = i => nbs(i).filter(j => own[j] < 0).length;
@@ -76,7 +76,7 @@
         // nobody can leave: split the longest arrow in two
         let kk = -1; alive.forEach((P, k) => { if (P && P.length >= 2 && (kk < 0 || P.length > alive[kk].length)) kk = k; });
         if (kk < 0) { okAll = false; break; }
-        const P = alive[kk], cut = 1 + U.int(r, P.length - 1);
+        const P = alive[kk], cut = P.length >= 4 ? 2 + U.int(r, P.length - 3) : 1 + U.int(r, P.length - 1); // avoid one-cell pieces
         alive[kk] = P.slice(0, cut); alive.push(P.slice(cut)); alive[alive.length - 1].forEach(i => owner[i] = alive.length - 1);
       }
       if (!okAll) continue;
@@ -84,9 +84,10 @@
       const cand = { w, h, arrows: done.reverse(), lives: T.lives, filled: 1 };
       cand.depth = layers(cand);
       const L = cand.arrows.map(a => a.cells.length), ones = L.filter(x => x === 1).length;
-      const sc = cand.depth * 2 - ones * 3 + Math.min(...[L.length, N / 3]) * .1;
-      if (!best || sc > best.sc) best = { ...cand, sc };
+      const sc = cand.depth * 2 - ones * 1000 + Math.min(...[L.length, N / 3]) * .1;
+      if (!best || sc > best.sc) best = { ...cand, sc, ones };
     }
+    delete best.sc; delete best.ones;
     return best;
   }
   // arrows that can leave right now
@@ -220,5 +221,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,75 15,45 40,45"/><polyline points="75,75 50,75" opacity=".45"/><polyline points="60,15 60,40" opacity=".45"/></g><g fill="currentColor"><polygon points="52,45 38,35 38,55"/><polygon points="38,75 52,65 52,85" opacity=".45"/><polygon points="60,52 50,38 70,38" opacity=".45"/></g></svg>';
-  CDL.register({ id: 'setas', name: 'Setas', tagline: 'Solte as setas na ordem certa, sem bater.', accent: 'ar', thumb, tiers: TIERS, lessons: LESSONS, generate, play, ver: 2, _test: { generate, layers, free } });
+  CDL.register({ id: 'setas', name: 'Setas', tagline: 'Solte as setas na ordem certa, sem bater.', accent: 'ar', thumb, tiers: TIERS, lessons: LESSONS, generate, play, ver: 3, _test: { generate, layers, free } });
 })();

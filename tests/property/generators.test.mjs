@@ -1,0 +1,67 @@
+// Property-based tests for the puzzle generators: for random seeds, every puzzle must be reproducible and must
+// satisfy its game's contract (unique solution, solvable by logic, consistent clues...). Each game's own solver
+// is the oracle. Run with: npm run test:property   (FC_RUNS=50 for a deeper run)
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import fc from 'fast-check';
+import { loadCDL, canon } from '../helpers/load.mjs';
+
+const CDL = loadCDL(), { games, order, U } = CDL;
+const RUNS = Number(process.env.FC_RUNS || 6);
+const seed = fc.integer({ min: 1, max: 2 ** 31 - 1 });
+const tier = fc.integer({ min: 0, max: 4 });
+const gen = (id, t, s) => games[id].generate(t, U.rng(s));
+
+describe('every game', () => {
+  for (const id of order) {
+    test(`${id}: the same seed always builds the same puzzle`, () => {
+      fc.assert(fc.property(tier, seed, (t, s) => canon(gen(id, t, s)) === canon(gen(id, t, s))), { numRuns: RUNS });
+    });
+  }
+});
+
+// game-specific contracts, checked with the game's own solver
+const contracts = {
+  sudoku: (pz, g) => {
+    assert.equal(g._test.brute(pz.grid, 2).count, 1, 'exactly one solution');
+    assert.ok(g._test.logic(pz.grid).solved, 'solvable by logic, no guessing');
+  },
+  shikaku: (pz, g) => {
+    assert.ok(g._test.solveLogic(pz).solved, 'solvable by logic');
+    assert.equal(pz.clues.reduce((a, c) => a + c.n, 0), pz.w * pz.h, 'areas add up to the grid');
+  },
+  rainhas: (pz, g) => {
+    assert.equal(g._test.count(pz.n, pz.reg).cnt, 1, 'exactly one solution');
+    assert.ok(g._test.logic(pz.n, pz.reg).solved, 'solvable by logic');
+  },
+  sollua: (pz, g) => assert.ok(g._test.logic(pz.n, pz.given, pz.signs, 3), 'solvable by logic'),
+  nonograma: (pz, g) => {
+    const r = g._test.logic(pz.n, pz.clues);
+    assert.ok(r.ok, 'solvable line by line');
+    assert.equal(JSON.stringify([...r.g]), JSON.stringify([...pz.sol].map(Number)), 'logic finds the intended picture');
+  },
+  caminho: (pz, g) => {
+    const s = g._test.solve(pz, 2, 5e6);
+    assert.ok(!s.aborted && s.count === 1, 'exactly one path');
+    assert.equal(s.sol.join(), pz.path.join(), 'the unique path is the intended one');
+  },
+  detetive: (pz, g) => assert.equal(g._test.solve(pz, pz.clues, 2, 1e7).count, 1, 'exactly one placement'),
+  setas: (pz, g) => {
+    assert.ok(g._test.layers(pz) < 999, 'every arrow can eventually leave');
+    const cells = pz.arrows.flatMap(a => a.cells);
+    assert.equal(new Set(cells).size, cells.length, 'arrows never overlap');
+    assert.ok(pz.arrows.every(a => a.cells.length >= 2), 'no one-cell arrows');
+  },
+  oculta: (pz, g) => assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list'),
+  criptograma: pz => {
+    assert.ok(Object.entries(pz.enc).every(([a, b]) => a !== b), 'no letter maps to itself');
+    assert.equal(new Set(Object.values(pz.enc)).size, 26, 'the substitution is a permutation');
+  }
+};
+describe('game contracts', () => {
+  for (const [id, check] of Object.entries(contracts)) {
+    test(`${id}: every generated puzzle honours its contract`, () => {
+      fc.assert(fc.property(tier, seed, (t, s) => { check(gen(id, t, s), games[id]); }), { numRuns: RUNS });
+    });
+  }
+});

@@ -1,25 +1,9 @@
 // Fast tests without a browser: account progress merge and generation for every game.
 // Run with: node tests/unit.mjs
-import fs from 'node:fs';
-import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import { loadCDL } from './helpers/load.mjs';
 
-const root = new URL('../', import.meta.url).pathname;
-const mem = {};
-const ctx = {
-  console, performance, setTimeout, clearTimeout,
-  localStorage: {
-    get length() { return Object.keys(mem).length; }, key: i => Object.keys(mem)[i],
-    getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }
-  }
-};
-ctx.window = ctx; vm.createContext(ctx);
-const html = fs.readFileSync(root + 'index.html', 'utf8');
-for (const [, src] of html.matchAll(/<script src="(js\/[^"]+)"><\/script>/g)) {
-  if (src === 'js/app.js') continue; // UI: needs a DOM
-  vm.runInContext(fs.readFileSync(root + src, 'utf8'), ctx, { filename: src });
-}
-const { CDL } = ctx;
+const CDL = loadCDL();
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
 
 // ---------- progress merge ----------
