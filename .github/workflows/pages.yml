@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -149,6 +150,17 @@ jobs:
         with:
           path: _site
           name: github-pages-${{ github.run_attempt }}
+      # the artifact list can lag a few seconds behind the upload, and deploy-pages does not retry
+      - name: Wait until the artifact is listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages-${{ github.run_attempt }}" --jq '.total_count')
+            [ "$n" -ge 1 ] && echo "listed after $i check(s)" && exit 0
+            sleep 5
+          done
+          echo "artifact never showed up"; exit 1
       - id: deploy
         uses: actions/deploy-pages@v4
         with:
