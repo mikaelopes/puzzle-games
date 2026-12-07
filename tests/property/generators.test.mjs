@@ -74,6 +74,16 @@ const contracts = {
       assert.ok(R.cells.length >= 2 && R.cells.length <= 9, 'runs of 2 to 9 cells');
     }
   },
+  pontes: (pz, g) => {
+    const { E, lo, solved } = g._test.solve(pz);
+    assert.ok(solved, 'solvable by logic, so the solution is unique');
+    assert.equal(JSON.stringify([...lo]), JSON.stringify(pz.sol), 'the logic finds the intended bridges');
+    pz.isl.forEach((x, k) => assert.equal(E.reduce((a, e, j) => a + (e.a === k || e.b === k ? pz.sol[j] : 0), 0), x.n, 'each island gets its number of bridges'));
+    E.forEach((e, j) => { if (pz.sol[j]) assert.ok(e.cross.every(f => !pz.sol[f]), 'bridges never cross'); });
+    const seen = new Set([0]), q = [0];
+    while (q.length) { const k = q.pop(); E.forEach((e, j) => { if (!pz.sol[j]) return; const o = e.a === k ? e.b : e.b === k ? e.a : -1; if (o >= 0 && !seen.has(o)) { seen.add(o); q.push(o); } }); }
+    assert.equal(seen.size, pz.isl.length, 'every island is reachable');
+  },
   oculta: (pz, g) => assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list'),
   criptograma: pz => {
     assert.ok(Object.entries(pz.enc).every(([a, b]) => a !== b), 'no letter maps to itself');
