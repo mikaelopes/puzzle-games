@@ -1,9 +1,24 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each player reads and writes only their own progress.
+    // Each player reads and writes only their own progress document.
+    // Tested against the emulator in tests/rules/firestore.rules.test.mjs.
     match /progress/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validProgress(request.resource.data);
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Shape written by js/cloud.js: { d: {key: json string}, t: {key: millis}, at: server time }.
+    function validProgress(data) {
+      return data.keys().hasOnly(['d', 't', 'at'])
+        && data.keys().hasAll(['d', 't', 'at'])
+        && data.d is map && data.d.size() <= 2000
+        && data.t is map && data.t.size() <= 4000
+        && data.at == request.time;
     }
   }
 }
