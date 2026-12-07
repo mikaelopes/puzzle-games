@@ -162,6 +162,11 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .dc .obj{position:absolute;inset:8%;width:84%;height:84%}
 .tok{position:relative;z-index:2;width:62%;aspect-ratio:1;border-radius:50%;background:var(--pc);color:#fff;font:800 calc(var(--bw2) / var(--n) * .3) Archivo,sans-serif;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.35);border:2px solid #fff}
 .tok.vic{background:#fff;color:#222;border:3px dashed #222}
+.dc.blk::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 22%,transparent) 0 2px,transparent 2px 8px)}
+.nts{position:absolute;inset:3px;z-index:3;display:flex;flex-wrap:wrap;gap:2px;align-content:flex-start;justify-content:flex-start}
+.nts i{width:calc(var(--bw2) / var(--n) * .3);aspect-ratio:1;border-radius:50%;background:var(--pc);color:#fff;font:800 calc(var(--bw2) / var(--n) * .17) Archivo,sans-serif;font-style:normal;display:grid;place-items:center;border:1.5px dashed #fff;opacity:.9}
+.nts i.vic{background:#fff;color:#222;border-color:#222}
+.dt-help{min-height:2.6em;margin:8px 0 0}
 .xm{font-size:calc(var(--bw2) / var(--n) * .5);color:var(--bad);font-weight:800;z-index:2;position:relative;line-height:1}
 .dt-legw{width:var(--bw,auto)}
 .dt-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:4px}

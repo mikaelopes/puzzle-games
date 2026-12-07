@@ -197,7 +197,9 @@
         if (!c || room[i - 1] !== R) cls.push('bl'); if (c === n - 1 || room[i + 1] !== R) cls.push('br');
         if (st.hl && st.hl.includes(i)) cls.push('hl'); if (st.bad && st.bad.has(i)) cls.push('bad');
         const p = st.at ? st.at.indexOf(i) : -1;
-        h += `<button type="button" class="${cls.join(' ')}" data-i="${i}" style="--rc:${RCOL[R]};--rcd:${RCOLD[R]}" aria-label="linha ${r + 1} coluna ${c + 1}, ${pz.roomNames[R][0]}${obj[i] ? ', ' + OBJ[obj[i]].label : ''}${p >= 0 ? ', ' + pz.people[p].name : ''}">${obj[i] ? icon(obj[i]) : ''}${p >= 0 ? token(pz.people[p]) : st.x && st.x.has(i) ? '<span class="xm">×</span>' : ''}</button>`;
+        if (p < 0 && st.at && st.at.some(j => j >= 0 && (((j / n) | 0) === r || j % n === c))) cls.push('blk');
+        const nt = st.notes && st.notes[i] && st.notes[i].length ? `<span class="nts">${st.notes[i].map(q => `<i class="${pz.people[q].victim ? 'vic' : ''}" style="--pc:${pz.people[q].color}">${pz.people[q].name[0]}</i>`).join('')}</span>` : '';
+        h += `<button type="button" class="${cls.join(' ')}" data-i="${i}" style="--rc:${RCOL[R]};--rcd:${RCOLD[R]}" aria-label="linha ${r + 1} coluna ${c + 1}, ${pz.roomNames[R][0]}${obj[i] ? ', ' + OBJ[obj[i]].label : ''}${p >= 0 ? ', ' + pz.people[p].name : ''}">${obj[i] ? icon(obj[i]) : ''}${p >= 0 ? token(pz.people[p]) : st.x && st.x.has(i) ? '<span class="xm">×</span>' : nt}</button>`;
       }
     }
     return h + '</div>';
@@ -265,34 +267,50 @@
 
   // ---------- Jogo ----------
   function play(el, pz, ctx) {
-    const P = pz.people.length; let at = Array(P).fill(-1), xs = new Set(), selP = -1, xMode = false, hist = [], struck = new Set(), hl = null, accusing = false;
+    const P = pz.people.length; let at = Array(P).fill(-1), xs = new Set(), notes = {}, selP = -1, mode = 'place', hist = [], struck = new Set(), hl = null, accusing = false;
     el.board.innerHTML = '<div class="dt-wrap"></div><div class="dt-legw"></div>';
-    el.side.innerHTML = `<div class="dt-tray"></div><div class="row-btns"><button type="button" class="btn tog" data-a="x" aria-pressed="false">Marcar ×</button></div><h3 class="h3">Pistas</h3><ol class="clues">${pz.texts.map((t, k) => `<li data-k="${k}" tabindex="0">${U.esc(t)}</li>`).join('')}</ol>`;
+    el.side.innerHTML = `<div class="dt-tray"></div><p class="small muted dt-help"></p><div class="row-btns"><button type="button" class="btn tog" data-a="note" aria-pressed="false">Notas</button><button type="button" class="btn tog" data-a="x" aria-pressed="false">Marcar ×</button></div><h3 class="h3">Pistas</h3><ol class="clues">${pz.texts.map((t, k) => `<li data-k="${k}" tabindex="0">${U.esc(t)}</li>`).join('')}</ol>`;
     el.board.querySelector('.dt-legw').innerHTML = legend(pz);
     const wrap = el.board.querySelector('.dt-wrap'), tray = el.side.querySelector('.dt-tray');
-    const snap = () => { hist.push({ at: at.slice(), xs: new Set(xs) }); if (hist.length > 200) hist.shift(); };
+    const snap = () => { hist.push({ at: at.slice(), xs: new Set(xs), notes: JSON.parse(JSON.stringify(notes)) }); if (hist.length > 200) hist.shift(); };
+    const help = el.side.querySelector('.dt-help');
+    function placeP(p, i) {
+      const old = at.indexOf(i); if (old >= 0) at[old] = -1;
+      at[p] = i; xs.delete(i); delete notes[i];
+      for (const k in notes) { notes[k] = notes[k].filter(q => q !== p); if (!notes[k].length) delete notes[k]; }
+    }
     function conflicts() {
       const bad = new Set(), n = pz.n;
       at.forEach((i, p) => at.forEach((j, q) => { if (p < q && i >= 0 && j >= 0 && (((i / n) | 0) === ((j / n) | 0) || i % n === j % n)) { bad.add(i); bad.add(j); } }));
       return bad;
     }
     function render() {
-      wrap.innerHTML = boardHTML(pz, { at, x: xs, hl, bad: conflicts() });
+      wrap.innerHTML = boardHTML(pz, { at, x: xs, notes, hl, bad: conflicts() });
       tray.innerHTML = pz.people.map((p, k) => `<button type="button" class="pchip${selP === k ? ' sel' : ''}${at[k] >= 0 ? ' placed' : ''}" data-p="${k}">${token(p)}<span>${p.name}${p.victim ? ' <em>vítima</em>' : ''}</span></button>`).join('');
       el.side.querySelectorAll('.clues li').forEach(li => li.classList.toggle('done', struck.has(+li.dataset.k)));
-      const b = el.side.querySelector('[data-a=x]'); b.classList.toggle('on', xMode); b.setAttribute('aria-pressed', xMode);
+      for (const m of ['note', 'x']) { const b = el.side.querySelector(`[data-a=${m}]`); b.classList.toggle('on', mode === m); b.setAttribute('aria-pressed', mode === m); }
+      const nm = selP >= 0 ? `<b>${pz.people[selP].name}</b>` : '';
+      help.innerHTML = mode === 'x' ? 'Modo ×: toque nas casas para riscar ou desmarcar.'
+        : mode === 'note' ? (selP >= 0 ? `Notas: toque nas casas onde ${nm} talvez esteja. Toque de novo para apagar a nota.` : 'Notas: escolha uma pessoa e toque nas casas possíveis.')
+        : selP >= 0 ? `Toque numa casa para posicionar ${nm}.` : 'Toque numa pessoa e depois numa casa. Toque numa pessoa já posicionada para tirá-la.';
     }
-    tray.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const k = +b.dataset.p; selP = selP === k ? -1 : k; xMode = false; render(); });
-    el.side.querySelector('[data-a=x]').onclick = () => { xMode = !xMode; selP = -1; render(); };
+    tray.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const k = +b.dataset.p; selP = selP === k ? -1 : k; if (mode === 'x') mode = 'place'; render(); });
+    el.side.querySelector('[data-a=note]').onclick = () => { mode = mode === 'note' ? 'place' : 'note'; render(); };
+    el.side.querySelector('[data-a=x]').onclick = () => { mode = mode === 'x' ? 'place' : 'x'; selP = -1; render(); };
     el.side.querySelector('.clues').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; const k = +li.dataset.k; struck.has(k) ? struck.delete(k) : struck.add(k); render(); ctx.save(); });
     wrap.addEventListener('click', e => {
       const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; hl = null;
       const here = at.indexOf(i);
-      if (xMode) { if (here < 0) { snap(); xs.has(i) ? xs.delete(i) : xs.add(i); } render(); ctx.save(); return; }
-      if (selP < 0) { if (here >= 0) { snap(); at[here] = -1; selP = here; } render(); ctx.save(); return; }
+      if (here >= 0) { snap(); at[here] = -1; if (selP === here) selP = -1; render(); ctx.save(); return; }
+      if (mode === 'x') { snap(); xs.has(i) ? xs.delete(i) : xs.add(i); render(); ctx.save(); return; }
+      if (selP < 0) { ctx.say('Escolha primeiro uma pessoa, embaixo da planta.'); return; }
       if (pz.obj[i] && OBJ[pz.obj[i]].block) { ctx.say(`Ninguém pode ficar em cima de ${OBJ[pz.obj[i]].a}.`); return; }
-      snap(); if (here >= 0) at[here] = -1; at[selP] = i; xs.delete(i);
-      selP = at.findIndex((v, k) => v < 0 && k > selP) ; if (selP < 0) selP = at.findIndex(v => v < 0);
+      snap();
+      if (mode === 'note') {
+        const L = notes[i] || []; notes[i] = L.includes(selP) ? L.filter(q => q !== selP) : [...L, selP].sort((a, b) => a - b);
+        if (!notes[i].length) delete notes[i]; xs.delete(i); render(); ctx.save(); return;
+      }
+      placeP(selP, i); selP = -1;
       render(); ctx.save(); check();
     });
     function check() {
@@ -324,17 +342,17 @@
         const rs = reasons(p); const extra = [...why[p]].filter(x => typeof x === 'string');
         const tail = extra.some(x => x === 'rc') ? ' e as linhas e colunas já ocupadas' : '';
         const hid = extra.find(x => x[0] === 'h'); const hidTxt = hid ? ` Além disso, ninguém mais consegue chegar à ${hid[1] === 'r' ? 'linha' : 'coluna'} ${+hid.slice(2) + 1}.` : '';
-        return ctx.say(`<p>Combine ${rs.length ? rs.join(', ') : 'as regras'}${tail}.${hidTxt} Sobra uma casa só para <b>${pz.people[p].name}</b>.</p>`, [{ label: 'Posicionar', fn: () => { snap(); at[p] = pz.pos[p]; hl = null; render(); ctx.save(); ctx.say(''); check(); } }]);
+        return ctx.say(`<p>Combine ${rs.length ? rs.join(', ') : 'as regras'}${tail}.${hidTxt} Sobra uma casa só para <b>${pz.people[p].name}</b>.</p>`, [{ label: 'Posicionar', fn: () => { snap(); placeP(p, pz.pos[p]); hl = null; render(); ctx.save(); ctx.say(''); check(); } }]);
       }
       const q = cand.sort((a, b) => dom[a].length - dom[b].length)[0];
       hl = dom[q].filter(i => !at.includes(i)); render();
-      ctx.say(`<p><b>${pz.people[q].name}</b> só pode estar numa das ${hl.length} casas destacadas. Teste cada uma: alguma deixa outra pessoa sem lugar?</p>`, [{ label: 'Revelar posição', fn: () => { ctx.assist(); snap(); at[q] = pz.pos[q]; hl = null; render(); ctx.save(); ctx.say(''); check(); } }]);
+      ctx.say(`<p><b>${pz.people[q].name}</b> só pode estar numa das ${hl.length} casas destacadas. Teste cada uma: alguma deixa outra pessoa sem lugar?</p>`, [{ label: 'Revelar posição', fn: () => { ctx.assist(); snap(); placeP(q, pz.pos[q]); hl = null; render(); ctx.save(); ctx.say(''); check(); } }]);
     }
-    selP = 0; render();
+    render();
     return {
-      hint, undo() { const h = hist.pop(); if (h) { at = h.at; xs = h.xs; hl = null; render(); ctx.save(); } },
-      restart() { at = Array(P).fill(-1); xs = new Set(); struck = new Set(); hist = []; hl = null; selP = 0; render(); },
-      getState: () => ({ at, xs: [...xs], st: [...struck] }), setState(s) { if (s && s.at) { at = s.at; xs = new Set(s.xs); struck = new Set(s.st); render(); } }, destroy() { }
+      hint, undo() { const h = hist.pop(); if (h) { at = h.at; xs = h.xs; notes = h.notes || {}; hl = null; render(); ctx.save(); } },
+      restart() { at = Array(P).fill(-1); xs = new Set(); notes = {}; struck = new Set(); hist = []; hl = null; selP = -1; mode = 'place'; render(); },
+      getState: () => ({ at, xs: [...xs], st: [...struck], nt: notes }), setState(s) { if (s && s.at) { at = s.at; xs = new Set(s.xs); struck = new Set(s.st); notes = s.nt || {}; render(); } }, destroy() { }
     };
   }
 
