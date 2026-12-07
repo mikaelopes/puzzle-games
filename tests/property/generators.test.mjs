@@ -65,6 +65,15 @@ const contracts = {
     assert.equal(pz.words.join(), g._test.wordsFor(letters, pz.center).join(), 'no common word is missing from the answers');
     assert.ok(g.tiers[pz.t].min <= pz.words.length && pz.words.length <= g.tiers[pz.t].max, 'word count fits the tier');
   },
+  kakuro: (pz, g) => {
+    const cand = g._test.startCand(pz);
+    assert.ok(g._test.propagate(pz, cand) && g._test.solvedBy(pz, cand), 'solvable by logic from the sums and the givens');
+    for (const R of pz.runs) {
+      assert.equal(cand.length && R.cells.reduce((a, i) => a + Math.log2(cand[i]), 0), R.sum, 'the logic finds digits adding up to every clue');
+      assert.equal(new Set(R.cells.map(i => pz.sol[i])).size, R.cells.length, 'no repeated digit in a run');
+      assert.ok(R.cells.length >= 2 && R.cells.length <= 9, 'runs of 2 to 9 cells');
+    }
+  },
   oculta: (pz, g) => assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list'),
   criptograma: pz => {
     assert.ok(Object.entries(pz.enc).every(([a, b]) => a !== b), 'no letter maps to itself');

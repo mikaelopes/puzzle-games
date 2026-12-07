@@ -18,6 +18,7 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 | Sol e Lua (`sollua`) | Binary puzzle: balanced rows/columns, no triples, = and × signs |
 | Nonograma (`nonograma`) | Fill cells from run clues to reveal a picture |
 | Campo Minado (`minado`) | Minesweeper with no guessing: every board is solvable by logic from the opening |
+| Kakuro (`kakuro`) | Cross sums: digits 1–9 add up to each clue with no repeats; givens only where the sums leave a choice |
 | Conexões (`conexoes`) | 16 words, 4 hidden groups of 4 |
 | Criptograma (`criptograma`) | Brazilian proverbs under a letter substitution |
 | Quente ou Frio (`quentefrio`) | Guess a secret word by its semantic "temperature" |
