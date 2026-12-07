@@ -18,6 +18,12 @@ ok('best result of each level wins', () => {
   assert.ok(m.sudoku.dy['2026-01-01'] && m.rainhas.lv['1-0']);
   assert.deepEqual(mergeProg(b, a), m, 'order does not matter');
 });
+ok('the first-time tutorial flag survives a sync; done beats skipped', () => {
+  const e = { lv: {}, ls: {}, dy: {} };
+  assert.equal(mergeProg({ sudoku: { ...e, tu: 2 } }, {}).sudoku.tu, 2);
+  assert.equal(mergeProg({ sudoku: { ...e, tu: 2 } }, { sudoku: { ...e, tu: 1 } }).sudoku.tu, 1);
+  assert.equal(mergeProg({ sudoku: e }, { sudoku: e }).sudoku.tu, undefined);
+});
 ok('newest version wins, deletions included', () => {
   const now = 1e12;
   const L = { d: { 's:x': '"local"', 's:y': '"kept"' }, t: { 's:x': now - 10, 's:y': now - 5, 's:z': now - 1 } };

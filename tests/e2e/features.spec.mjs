@@ -1,6 +1,6 @@
 // Engagement features end to end: daily streak, sharing a result, achievements, challenge links.
 import { test, expect } from '@playwright/test';
-import { watchErrors, solveWithHints } from './helpers.mjs';
+import { watchErrors, solveWithHints, seedTut } from './helpers.mjs';
 
 const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return dayKey(d); };
@@ -13,7 +13,7 @@ test.beforeEach(async ({ context }, info) => {
 test('daily streak: shown on the home screen, extended by today\'s challenge, shared without spoilers', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./');
-  await page.evaluate(([a, b]) => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ sudoku: { lv: {}, ls: {}, dy: { [a]: 1, [b]: 1 } } })); }, [daysAgo(1), daysAgo(2)]);
+  await page.evaluate(([a, b]) => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ sudoku: { lv: {}, ls: {}, dy: { [a]: 1, [b]: 1 } }, rainhas: { lv: {}, ls: {}, dy: {}, tu: 2 } })); }, [daysAgo(1), daysAgo(2)]);
   await page.reload();
   await expect(page.locator('.streak b')).toHaveText('2 dias seguidos');
   await expect(page.locator('.streak')).toContainText('Faça um desafio hoje');
@@ -45,13 +45,14 @@ test('achievements: earned on the first win, announced once, listed on the home 
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.locator('.ach-band h2')).toContainText('0 de');
+  // a new player's first win is the practice game of the first-time tutorial
   await page.goto('./#rainhas'); await page.click('.lv[data-t="0"][data-l="0"]');
+  await page.click('#next'); await page.click('#next');
   await page.waitForSelector('#hint');
   await solveWithHints(page, 'rainhas');
   await expect(page.locator('.modal .ach-new')).toContainText('Primeira página');
-  await page.getByRole('button', { name: 'Voltar' }).click();
   // the next win does not announce it again
-  await page.click('.lv[data-t="0"][data-l="1"]'); await page.waitForSelector('#hint');
+  await page.getByRole('button', { name: 'Jogar Iniciante 2' }).click(); await page.waitForSelector('#hint');
   await solveWithHints(page, 'rainhas');
   await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
   await expect(page.locator('.modal .ach-new')).toHaveCount(0);
@@ -73,7 +74,7 @@ test('players who already had progress are not flooded with old achievements', a
 
 test('challenge link: the shared result opens the same board for a friend and compares the results', async ({ page, browser }) => {
   const errors = watchErrors(page);
-  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['caminho']); await page.reload();
   await page.click('[data-daily="caminho"]'); await page.waitForSelector('#hint');
   const board = await page.locator('.board').innerHTML();
   await solveWithHints(page, 'caminho');
@@ -85,6 +86,7 @@ test('challenge link: the shared result opens the same board for a friend and co
   // the friend: another browser profile, nothing saved
   const friend = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
   const fErrors = watchErrors(friend);
+  await friend.goto('./'); await seedTut(friend, ['caminho']); await friend.reload(); // the friend already knows the game; onboarding.spec covers a newcomer
   await friend.goto(link.replace(/^https?:\/\/[^/]+\/(puzzle-games\/)?/, './'));
   await expect(friend.locator('.modal h2')).toHaveText('Desafio de um amigo');
   await friend.getByRole('button', { name: 'Aceitar' }).click();

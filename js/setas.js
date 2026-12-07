@@ -221,5 +221,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,75 15,45 40,45"/><polyline points="75,75 50,75" opacity=".45"/><polyline points="60,15 60,40" opacity=".45"/></g><g fill="currentColor"><polygon points="52,45 38,35 38,55"/><polygon points="38,75 52,65 52,85" opacity=".45"/><polygon points="60,52 50,38 70,38" opacity=".45"/></g></svg>';
-  CDL.register({ id: 'setas', name: 'Setas', tagline: 'Solte as setas na ordem certa, sem bater.', accent: 'ar', thumb, tiers: TIERS, lessons: LESSONS, generate, play, ver: 3, _test: { generate, layers, free } });
+  CDL.register({ id: 'setas', name: 'Setas', tagline: 'Solte as setas na ordem certa, sem bater.', win: 'Você vence quando todas as setas saem do tabuleiro antes de você perder todas as vidas.', accent: 'ar', thumb, tiers: TIERS, lessons: LESSONS, generate, play, ver: 3, _test: { generate, layers, free } });
 })();

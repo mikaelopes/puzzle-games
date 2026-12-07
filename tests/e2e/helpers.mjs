@@ -14,7 +14,7 @@ export async function unlock(page, id) {
   await page.goto('./');
   await page.evaluate(id => {
     localStorage.clear();
-    const P = { [id]: { lv: {}, ls: {}, dy: {} } };
+    const P = { [id]: { lv: {}, ls: {}, dy: {}, tu: 1 } };
     for (let t = 0; t < 4; t++) for (let l = 0; l < 5; l++) P[id].lv[`${t}-${l}`] = { s: 3, t: 60 };
     localStorage.setItem('cdl:p', JSON.stringify(P));
   }, id);
@@ -34,4 +34,12 @@ export async function solveWithHints(page, id) {
     const accept = page.locator('#say .btn').first();
     if (await accept.count() && !(await page.isDisabled('#hint'))) await accept.click({ timeout: 2000 }).catch(() => { });
   }
+}
+// mark games' first-time tutorial as done, keeping whatever progress is already saved
+export async function seedTut(page, ids) {
+  await page.evaluate(ids => {
+    const P = JSON.parse(localStorage.getItem('cdl:p') || '{}');
+    for (const id of ids) P[id] = { lv: {}, ls: {}, dy: {}, ...P[id], tu: 1 };
+    localStorage.setItem('cdl:p', JSON.stringify(P));
+  }, ids);
 }

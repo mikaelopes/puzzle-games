@@ -400,7 +400,7 @@
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect width="90" height="90" fill="none" stroke="currentColor" stroke-width="3"/><path d="M30 0v90M60 0v90M0 30h90M0 60h90" stroke="currentColor" stroke-width="2"/><path d="M10 0v90M20 0v90M40 0v90M50 0v90M70 0v90M80 0v90M0 10h90M0 20h90M0 40h90M0 50h90M0 70h90M0 80h90" stroke="currentColor" stroke-width=".6" opacity=".5"/><g font-size="8" font-weight="700" text-anchor="middle" fill="currentColor"><text x="5" y="8">5</text><text x="25" y="18">3</text><text x="45" y="38">7</text><text x="75" y="28">9</text><text x="55" y="58">1</text><text x="15" y="68">8</text><text x="85" y="88">4</text><text x="65" y="78">2</text></g><rect x="40" y="40" width="10" height="10" fill="var(--hl)" opacity=".8"/></svg>';
 
   CDL.register({
-    id: 'sudoku', name: 'Sudoku', tagline: 'Números de 1 a 9, sem repetir.', accent: 'sd', thumb,
+    id: 'sudoku', name: 'Sudoku', tagline: 'Números de 1 a 9, sem repetir.', win: 'Você vence quando todas as casas estão preenchidas, sem repetir número em nenhuma linha, coluna ou quadrado 3×3.', accent: 'sd', thumb,
     tiers: TIERS, lessons: LESSONS, generate, play,
     _test: { logic, brute, generate, findExample, TECH }
   });

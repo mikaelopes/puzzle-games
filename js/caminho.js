@@ -193,5 +193,5 @@
   }
 
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><polyline points="17,17 45,17 73,17 73,45 45,45 17,45 17,73 45,73 73,73" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/><g fill="currentColor"><circle cx="17" cy="17" r="10"/><circle cx="17" cy="45" r="10"/><circle cx="73" cy="73" r="10"/></g><g font-size="12" font-weight="800" text-anchor="middle" fill="var(--paper)"><text x="17" y="21">1</text><text x="17" y="49">2</text><text x="73" y="77">3</text></g></svg>';
-  CDL.register({ id: 'caminho', name: 'Ligar os pontos', tagline: 'Um caminho só, pelos números em ordem, cobrindo tudo.', accent: 'zp', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve } });
+  CDL.register({ id: 'caminho', name: 'Ligar os pontos', tagline: 'Um caminho só, pelos números em ordem, cobrindo tudo.', win: 'Você vence quando um único caminho liga os números em ordem e passa por todas as casas.', accent: 'zp', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve } });
 })();

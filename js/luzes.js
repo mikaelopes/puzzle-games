@@ -88,5 +88,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor">' + U.range(9).map(k => `<rect x="${11 + (k % 3) * 24}" y="${11 + ((k / 3) | 0) * 24}" width="20" height="20" rx="4" ${[1, 3, 4, 5, 7].includes(k) ? '' : 'opacity=".2"'}/>`).join('') + '</g></svg>';
-  CDL.register({ id: 'luzes', name: 'Interruptores', tagline: 'Cada toque inverte a cruz. Apague tudo.', accent: 'lz', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve, press } });
+  CDL.register({ id: 'luzes', name: 'Interruptores', tagline: 'Cada toque inverte a cruz. Apague tudo.', win: 'Você vence quando todas as luzes do painel estão apagadas.', accent: 'lz', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve, press } });
 })();

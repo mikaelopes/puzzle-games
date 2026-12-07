@@ -192,5 +192,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><rect x="10" y="12" width="50" height="16" rx="8"/><circle cx="72" cy="52" r="8"/><rect x="18" y="44" width="16" height="36" rx="8"/></g><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".55"><path d="M48 50q4-4 8 0t8 0"/><path d="M48 72q4-4 8 0t8 0"/><path d="M62 30q4-4 8 0t8 0"/></g></svg>';
-  CDL.register({ id: 'naval', name: 'Batalha Naval', tagline: 'Ache a frota pelas contagens das linhas.', accent: 'nv', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, engine, solved, foundShips } });
+  CDL.register({ id: 'naval', name: 'Batalha Naval', tagline: 'Ache a frota pelas contagens das linhas.', win: 'Você vence quando encontra toda a frota, batendo as contagens de cada linha e coluna.', accent: 'nv', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, engine, solved, foundShips } });
 })();

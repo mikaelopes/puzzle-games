@@ -175,5 +175,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g stroke="currentColor" stroke-width="3"><path d="M22 22h46M22 19v0"/><path d="M19 22v46M25 22v46"/><path d="M68 22v46"/></g><g fill="var(--paper)" stroke="currentColor" stroke-width="3"><circle cx="22" cy="22" r="11"/><circle cx="68" cy="22" r="11"/><circle cx="22" cy="68" r="11"/><circle cx="68" cy="68" r="11"/></g><g font-size="13" font-weight="800" text-anchor="middle" fill="currentColor"><text x="22" y="27">3</text><text x="68" y="27">2</text><text x="22" y="73">2</text><text x="68" y="73">1</text></g></svg>';
-  CDL.register({ id: 'pontes', name: 'Pontes', tagline: 'Ligue as ilhas sem cruzar pontes.', accent: 'pn', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve, edgesOf } });
+  CDL.register({ id: 'pontes', name: 'Pontes', tagline: 'Ligue as ilhas sem cruzar pontes.', win: 'Você vence quando cada ilha tem o seu número de pontes, nenhuma ponte cruza outra e todas as ilhas estão ligadas.', accent: 'pn', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve, edgesOf } });
 })();

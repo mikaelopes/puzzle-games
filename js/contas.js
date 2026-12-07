@@ -193,5 +193,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M31 3v84M59 3v84M3 31h84M3 59h84" stroke="currentColor" stroke-width="1" opacity=".4"/><path d="M59 3v28H3M31 31v56M59 31v56" stroke="currentColor" stroke-width="4" fill="none"/><g font-weight="800" fill="currentColor"><text x="7" y="15" font-size="10">5+</text><text x="35" y="43" font-size="10">6×</text><text x="63" y="15" font-size="10">2÷</text><g font-size="18" text-anchor="middle"><text x="17" y="24">2</text><text x="45" y="24">3</text><text x="73" y="24">1</text><text x="45" y="52">1</text><text x="73" y="80">3</text></g></g></svg>';
-  CDL.register({ id: 'contas', name: 'Contas', tagline: 'Linhas sem repetir e gaiolas que fecham a conta.', accent: 'ct', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, propagate, fullCand, solvedBy, fits } });
+  CDL.register({ id: 'contas', name: 'Contas', tagline: 'Linhas sem repetir e gaiolas que fecham a conta.', win: 'Você vence quando a grade está cheia, sem repetir números nas linhas e colunas, e toda gaiola fecha a conta.', accent: 'ct', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, propagate, fullCand, solvedBy, fits } });
 })();

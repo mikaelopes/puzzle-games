@@ -194,5 +194,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M3 45h42V3M45 45v42M45 62h42" fill="none" stroke="currentColor" stroke-width="3"/><rect x="3" y="3" width="42" height="42" fill="var(--hl)" opacity=".5"/><g fill="currentColor"><path d="M14 36 L11 15 L20 23 L24 11 L28 23 L37 15 L34 36Z"/><path d="M58 80 L55 66 L62 71 L66 62 L70 71 L77 66 L74 80Z" opacity=".6"/></g></svg>';
-  CDL.register({ id: 'rainhas', name: 'Rainhas', tagline: 'Uma por linha, coluna e região, sem se tocar.', accent: 'rq', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, count, logic } });
+  CDL.register({ id: 'rainhas', name: 'Rainhas', tagline: 'Uma por linha, coluna e região, sem se tocar.', win: 'Você vence quando há uma rainha em cada linha, coluna e região, sem nenhuma encostar na outra.', accent: 'rq', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, count, logic } });
 })();

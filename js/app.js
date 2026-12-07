@@ -16,6 +16,8 @@
   const tierOpen = (id, t) => t === 0 || doneIn(id, t - 1) >= UNLOCK;
   const lvlOpen = (id, t, l) => tierOpen(id, t) && (l === 0 || gp(id).lv[`${t}-${l - 1}`] || gp(id).lv[`${t}-${l}`]);
   const totalDone = id => Object.keys(gp(id).lv).length;
+  // the first-time tutorial is done (tu 1), skipped (tu 2), or implied by any earlier progress in the game
+  const tutDone = id => { const P = gp(id); return !!(P.tu || Object.keys(P.lv).length || Object.keys(P.ls).length || Object.keys(P.dy).length); };
   const stars = n => `<span class="stars" aria-label="${n} de 3 estrelas">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
   let session = null;
   function nextLv(id) {
@@ -53,14 +55,15 @@
   const achLine = list => list.map(a => `<p class="ach-new"><span aria-hidden="true">${a.icon}</span> Nova conquista: <b>${a.name}</b></p>`).join('');
   function achHTML() {
     const A = achNow(), n = A.filter(a => a.done).length;
-    return `<section class="band ach-band"><h2>Conquistas <span class="muted small">${n} de ${A.length}</span></h2>
+    return `<details class="band ach-band"><summary><h2>Conquistas <span class="muted small">${n} de ${A.length}</span></h2><span class="small ach-more">Ver todas</span></summary>
       <div class="achs">${A.map(a => `<div class="ach${a.done ? ' done' : ''}"><span class="ai" aria-hidden="true">${a.icon}</span><div><b>${a.name}</b><span class="small muted">${a.desc}</span>
-        ${a.done ? '<span class="small ok">Conquistada ✓</span>' : `<div class="meter" role="img" aria-label="${a.cur} de ${a.goal}"><i style="width:${a.cur / a.goal * 100}%"></i></div><span class="small muted">${a.cur} de ${a.goal}</span>`}</div></div>`).join('')}</div></section>`;
+        ${a.done ? '<span class="small ok">Conquistada ✓</span>' : `<div class="meter" role="img" aria-label="${a.cur} de ${a.goal}"><i style="width:${a.cur / a.goal * 100}%"></i></div><span class="small muted">${a.cur} de ${a.goal}</span>`}</div></div>`).join('')}</div></details>`;
   }
   function leave() { app.onclick = null; if (session) { session.stop(); session = null; } }
 
   function streakHTML() {
     const k = streakNow();
+    if (!k.current && !k.best) return '';
     const msg = k.current === 0 ? 'Faça um desafio do dia para começar uma sequência.' : k.doneToday ? 'Sequência garantida hoje. Volte amanhã!' : 'Faça um desafio hoje para manter a sequência.';
     return `<div class="streak${k.doneToday ? ' ok' : ''}"><span class="fire" aria-hidden="true">🔥</span><div><b>${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</b><span class="small muted">${msg}${k.best > k.current ? ` Recorde: ${k.best}.` : ''} Um dia perdido por semana não quebra a sequência.</span></div></div>`;
   }
@@ -74,21 +77,23 @@
         <div class="hero-t">
           <p class="brand">Caderno de Lógica</p>
           <h1>Quebra-cabeças de lógica, grátis e sem anúncios.</h1>
-          <p class="lead">${cap(NUM[order.length] || String(order.length))} jogos com níveis infinitos, lições que ensinam as técnicas e dicas que explicam o porquê de cada jogada.</p>
-          <div class="acct" id="acct"></div>
+          <p class="lead">${cap(NUM[order.length] || String(order.length))} jogos com níveis infinitos. Na primeira vez em cada jogo, um tutorial rápido ensina a jogar e a vencer.</p>
           ${lg ? `<button type="button" class="btn pri big" id="cont">Continuar: ${lg.name} · ${last.label}</button>` : ''}
-        </div>
-        <div class="today">${streakHTML()}<h2>Desafios de hoje</h2><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média</p>
-          ${order.map(id => { const g = games[id], ok = gp(id).dy[d]; return `<button type="button" class="trow" data-acc="${g.accent}" data-daily="${id}"><span class="mini">${g.thumb}</span><span class="tn">${g.name}</span><span class="${ok ? 'ok' : 'go'}">${ok ? 'Feito ✓' : 'Jogar'}</span></button>`; }).join('')}
+          <div class="acct" id="acct"></div>
         </div>
       </header>
-      <section class="band games">${order.map(id => {
-        const g = games[id], n = totalDone(id), tot = g.tiers.length * LEVELS;
-        return `<article class="gcard" data-acc="${g.accent}"><a href="#${id}" class="gl"><div class="thumb">${g.thumb}</div><div><h2>${g.name}</h2><p>${g.tagline}</p></div></a>
-          <div class="meter" role="img" aria-label="${n} de ${tot} níveis"><i style="width:${n / tot * 100}%"></i></div>
-          <p class="small muted">${n} de ${tot} níveis da trilha · ${Object.keys(gp(id).ls).length} de ${g.lessons.length} lições</p>
-          <div class="row-btns"><a class="btn pri" href="#${id}">Abrir</a>${nextLv(id) ? `<button type="button" class="btn" data-next="${id}">Próximo nível: ${nextLv(id)[2]}</button>` : ''}</div></article>`;
-      }).join('')}</section>
+      <section class="band games-s" aria-labelledby="h-games"><h2 id="h-games">Jogos</h2>
+        <div class="games">${[...order.filter(tutDone), ...order.filter(id => !tutDone(id))].map(id => {
+          const g = games[id], nx = nextLv(id), fresh = !tutDone(id);
+          return `<article class="gcard${fresh ? ' fresh' : ''}" data-acc="${g.accent}"><a href="#${id}" class="gl"><div class="thumb">${g.thumb}${fresh ? '<span class="badge-new">Novo</span>' : ''}</div><div><h3>${g.name}</h3><p>${g.tagline}</p></div></a>
+          <div class="row-btns">${fresh ? `<button type="button" class="btn pri" data-learn="${id}">Aprender a jogar</button><span class="small muted">≈ 2 min</span>`
+            : `${nx ? `<button type="button" class="btn pri" data-next="${id}">Jogar · ${nx[2]}</button>` : ''}<a class="btn" href="#${id}">${nx ? 'Abrir' : 'Abrir o jogo'}</a>`}</div></article>`;
+        }).join('')}</div>
+      </section>
+      <section class="band daily" aria-labelledby="h-daily">
+        <div class="daily-h"><div><h2 id="h-daily">Desafios de hoje</h2><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média. Nos jogos novos, o tutorial vem antes.</p></div>${streakHTML()}</div>
+        <div class="drows">${order.map(id => { const g = games[id], ok = gp(id).dy[d], fresh = !tutDone(id); return `<button type="button" class="trow" data-acc="${g.accent}" data-daily="${id}"><span class="mini">${g.thumb}</span><span class="tn">${g.name}</span><span class="${ok ? 'ok' : 'go'}">${ok ? 'Feito ✓' : fresh ? 'Aprender + jogar' : 'Jogar'}</span></button>`; }).join('')}</div>
+      </section>
       ${achHTML()}
       <section class="band how">
         <h2>Como o app ensina</h2>
@@ -101,6 +106,7 @@
     if (CDL.cloud) CDL.cloud.mount($('#acct'));
     app.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => start(b.dataset.daily, 'daily', 2, 0, undefined, 'home'));
     app.querySelectorAll('[data-next]').forEach(b => b.onclick = () => { const n = nextLv(b.dataset.next); start(b.dataset.next, 'track', n[0], n[1]); });
+    app.querySelectorAll('[data-learn]').forEach(b => b.onclick = () => learn(b.dataset.learn));
     scrollTo(0, 0);
   }
 
@@ -109,7 +115,8 @@
     leave(); const g = games[id]; setAcc(g); const P = gp(id);
     app.innerHTML = `
       <header class="band hub-h"><a href="#inicio" class="back">← Início</a><div class="hub-t"><div class="thumb">${g.thumb}</div><div><h1>${g.name}</h1><p class="lead">${g.tagline}</p></div></div></header>
-      <section class="band"><h2>Escola</h2><p class="muted">Comece pelas regras. Cada lição termina com um botão para praticar.</p>
+      ${tutDone(id) ? statsHTML(id) : `<section class="band learn-c"><h2>Primeira vez em ${g.name}?</h2><p>Em 3 passos rápidos: as regras, como vencer e uma partida de treino com dicas.</p><div class="row-btns"><button type="button" class="btn pri big" data-learn>Aprender a jogar</button></div></section>`}
+      <section class="band"><h2>Escola <span class="muted small">${Object.keys(P.ls).length} de ${g.lessons.length} lições</span></h2><p class="muted">Comece pelas regras. Cada lição termina com um botão para praticar.</p>
         <div class="lessons">${g.lessons.map((L, k) => `<button type="button" class="lcard${P.ls[L.id] ? ' done' : ''}" data-ls="${k}"><span class="n">${k + 1}</span><span>${L.title}<small>${g.tiers[L.tier].name}</small></span>${P.ls[L.id] ? '<span class="ok">✓</span>' : ''}</button>`).join('')}</div></section>
       <section class="band"><h2>Trilha</h2>
         ${g.tiers.map((T, t) => {
@@ -120,8 +127,9 @@
       </section>
       <section class="band"><h2>Jogo livre</h2><p class="muted">Um quebra-cabeça novo a cada vez, na dificuldade que quiser. Não conta para a trilha.</p>
         <div class="row-btns">${g.tiers.map((T, t) => `<button type="button" class="btn" data-free="${t}">${T.name}</button>`).join('')}</div>
-        <p style="margin-top:18px"><button type="button" class="btn pri" data-daily>Desafio do dia (${g.tiers[2].name})${P.dy[today()] ? ' ✓' : ''}</button></p></section>`;
+      </section>`;
     app.onclick = e => {
+      if (e.target.closest('[data-learn]')) return learn(id);
       const ls = e.target.closest('[data-ls]'), lsid = e.target.closest('[data-lsid]'), lv = e.target.closest('[data-l]'), fr = e.target.closest('[data-free]'), dy = e.target.closest('[data-daily]');
       if (ls || lsid) { e.preventDefault(); lesson(id, ls ? +ls.dataset.ls : g.lessons.findIndex(x => x.id === lsid.dataset.lsid)); }
       else if (lv) start(id, 'track', +lv.dataset.t, +lv.dataset.l);
@@ -129,6 +137,50 @@
       else if (dy) start(id, 'daily', 2, 0);
     };
     scrollTo(0, 0);
+  }
+
+  // per-game numbers: they live on the game page, not on the home screen
+  function statsHTML(id) {
+    const g = games[id], P = gp(id), tot = g.tiers.length * LEVELS, n = totalDone(id), d = today(), k = streakNow();
+    const st = Object.values(P.lv).reduce((a, r) => a + r.s, 0);
+    const best = g.tiers.map((T, t) => { const ts = U.range(LEVELS).map(l => P.lv[`${t}-${l}`]).filter(Boolean).map(r => r.t); return ts.length ? `<li><span>${T.name}</span><b>${fmt(Math.min(...ts))}</b></li>` : ''; }).join('');
+    const week = U.range(7).map(i => { const x = new Date(); x.setDate(x.getDate() - 6 + i); const key = CDL.dayKey(x); return `<i class="${P.dy[key] ? 'on' : ''}" title="${x.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric' })}"></i>`; }).join('');
+    const nDays = U.range(7).filter(i => { const x = new Date(); x.setDate(x.getDate() - i); return P.dy[CDL.dayKey(x)]; }).length;
+    return `<section class="band stats" aria-labelledby="h-stats"><h2 id="h-stats">Seu progresso</h2><div class="stat-row">
+      <div class="stat"><b>${n} <small>de ${tot}</small></b><span>níveis da trilha</span><div class="meter" role="img" aria-label="${n} de ${tot} níveis"><i style="width:${n / tot * 100}%"></i></div></div>
+      <div class="stat"><b>${st} <small>de ${tot * 3}</small></b><span>estrelas</span></div>
+      <div class="stat"><span>Melhor tempo</span>${best ? `<ul class="best">${best}</ul>` : '<span class="small muted">Resolva um nível da trilha para registrar.</span>'}</div>
+      <div class="stat"><span>Desafio do dia</span><b class="dstat">${P.dy[d] ? 'Hoje: feito ✓' : 'Hoje: pendente'}</b><div class="week" role="img" aria-label="${nDays} de 7 desafios nos últimos 7 dias">${week}</div>${k.current ? `<span class="small muted">🔥 ${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'} no app</span>` : ''}</div>
+    </div><div class="row-btns"><button type="button" class="btn pri" data-daily>Desafio do dia (${g.tiers[2].name})${P.dy[d] ? ' ✓' : ''}</button>${nextLv(id) ? `<button type="button" class="btn" data-t="${nextLv(id)[0]}" data-l="${nextLv(id)[1]}">Próximo nível: ${nextLv(id)[2]}</button>` : ''}</div></section>`;
+  }
+
+  // ---------- First time in a game: rules, how to win, then a guided practice game ----------
+  // dest is where the player was heading (a level, the daily challenge, a friend's challenge) or { hub: 1 }
+  const destLabel = (g, d) => d.hub ? `Ir para ${g.name}` : d.vs ? 'Aceitar o desafio do amigo' : d.mode === 'daily' ? 'Ir para o Desafio do dia' : d.mode === 'track' ? `Jogar ${g.tiers[d.t].name} ${d.l + 1}` : `Jogar (${g.tiers[d.t].name})`;
+  function goDest(id, d) {
+    if (d.hub) { if (location.hash === '#' + id) route(); else location.hash = id; return; }
+    start(id, d.mode, d.t, d.l, d.seed, d.from, d.vs);
+  }
+  function learn(id) { if (location.hash !== '#' + id) history.pushState(null, '', '#' + id); firstRun(id, { hub: 1 }); }
+  function firstRun(id, dest) {
+    leave(); const g = games[id], L0 = g.lessons[0].pages[0]; let step = 0;
+    const after = dest.vs ? 'o desafio do seu amigo' : dest.mode === 'daily' ? 'o Desafio do dia' : '';
+    const draw = () => {
+      const body = step === 0 ? `${L0.html}<div class="lfig"></div>`
+        : `<div class="win-box"><span class="trophy" aria-hidden="true">🏆</span><p>${g.win || g.tagline}</p></div>
+          <p><b>Estrelas:</b> ★★★ sem dicas · ★★ com até 2 dicas · ★ com mais.</p>
+          <p>Agora vem uma <b>partida de treino</b>, a mais fácil. Se travar, toque em <b>Dica</b>: ela mostra onde olhar e explica o porquê.</p>${after ? `<p class="small muted">Depois do treino, vamos para ${after}.</p>` : ''}`;
+      app.innerHTML = `<div class="band lesson tut"><a href="#${id}" class="back">← ${g.name}</a><p class="brand" aria-live="polite">Primeira vez · passo ${step + 1} de 3</p><h1 tabindex="-1">${step ? 'Como vencer' : `Como jogar ${g.name}`}</h1>
+        <div class="dots" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="lbody">${body}</div>
+        <div class="row-btns tut-btns">${step ? '<button type="button" class="btn" id="prev">Anterior</button>' : ''}<button type="button" class="btn pri" id="next">${step ? 'Jogar o treino' : 'Próximo'}</button><button type="button" class="btn ghost" id="skip">Já sei jogar</button></div></div>`;
+      if (!step && L0.render) L0.render($('.lfig'));
+      $('#next').onclick = () => { if (step) start(id, 'track', 0, 0, undefined, dest.from, null, { tut: dest }); else { step++; draw(); } };
+      const pv = $('#prev'); if (pv) pv.onclick = () => { step--; draw(); };
+      $('#skip').onclick = () => { gp(id).tu = 2; saveProg(); goDest(id, dest); };
+      scrollTo(0, 0); $('h1').focus({ preventScroll: true });
+    };
+    setAcc(g); draw();
   }
 
   // ---------- Lesson ----------
@@ -153,21 +205,24 @@
 
   // ---------- Play ----------
   // vs: a friend's result from a challenge link ({ time, s }), to compare on the win dialog
-  function start(id, mode, t, l, seed, from, vs) {
-    const fromHome = from === 'home';
+  // opt.tut: this is the first-time practice game; it holds where the player goes next
+  function start(id, mode, t, l, seed, from, vs, opt = {}) {
+    if (!opt.tut && !tutDone(id)) return firstRun(id, { mode, t, l, seed, from, vs });
+    const fromHome = from === 'home', tut = opt.tut;
     leave(); const g = games[id]; setAcc(g);
     const key = mode === 'track' ? `${t}-${l}` : mode === 'daily' ? `d-${today()}` : `f-${seed}`;
     const sk = `s:${id}:${g.ver ? 'v' + g.ver + ':' : ''}${key}`;
     const s = mode === 'track' ? U.hashStr(`${id}:${t}:${l}`) : mode === 'daily' ? U.hashStr(`${id}:dia:${today()}`) : seed;
-    const label = vs ? `Desafio de amigo · ${g.tiers[t].name}` : mode === 'track' ? `${g.tiers[t].name} · Nível ${l + 1}` : mode === 'daily' ? `Desafio do dia` : `Livre · ${g.tiers[t].name}`;
+    const label = tut ? 'Treino · Iniciante 1' : vs ? `Desafio de amigo · ${g.tiers[t].name}` : mode === 'track' ? `${g.tiers[t].name} · Nível ${l + 1}` : mode === 'daily' ? `Desafio do dia` : `Livre · ${g.tiers[t].name}`;
     app.innerHTML = `<div class="band"><p class="muted">Montando o quebra-cabeça…</p></div>`;
     setTimeout(() => {
       let pz;
       try { pz = g.generate(t, U.rng(s)); } catch (e) { app.innerHTML = `<div class="band"><p>Não consegui gerar este quebra-cabeça. <a href="#${id}">Voltar</a></p></div>`; return; }
-      Store.set('last', { g: id, mode, t, l, seed, label });
+      if (!tut) Store.set('last', { g: id, mode, t, l, seed, label });
       const saved = Store.get(sk, null);
       app.innerHTML = `<div class="play-top"><a href="${fromHome ? '#inicio' : '#' + id}" class="back" aria-label="Voltar para ${fromHome ? 'o início' : g.name}">←<span class="bn">&nbsp;${fromHome ? 'Início' : g.name}</span></a><div class="pt"><b>${label}</b></div><span class="timer" aria-live="off">0:00</span></div>
-        <div class="tools"><button type="button" class="btn pri" id="hint">Dica</button><button type="button" class="btn" id="undo">Desfazer</button><button type="button" class="btn" id="restart">Recomeçar</button><button type="button" class="btn ghost" id="rules">Regras</button></div>
+        <div class="tools"><button type="button" class="btn pri" id="hint">Dica</button><button type="button" class="btn" id="undo">Desfazer</button><button type="button" class="btn" id="restart">Recomeçar</button><button type="button" class="btn ghost" id="rules">Regras</button>${tut ? '<button type="button" class="btn ghost" id="skipTut">Pular treino</button>' : ''}</div>
+        ${tut ? '<div class="coach-w"><div class="coach" id="coach" role="note"><span>Travou? Toque em <b>Dica</b>: ela mostra onde olhar e explica o porquê.</span><button type="button" class="coach-x" aria-label="Fechar aviso">×</button></div></div>' : ''}
         <div class="play"><div class="board"></div><aside class="side-w"><div id="say" class="say" hidden></div><div class="side"></div></aside></div>`;
       let time = saved ? saved.time : 0, as = saved ? saved.as : 0, done = false, saveT = 0;
       const timerEl = $('.timer'), say = $('#say');
@@ -191,8 +246,15 @@
           const st = as === 0 ? 3 : as <= 2 ? 2 : 1; const P = gp(id);
           if (mode === 'track') { const prev = P.lv[key]; if (!prev || prev.s < st || (prev.s === st && prev.t > time)) P.lv[key] = { s: st, t: time }; }
           if (mode === 'daily') P.dy[today()] = 1;
-          saveProg(); Store.del(sk); Store.del('last');
+          if (tut) { P.tu = 1; P.ls[g.lessons[0].id] = 1; }
+          saveProg(); Store.del(sk); if (!tut) Store.del('last');
           const unlocked = newAch();
+          if (tut) {
+            // the practice was the first level: send a player who only wanted the track on to the next one
+            const d = !tut.hub && tut.mode === 'track' && tut.t === 0 && tut.l === 0 ? { mode: 'track', t: 0, l: 1 } : tut;
+            return setTimeout(() => modal(`<h2>Pronto!</h2><p>Você já sabe jogar <b>${g.name}</b>.</p>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas: <b>${as}</b></p>${achLine(unlocked)}`,
+              [{ label: 'Ver as lições', fn: () => lesson(id, Math.min(1, g.lessons.length - 1)) }, { label: destLabel(g, d), primary: true, fn: () => goDest(id, d) }]), 450);
+          }
           const next = mode === 'track' ? (l + 1 < LEVELS ? [t, l + 1] : t + 1 < g.tiers.length && tierOpen(id, t + 1) ? [t + 1, 0] : null) : null;
           const k = mode === 'daily' ? streakNow() : null;
           const shareText = [`Caderno de Lógica · ${g.name}`, `${label} · ${fmt(time)} · ${'★'.repeat(st)}${'☆'.repeat(3 - st)} · ${as ? `${as} dica${as > 1 ? 's' : ''}` : 'sem dicas'}`,
@@ -208,6 +270,18 @@
       const game = g.play({ board: $('.board'), side: $('.side') }, pz, ctx);
       if (saved && saved.st) game.setState(saved.st);
       $('#hint').onclick = () => game.hint();
+      if (tut) {
+        const coach = $('#coach'), hb = $('#hint'); let idle = 0, shown = 1;
+        hb.classList.add('pulse');
+        const hide = () => { coach.hidden = true; hb.classList.remove('pulse'); clearTimeout(idle); };
+        // after 20 s without a move, the tip comes back once
+        const wait = () => { clearTimeout(idle); idle = setTimeout(() => { if (shown < 2 && !done) { shown++; coach.hidden = false; hb.classList.add('pulse'); } }, 20000); };
+        hb.addEventListener('click', hide); coach.querySelector('.coach-x').onclick = hide;
+        $('.board').addEventListener('pointerdown', () => { if (!coach.hidden) { coach.hidden = true; hb.classList.remove('pulse'); } wait(); });
+        wait();
+        $('#skipTut').onclick = () => { gp(id).tu = 2; saveProg(); Store.del(sk); goDest(id, tut); };
+        const stop0 = () => clearTimeout(idle); addEventListener('hashchange', stop0, { once: true });
+      }
       $('#undo').onclick = () => game.undo();
       // restarting clears the board and the timer; hints already used still count for the stars
       $('#restart').onclick = () => modal('<h2>Recomeçar?</h2><p>Tudo o que você preencheu neste quebra-cabeça será apagado e o tempo volta a zero.</p>', [{ label: 'Cancelar' }, { label: 'Recomeçar', primary: true, fn: () => ctx.restart() }]);

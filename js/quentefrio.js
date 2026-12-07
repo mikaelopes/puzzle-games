@@ -167,5 +167,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="38" y="8" width="14" height="56" rx="7" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="45" cy="70" r="13" fill="currentColor"/><rect x="42" y="30" width="6" height="36" fill="currentColor"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M58 20h8M58 32h8M58 44h8"/></g></svg>';
-  CDL.register({ id: 'quentefrio', name: 'Quente ou Frio', tagline: 'Ache a palavra secreta pelo termômetro.', accent: 'qf', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, ranks, lookup, WORDS, V, sim } });
+  CDL.register({ id: 'quentefrio', name: 'Quente ou Frio', tagline: 'Ache a palavra secreta pelo termômetro.', win: 'Você vence quando acerta a palavra secreta, a número 1 do termômetro.', accent: 'qf', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, ranks, lookup, WORDS, V, sim } });
 })();

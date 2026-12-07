@@ -159,5 +159,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="currentColor"><rect x="30" y="30" width="14" height="14"/><rect x="44" y="30" width="14" height="14"/><rect x="58" y="44" width="14" height="14"/><rect x="30" y="58" width="14" height="14"/><rect x="44" y="58" width="14" height="14"/><rect x="58" y="58" width="14" height="14" opacity=".35"/></g><g fill="none" stroke="currentColor" stroke-width="2"><rect x="30" y="30" width="56" height="56"/></g><g font-size="12" font-weight="800" fill="currentColor" text-anchor="middle"><text x="37" y="24">1</text><text x="51" y="24">3</text><text x="65" y="24">2</text><text x="18" y="41">2</text><text x="18" y="55">1</text><text x="18" y="69">2</text></g></svg>';
-  CDL.register({ id: 'nonograma', name: 'Nonograma', tagline: 'Pinte pelos números e revele a figura.', accent: 'ng', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, logic, solveLine } });
+  CDL.register({ id: 'nonograma', name: 'Nonograma', tagline: 'Pinte pelos números e revele a figura.', win: 'Você vence quando todas as linhas e colunas batem com os números e a figura aparece.', accent: 'ng', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, logic, solveLine } });
 })();

@@ -19,6 +19,8 @@
       const x = (a || {})[id] || {}, y = (b || {})[id] || {}, lv = { ...(x.lv || {}) };
       for (const [k, v] of Object.entries(y.lv || {})) { const p = lv[k]; if (!p || v.s > p.s || (v.s === p.s && v.t < p.t)) lv[k] = v; }
       out[id] = { lv: sorted(lv), ls: sorted({ ...(x.ls || {}), ...(y.ls || {}) }), dy: sorted({ ...(x.dy || {}), ...(y.dy || {}) }) };
+      // first-time tutorial: 1 done, 2 skipped; either counts, and having done it beats having skipped it
+      const tu = (x.tu === 1 || y.tu === 1) ? 1 : Math.max(x.tu || 0, y.tu || 0); if (tu) out[id].tu = tu;
     }
     return out;
   }

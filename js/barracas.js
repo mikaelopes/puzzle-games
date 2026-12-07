@@ -162,5 +162,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><path d="M26 12 12 36h7l-9 13h32l-9-13h7z"/><rect x="24" y="48" width="4" height="10"/><path d="M62 40 44 76h36z" opacity=".9"/></g><path d="M62 56l-6 20h12z" fill="var(--paper,#fff)"/></svg>';
-  CDL.register({ id: 'barracas', name: 'Barracas', tagline: 'Uma barraca ao lado de cada árvore.', accent: 'bk', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, engine, solved } });
+  CDL.register({ id: 'barracas', name: 'Barracas', tagline: 'Uma barraca ao lado de cada árvore.', win: 'Você vence quando cada árvore tem a sua barraca, sem barracas encostadas e com as contagens certas.', accent: 'bk', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, engine, solved } });
 })();

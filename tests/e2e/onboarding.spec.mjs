@@ -1,0 +1,135 @@
+// First-time players: the home screen lists the games before the daily challenges, and every way into a game a player
+// has never played goes through a short tutorial (rules, how to win, a guided practice game) first.
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { watchErrors, solveWithHints, seedTut } from './helpers.mjs';
+
+const fresh = async page => { await page.goto('./'); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector('.gcard'); };
+const prog = page => page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p') || '{}'));
+
+test('home: the games come first, then the daily challenges, then achievements; no per-game numbers', async ({ page }) => {
+  await fresh(page);
+  const order = await page.$$eval('.games-s, .daily, .ach-band', els => els.map(e => e.className));
+  expect(order.map(c => c.split(' ').find(x => ['games-s', 'daily', 'ach-band'].includes(x)))).toEqual(['games-s', 'daily', 'ach-band']);
+  // the first game card is on the first screen, on the phone too
+  const box = await page.locator('.gcard').first().boundingBox();
+  expect(box.y).toBeLessThan(page.viewportSize().height);
+  await expect(page.locator('.gcard .meter')).toHaveCount(0);
+  await expect(page.locator('.gcard').first()).toContainText('Novo');
+  await expect(page.locator('.gcard').first().getByRole('button', { name: 'Aprender a jogar' })).toBeVisible();
+  await expect(page.locator('[data-daily="sudoku"]')).toContainText('Aprender + jogar');
+  // no streak box before the first daily challenge
+  await expect(page.locator('.streak')).toHaveCount(0);
+});
+
+test('a daily challenge in a new game goes through the tutorial, then into the challenge', async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await page.click('[data-daily="rainhas"]');
+  await expect(page.locator('.tut .brand')).toContainText('passo 1 de 3');
+  await expect(page.locator('.tut h1')).toHaveText('Como jogar Rainhas');
+  await expect(page.locator('.tut .lbody')).toContainText('rainha');
+  await page.click('#next');
+  await expect(page.locator('.tut h1')).toHaveText('Como vencer');
+  await expect(page.locator('.win-box')).toContainText('Você vence quando');
+  await expect(page.locator('.tut')).toContainText('Depois do treino, vamos para o Desafio do dia');
+  await page.click('#next');
+  await expect(page.locator('.pt')).toHaveText('Treino · Iniciante 1');
+  await expect(page.locator('#coach')).toBeVisible();
+  await expect(page.locator('#hint')).toHaveClass(/pulse/);
+  await page.click('#hint');
+  await expect(page.locator('#coach')).toBeHidden();
+  await solveWithHints(page, 'rainhas');
+  await expect(page.locator('.modal h2')).toHaveText('Pronto!');
+  await expect(page.locator('.modal')).toContainText('Você já sabe jogar Rainhas');
+  expect((await prog(page)).rainhas.tu).toBe(1);
+  expect((await prog(page)).rainhas.lv['0-0']).toBeTruthy(); // the practice counts as the first level
+  await page.getByRole('button', { name: 'Ir para o Desafio do dia' }).click();
+  await expect(page.locator('.pt')).toHaveText('Desafio do dia');
+  // the tutorial does not come back
+  await page.goto('./#inicio'); await page.click('[data-daily="rainhas"]');
+  await expect(page.locator('.pt')).toHaveText('Desafio do dia');
+  expect(errors).toEqual([]);
+});
+
+test('"Já sei jogar" skips straight to where the player was going, once and for all', async ({ page }) => {
+  await fresh(page);
+  await page.goto('./#sudoku');
+  await expect(page.locator('.learn-c')).toBeVisible();
+  await expect(page.locator('.stats')).toHaveCount(0);
+  await page.click('.lv[data-t="0"][data-l="0"]');
+  await expect(page.locator('.tut h1')).toHaveText('Como jogar Sudoku');
+  await page.getByRole('button', { name: 'Já sei jogar' }).click();
+  await expect(page.locator('.pt')).toHaveText('Iniciante · Nível 1');
+  expect((await prog(page)).sudoku.tu).toBe(2);
+  await page.goto('./#inicio'); await page.click('[data-daily="sudoku"]');
+  await expect(page.locator('.pt')).toHaveText('Desafio do dia');
+});
+
+test('"Aprender a jogar" on the home screen ends on the game page', async ({ page }) => {
+  await fresh(page);
+  await page.locator('[data-learn="luzes"]').click();
+  await expect(page).toHaveURL(/#luzes$/);
+  await page.click('#next'); await page.click('#next');
+  await solveWithHints(page, 'luzes');
+  await page.getByRole('button', { name: 'Ir para Interruptores' }).click();
+  await expect(page.locator('.stats')).toContainText('1 de 60');
+  await page.goto('./#inicio');
+  await expect(page.locator('.gcard').first()).toContainText('Interruptores'); // games in progress come first
+  await expect(page.locator('.gcard').first()).not.toContainText('Novo');
+});
+
+test('a friend\'s challenge link teaches a newcomer first, then plays the same board', async ({ page }) => {
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['caminho']); await page.reload();
+  await page.goto('./#caminho'); await page.click('[data-free="1"]'); await page.waitForSelector('#hint');
+  const url = await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('cdl:last')); return `#vs/caminho/1/${l.seed}/90/2`; });
+  const board = await page.locator('.board').innerHTML();
+  const friend = await (await page.context().browser().newContext({ viewport: page.viewportSize() })).newPage();
+  await friend.goto('./' + url);
+  await friend.getByRole('button', { name: 'Aceitar' }).click();
+  await expect(friend.locator('.tut .brand')).toContainText('passo 1 de 3');
+  await friend.click('#next');
+  await expect(friend.locator('.tut')).toContainText('o desafio do seu amigo');
+  await friend.click('#skip');
+  await expect(friend.locator('.pt')).toContainText('Desafio de amigo');
+  expect(await friend.locator('.board').innerHTML()).toBe(board);
+});
+
+test('players with earlier progress are never sent to the tutorial', async ({ page }) => {
+  await page.goto('./');
+  for (const P of [{ lv: { '0-0': { s: 3, t: 40 } }, ls: {}, dy: {} }, { lv: {}, ls: { regras: 1 }, dy: {} }, { lv: {}, ls: {}, dy: { '2026-01-01': 1 } }]) {
+    await page.evaluate(P => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ rainhas: P })); }, P);
+    await page.goto('./#rainhas'); await page.reload();
+    await expect(page.locator('.stats')).toBeVisible();
+    await page.click('[data-daily]');
+    await expect(page.locator('.pt')).toHaveText('Desafio do dia');
+    await page.goto('./#inicio');
+  }
+});
+
+test('the game page shows the player\'s numbers', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ kakuro: { lv: { '0-0': { s: 3, t: 75 }, '0-1': { s: 2, t: 50 }, '1-0': { s: 1, t: 200 } }, ls: {}, dy: {} } })); });
+  await page.goto('./#kakuro'); await page.reload();
+  const stats = page.locator('.stats');
+  await expect(stats).toContainText('3 de 60');
+  await expect(stats).toContainText('6 de 180');
+  await expect(stats.locator('.best')).toContainText('Iniciante0:50');
+  await expect(stats.locator('.best')).toContainText('Fácil3:20');
+  await expect(stats).toContainText('Hoje: pendente');
+});
+
+for (const scheme of ['light', 'dark']) {
+  test(`tutorial screens pass axe (${scheme})`, async ({ browser }, info) => {
+    const ctx = await browser.newContext({ ...info.project.use, colorScheme: scheme }), page = await ctx.newPage();
+    const audit = async where => {
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(r.violations.map(v => `${v.id} on ${where}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    };
+    await fresh(page); await audit('home');
+    await page.click('[data-daily="kakuro"]'); await audit('step 1');
+    await page.click('#next'); await audit('step 2');
+    await page.click('#next'); await page.waitForSelector('#coach'); await audit('practice with the coach mark');
+    await ctx.close();
+  });
+}

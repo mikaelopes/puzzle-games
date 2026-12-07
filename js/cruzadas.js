@@ -168,7 +168,7 @@
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="var(--paper)" stroke="currentColor" stroke-width="2.5"><rect x="4" y="34" width="16" height="16"/><rect x="20" y="34" width="16" height="16"/><rect x="36" y="34" width="16" height="16"/><rect x="52" y="34" width="16" height="16"/><rect x="68" y="34" width="16" height="16"/><rect x="36" y="2" width="16" height="16"/><rect x="36" y="18" width="16" height="16"/><rect x="36" y="50" width="16" height="16" fill="var(--hl)"/><rect x="36" y="66" width="16" height="16"/></g><g font-size="11" font-weight="800" text-anchor="middle" fill="currentColor"><text x="12" y="46">L</text><text x="28" y="46">Ó</text><text x="44" y="46">G</text><text x="60" y="46">I</text><text x="76" y="46">C</text><text x="44" y="14">J</text><text x="44" y="30">O</text><text x="44" y="62">O</text><text x="44" y="78">S</text></g></svg>';
 
   CDL.register({
-    id: 'cruzadas', name: 'Palavras cruzadas', tagline: 'Dicas em português, acentos ignorados.', accent: 'cw', thumb,
+    id: 'cruzadas', name: 'Palavras cruzadas', tagline: 'Dicas em português, acentos ignorados.', win: 'Você vence quando todas as palavras, na horizontal e na vertical, estão preenchidas corretamente.', accent: 'cw', thumb,
     tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate }
   });
 })();

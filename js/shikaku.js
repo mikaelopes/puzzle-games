@@ -286,7 +286,7 @@
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g stroke="currentColor" stroke-width="3" fill="none"><rect x="2" y="2" width="36" height="36" rx="3" fill="var(--hl)" fill-opacity=".55"/><rect x="42" y="2" width="46" height="18" rx="3"/><rect x="42" y="24" width="46" height="14" rx="3" fill="currentColor" fill-opacity=".12"/><rect x="2" y="42" width="18" height="46" rx="3" fill="currentColor" fill-opacity=".12"/><rect x="24" y="42" width="64" height="46" rx="3"/></g><g font-size="11" font-weight="800" text-anchor="middle" fill="currentColor"><text x="20" y="24">4</text><text x="65" y="15">4</text><text x="11" y="68">3</text><text x="56" y="69">8</text></g></svg>';
 
   CDL.register({
-    id: 'shikaku', name: 'Shikaku', tagline: 'Retângulos com a área de cada número.', accent: 'sk', thumb,
+    id: 'shikaku', name: 'Shikaku', tagline: 'Retângulos com a área de cada número.', win: 'Você vence quando a grade inteira está dividida em retângulos, cada um com um só número, igual à sua área.', accent: 'sk', thumb,
     tiers: TIERS, lessons: LESSONS, generate, play, _test: { solveLogic, generate }
   });
 })();

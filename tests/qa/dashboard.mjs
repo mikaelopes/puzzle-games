@@ -39,7 +39,7 @@ const a11yRow = (label, re) => `<tr><th scope="row">${label}</th>${a11yCols.map(
 const a11y = a11yRow('Home screen', 'home screen$') + GAMES.map(id => a11yRow(NAMES[id], `${id}: `)).join('');
 
 // engagement features: one row per test
-const feats = rows.filter(r => r.file === 'features.spec.mjs' && r.project === 'desktop').map(r => `<tr><th scope="row">${esc(r.title)}</th>${mark(r)}</tr>`).join('');
+const feats = rows.filter(r => (r.file === 'features.spec.mjs' || r.file === 'onboarding.spec.mjs') && r.project === 'desktop').map(r => `<tr><th scope="row">${esc(r.title)}</th>${mark(r)}</tr>`).join('');
 
 // performance: every "metric" annotation, as a meter against its budget
 const metrics = rows.flatMap(r => r.annotations.filter(a => a.type === 'metric').map(a => JSON.parse(a.description)));
@@ -102,7 +102,7 @@ ${failures.length ? `<h2>Failures</h2>${failures.map(r => `<div class="fail">${e
 <div class="wrap"><table><thead><tr><th></th><th>Light · desktop</th><th>Dark · desktop</th><th>Light · phone</th><th>Dark · phone</th></tr></thead><tbody>${a11y}</tbody></table></div>
 
 <h2>Streak, achievements and challenges</h2>
-<p class="muted">The engagement features, played end to end in the browser.</p>
+<p class="muted">The engagement features and the first-time tutorial, played end to end in the browser.</p>
 <div class="wrap"><table><thead><tr><th></th><th>Desktop</th></tr></thead><tbody>${feats}</tbody></table></div>
 
 <h2>Performance budgets</h2>

@@ -453,7 +453,7 @@
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="2" y="2" width="86" height="86" fill="none" stroke="currentColor" stroke-width="3"/><path d="M2 46h44V2M46 46v42M46 60h42" stroke="currentColor" stroke-width="3" fill="none"/><rect x="2" y="2" width="44" height="44" fill="var(--hl)" opacity=".55"/><circle cx="24" cy="24" r="9" fill="currentColor"/><text x="24" y="28" font-size="11" font-weight="800" text-anchor="middle" fill="var(--bg)">V</text><circle cx="68" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><text x="68" y="28" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor">?</text><rect x="12" y="56" width="22" height="16" rx="3" fill="currentColor" opacity=".35"/><circle cx="72" cy="76" r="7" fill="currentColor" opacity=".35"/></svg>';
 
   CDL.register({
-    id: 'detetive', ver: 2, name: 'Detetive', tagline: 'Descubra onde cada um estava e quem é o culpado.', accent: 'dt', thumb,
+    id: 'detetive', ver: 2, name: 'Detetive', tagline: 'Descubra onde cada um estava e quem é o culpado.', win: 'Você vence quando põe cada pessoa no seu lugar e acusa o culpado: a única pessoa sozinha com a vítima.', accent: 'dt', thumb,
     tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve }
   });
 })();

@@ -165,5 +165,5 @@
     };
   }
   const thumb = `<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M45 3v84M3 45h84" stroke="currentColor" stroke-width="2"/><g fill="currentColor" stroke="currentColor"><circle cx="24" cy="24" r="8"/><g stroke-width="3" stroke-linecap="round"><path d="M24 8v4M24 36v4M8 24h4M36 24h4"/></g><path d="M71 52a13 13 0 1 0 8 20a11 11 0 0 1-8-20z" stroke="none"/></g><text x="45" y="30" font-size="14" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">×</text></svg>`;
-  CDL.register({ id: 'sollua', name: 'Sol e Lua', tagline: 'Metade de cada, sem três iguais seguidos.', accent: 'sl', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, logic } });
+  CDL.register({ id: 'sollua', name: 'Sol e Lua', tagline: 'Metade de cada, sem três iguais seguidos.', win: 'Você vence quando a grade está cheia, com sóis e luas na mesma quantidade em cada linha e coluna e nunca três iguais seguidos.', accent: 'sl', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, logic } });
 })();
