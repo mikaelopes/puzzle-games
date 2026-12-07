@@ -83,7 +83,7 @@
       out.push({ t: 'room', p, room: R }, { t: 'row', p, r }, { t: 'col', p, c });
       const others = U.range(K).filter(x => x !== R); out.push({ t: 'notroom', p, room: others[p % others.length] });
       if (obj[i]) out.push({ t: 'on', p, o: obj[i] });
-      const seen = new Set(); for (const j of nb(n, i)) if (obj[j] && OBJ[obj[j]].block && !seen.has(obj[j])) { seen.add(obj[j]); out.push({ t: 'beside', p, o: obj[j] }); }
+      const seen = new Set(); for (const j of nb(n, i)) if (room[j] === R && obj[j] && OBJ[obj[j]].block && !seen.has(obj[j])) { seen.add(obj[j]); out.push({ t: 'beside', p, o: obj[j] }); }
       if (r === 0 || c === 0 || r === n - 1 || c === n - 1) out.push({ t: 'edge', p });
       if (occ[R] === 1) out.push({ t: 'alone', p });
       pos.forEach((j, q) => {
@@ -106,7 +106,7 @@
     for (const k of clues) {
       const f = {
         room: i => room[i] === k.room, notroom: i => room[i] !== k.room, row: i => ((i / n) | 0) === k.r, col: i => i % n === k.c,
-        on: i => obj[i] === k.o, beside: i => nb(n, i).some(j => obj[j] === k.o), edge: isEdge
+        on: i => obj[i] === k.o, beside: i => nb(n, i).some(j => obj[j] === k.o && room[j] === room[i]), edge: isEdge
       }[k.t];
       if (f) dom[k.p] = dom[k.p].filter(f);
       else if (k.t === 'alone') alone.add(k.p);
@@ -248,7 +248,7 @@
   const LESSONS = [
     { id: 'regras', title: 'O caso', tier: 0, pages: [
       { html: '<p><b>Vítor</b> foi encontrado sem vida na mansão. Cada pessoa estava parada numa casa da planta.</p><p><b>Regras:</b><br>1. Cada linha e cada coluna tem <b>exatamente uma</b> pessoa.<br>2. Ninguém fica em cima de mesa, planta ou estante. Cadeira, tapete e cama podem ser ocupados.<br>3. O culpado é a <b>única pessoa que estava sozinha com Vítor</b> no mesmo cômodo.</p><p>Use as pistas para descobrir onde cada um estava e depois aponte o culpado.</p>' },
-      { html: '<p><b>Como jogar aqui:</b> toque numa pessoa (embaixo da planta) e depois numa casa. Toque numa pessoa já posicionada para tirá-la.</p><p>O modo <b>Marcar ×</b> serve para riscar casas que você já descartou. Toque numa pista para riscá-la quando terminar de usá-la.</p><p>"Ao lado de" significa casa vizinha na horizontal ou na vertical, nunca na diagonal.</p>' }
+      { html: '<p><b>Como jogar aqui:</b> toque numa pessoa (embaixo da planta) e depois numa casa. Toque numa pessoa já posicionada para tirá-la.</p><p>O modo <b>Marcar ×</b> serve para riscar casas que você já descartou. Toque numa pista para riscá-la quando terminar de usá-la.</p><p>"Ao lado de" significa casa vizinha na horizontal ou na vertical, nunca na diagonal, e <b>dentro do mesmo cômodo</b>: um objeto do outro lado de uma parede não conta.</p>' }
     ] },
     { id: 'objetos', title: 'Pistas de lugar', tier: 1, pages: [
       { html: '<p>Comece pelas pistas mais restritivas: "está numa cama" quando só existe uma cama, ou "está ao lado de uma estante" quando há poucas estantes.</p><p>Cruze duas pistas da mesma pessoa: "está na Cozinha" + "está numa cadeira" muitas vezes deixa uma casa só.</p><p>"Ninguém está na Garagem" tira o cômodo inteiro do jogo, e "há exatamente 2 pessoas na Sala" limita quem cabe ali.</p>' },
@@ -359,7 +359,7 @@
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="2" y="2" width="86" height="86" fill="none" stroke="currentColor" stroke-width="3"/><path d="M2 46h44V2M46 46v42M46 60h42" stroke="currentColor" stroke-width="3" fill="none"/><rect x="2" y="2" width="44" height="44" fill="var(--hl)" opacity=".55"/><circle cx="24" cy="24" r="9" fill="currentColor"/><text x="24" y="28" font-size="11" font-weight="800" text-anchor="middle" fill="var(--bg)">V</text><circle cx="68" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><text x="68" y="28" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor">?</text><rect x="12" y="56" width="22" height="16" rx="3" fill="currentColor" opacity=".35"/><circle cx="72" cy="76" r="7" fill="currentColor" opacity=".35"/></svg>';
 
   CDL.register({
-    id: 'detetive', name: 'Detetive', tagline: 'Descubra onde cada um estava e quem é o culpado.', accent: 'dt', thumb,
+    id: 'detetive', ver: 2, name: 'Detetive', tagline: 'Descubra onde cada um estava e quem é o culpado.', accent: 'dt', thumb,
     tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve }
   });
 })();

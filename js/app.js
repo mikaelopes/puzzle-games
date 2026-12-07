@@ -118,6 +118,7 @@
   function start(id, mode, t, l, seed) {
     leave(); const g = games[id]; setAcc(g);
     const key = mode === 'track' ? `${t}-${l}` : mode === 'daily' ? `d-${today()}` : `f-${seed}`;
+    const sk = `s:${id}:${g.ver ? 'v' + g.ver + ':' : ''}${key}`;
     const s = mode === 'track' ? U.hashStr(`${id}:${t}:${l}`) : mode === 'daily' ? U.hashStr(`${id}:dia:${today()}`) : seed;
     const label = mode === 'track' ? `${g.tiers[t].name} · Nível ${l + 1}` : mode === 'daily' ? `Desafio do dia` : `Livre · ${g.tiers[t].name}`;
     app.innerHTML = `<div class="band"><p class="muted">Montando o quebra-cabeça…</p></div>`;
@@ -125,7 +126,7 @@
       let pz;
       try { pz = g.generate(t, U.rng(s)); } catch (e) { app.innerHTML = `<div class="band"><p>Não consegui gerar este quebra-cabeça. <a href="#${id}">Voltar</a></p></div>`; return; }
       Store.set('last', { g: id, mode, t, l, seed, label });
-      const saved = Store.get(`s:${id}:${key}`, null);
+      const saved = Store.get(sk, null);
       app.innerHTML = `<div class="play-top"><a href="#${id}" class="back" aria-label="Voltar para ${g.name}">←<span class="bn">&nbsp;${g.name}</span></a><div class="pt"><b>${label}</b></div><span class="timer" aria-live="off">0:00</span></div>
         <div class="tools"><button type="button" class="btn pri" id="hint">Dica</button><button type="button" class="btn" id="undo">Desfazer</button><button type="button" class="btn" id="restart">Recomeçar</button><button type="button" class="btn ghost" id="rules">Regras</button></div>
         <div class="play"><div class="board"></div><aside class="side-w"><div id="say" class="say" hidden></div><div class="side"></div></aside></div>`;
@@ -133,7 +134,7 @@
       const timerEl = $('.timer'), say = $('#say');
       const tick = setInterval(() => { if (!done && document.visibilityState === 'visible') { time++; timerEl.textContent = fmt(time); } }, 1000);
       timerEl.textContent = fmt(time);
-      const persist = () => { if (!done) Store.set(`s:${id}:${key}`, { st: game.getState(), time, as }); };
+      const persist = () => { if (!done) Store.set(sk, { st: game.getState(), time, as }); };
       const ctx = {
         assist() { as++; persist(); },
         save() { clearTimeout(saveT); saveT = setTimeout(persist, 300); },
@@ -149,7 +150,7 @@
           const st = as === 0 ? 3 : as <= 2 ? 2 : 1; const P = gp(id);
           if (mode === 'track') { const prev = P.lv[key]; if (!prev || prev.s < st || (prev.s === st && prev.t > time)) P.lv[key] = { s: st, t: time }; }
           if (mode === 'daily') P.dy[today()] = 1;
-          saveProg(); Store.del(`s:${id}:${key}`); Store.del('last');
+          saveProg(); Store.del(sk); Store.del('last');
           const next = mode === 'track' ? (l + 1 < LEVELS ? [t, l + 1] : t + 1 < g.tiers.length && tierOpen(id, t + 1) ? [t + 1, 0] : null) : null;
           setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas e verificações: <b>${as}</b></p>${st < 3 ? '<p class="small muted">Resolva sem dicas para ganhar 3 estrelas.</p>' : ''}`,
             [{ label: 'Voltar', fn: () => { location.hash === '#' + id ? hub(id) : (location.hash = id); } },
