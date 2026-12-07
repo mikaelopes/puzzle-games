@@ -52,8 +52,43 @@ jobs:
       - name: Sign-in and sync, real SDK in Chromium (Auth + Firestore emulators)
         run: npm run test:account
 
-  deploy:
+  # Publishes firestore.rules to the real project once every test passed, so production always runs the
+  # rules the emulator tests checked. Needs a service account key in the FIREBASE_SERVICE_ACCOUNT secret
+  # (roles: Firebase Rules Admin + Firebase Viewer); without it the job only warns.
+  rules:
     needs: [test, firebase]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      PROJECT: ${{ vars.PROJECTID || secrets.PROJECTID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check credentials
+        id: creds
+        run: |
+          if [ -z "$SA" ] || [ -z "$PROJECT" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT or PROJECTID is not set: firestore.rules was not deployed."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.creds.outputs.ok == 'true'
+        run: npm ci
+      - name: Deploy firestore.rules
+        if: steps.creds.outputs.ok == 'true'
+        run: npx firebase deploy --only firestore:rules --project "$PROJECT" --non-interactive
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
+
+  deploy:
+    needs: [test, firebase, rules]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:

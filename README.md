@@ -108,6 +108,11 @@ collection, and validates the document shape: only `d`, `t` and `at`, maps of bo
 server time. The rules tests (`tests/rules/`) started as failing tests: the first version of the rules let a player
 store any fields (for example `isAdmin: true`) in their own document.
 
+After all tests pass on `main`, CI deploys `firestore.rules` to the real project (`rules` job) before deploying the site,
+so production always runs the rules the emulator tests checked. It uses a service account limited to
+**Firebase Rules Admin** and **Firebase Viewer**, stored as the `FIREBASE_SERVICE_ACCOUNT` repository secret;
+without the secret the job only warns.
+
 ### Account end to end
 
 `tests/account.emulator.e2e.cjs` serves the site, points the real Firebase SDK at the emulators and drives two browser
