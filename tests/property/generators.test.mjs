@@ -57,6 +57,14 @@ const contracts = {
     assert.ok(!pz.mines.includes(pz.start), 'the opening cell is safe');
     assert.ok(g._test.logic(pz, 3).solved, 'solvable from the opening without guessing');
   },
+  letras: (pz, g) => {
+    const letters = [pz.center, ...pz.outer];
+    assert.equal(new Set(letters).size, 7, 'seven different letters');
+    assert.ok(pz.words.every(w => w.length >= 4 && w.includes(pz.center) && [...w].every(c => letters.includes(c))), 'every answer uses the centre and only the seven letters');
+    assert.ok(pz.words.some(w => letters.every(c => w.includes(c))), 'at least one word uses all seven letters');
+    assert.equal(pz.words.join(), g._test.wordsFor(letters, pz.center).join(), 'no common word is missing from the answers');
+    assert.ok(g.tiers[pz.t].min <= pz.words.length && pz.words.length <= g.tiers[pz.t].max, 'word count fits the tier');
+  },
   oculta: (pz, g) => assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list'),
   criptograma: pz => {
     assert.ok(Object.entries(pz.enc).every(([a, b]) => a !== b), 'no letter maps to itself');

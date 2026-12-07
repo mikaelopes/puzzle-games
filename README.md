@@ -22,6 +22,7 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 | Criptograma (`criptograma`) | Brazilian proverbs under a letter substitution |
 | Quente ou Frio (`quentefrio`) | Guess a secret word by its semantic "temperature" |
 | Palavra Oculta (`oculta`) | Find a 4–7 letter word from per-letter colour feedback |
+| Sete Letras (`letras`) | Find the common words seven letters spell, always using the centre one |
 
 - **Endless levels:** every puzzle is generated in the browser. Track levels use a fixed seed, so "Médio 7" is always the same puzzle.
 - **Guaranteed unique solutions:** Sudoku and Shikaku only accept a puzzle a logical solver can finish without guessing. Detetive checks uniqueness by exhaustive search. Ligar os pontos, Rainhas, Sol e Lua, Nonograma and Campo Minado also only accept logically solvable puzzles, and their hints use the same engine.

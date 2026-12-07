@@ -1,6 +1,6 @@
 // Shared by the browser suites.
 
-export const GAMES = ['sudoku', 'shikaku', 'detetive', 'cruzadas', 'caminho', 'setas', 'rainhas', 'sollua', 'nonograma', 'minado', 'conexoes', 'criptograma', 'quentefrio', 'oculta'];
+export const GAMES = ['sudoku', 'shikaku', 'detetive', 'cruzadas', 'caminho', 'setas', 'rainhas', 'sollua', 'nonograma', 'minado', 'conexoes', 'criptograma', 'quentefrio', 'oculta', 'letras'];
 
 // collect uncaught errors and console errors for the whole test
 export function watchErrors(page) {

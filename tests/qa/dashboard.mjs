@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = path.join(ROOT, 'qa-report');
 const report = JSON.parse(fs.readFileSync(path.join(OUT, 'results.json'), 'utf8'));
-const NAMES = { sudoku: 'Sudoku', shikaku: 'Shikaku', detetive: 'Detetive', cruzadas: 'Palavras cruzadas', caminho: 'Ligar os pontos', setas: 'Setas', rainhas: 'Rainhas', sollua: 'Sol e Lua', nonograma: 'Nonograma', minado: 'Campo Minado', conexoes: 'Conexões', criptograma: 'Criptograma', quentefrio: 'Quente ou Frio', oculta: 'Palavra Oculta' };
+const NAMES = { sudoku: 'Sudoku', shikaku: 'Shikaku', detetive: 'Detetive', cruzadas: 'Palavras cruzadas', caminho: 'Ligar os pontos', setas: 'Setas', rainhas: 'Rainhas', sollua: 'Sol e Lua', nonograma: 'Nonograma', minado: 'Campo Minado', conexoes: 'Conexões', criptograma: 'Criptograma', quentefrio: 'Quente ou Frio', oculta: 'Palavra Oculta', letras: 'Sete Letras' };
 const GAMES = Object.keys(NAMES);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 

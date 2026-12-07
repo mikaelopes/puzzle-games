@@ -22,7 +22,7 @@
 [data-acc=dt]{--acc:light-dark(#7136b8,#bd97ff)}[data-acc=cw]{--acc:light-dark(#0a7f73,#4fd1c0)}
 [data-acc=zp]{--acc:light-dark(#c2255c,#ff8fb3)}[data-acc=ar]{--acc:light-dark(#b35c00,#ffb15c)}[data-acc=rq]{--acc:light-dark(#9c36b5,#e599f7)}
 [data-acc=sl]{--acc:light-dark(#0b7285,#66d9e8)}[data-acc=ng]{--acc:light-dark(#277a37,#69db7c)}[data-acc=cx]{--acc:light-dark(#4f7f0b,#a9e34b)}
-[data-acc=mn]{--acc:light-dark(#3d4a5c,#b0bccc)}[data-acc=cp]{--acc:light-dark(#364fc7,#91a7ff)}[data-acc=qf]{--acc:light-dark(#e03131,#ff8787)}[data-acc=oc]{--acc:light-dark(#0b7285,#66d9e8)}
+[data-acc=lt]{--acc:light-dark(#a03f00,#ffa45c)}[data-acc=mn]{--acc:light-dark(#3d4a5c,#b0bccc)}[data-acc=cp]{--acc:light-dark(#364fc7,#91a7ff)}[data-acc=qf]{--acc:light-dark(#e03131,#ff8787)}[data-acc=oc]{--acc:light-dark(#0b7285,#66d9e8)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;
@@ -351,6 +351,21 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .qf-bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}.qf-bar i{display:block;height:100%;background:var(--hc)}
 .qf-r.win{--hc:#2f9e44}.qf-r.hot{--hc:#e03131}.qf-r.warm{--hc:#f76707}.qf-r.mild{--hc:#fab005}.qf-r.cold{--hc:#4dabf7}
 .qc .xm{font-size:calc(var(--bw2) / var(--n) * .42);color:color-mix(in srgb,var(--ink) 60%,transparent);font-weight:800;line-height:1}
+/* Sete Letras */
+.lt-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(94vw,440px)}
+.lt-in{min-height:48px;margin:0;font:800 clamp(26px,6vw,34px)/1.3 Archivo,sans-serif;letter-spacing:.06em;text-align:center;border-bottom:3px solid var(--ink);width:100%}
+.lt-in .mid{color:var(--acc)}.lt-in .ph{font:500 16px Archivo,sans-serif;letter-spacing:0;color:var(--mute)}
+.lt-msg{min-height:1.5em;margin:0;text-align:center}.lt-msg.good{color:var(--good);font-weight:700}
+.lt-hex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(80vw,300px)}
+.lt-hex .lt-k:nth-child(4){grid-column:2}.lt-hex .lt-k:nth-child(5){grid-column:1}
+.lt-k{aspect-ratio:1.25;border-radius:14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:800 clamp(24px,6vw,32px) Archivo,sans-serif;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+.lt-k.mid{background:var(--acc);border-color:var(--acc);color:var(--paper);transform:scale(1.08)}
+.lt-k:active{transform:scale(.95)}.lt-k.mid:active{transform:scale(1)}
+.ex-hex{width:min(70vw,210px);margin:10px auto}.ex-hex .lt-k{font-size:20px}
+.lt-act .btn{min-width:56px;justify-content:center}
+.lt-rank b{font:800 19px Archivo,sans-serif}.lt-rank .meter{margin:8px 0 4px}.lt-rank span{display:block}
+.lt-h{margin:18px 0 6px}.lt-found{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.lt-found li{border:1.5px solid var(--line);border-radius:8px;padding:3px 8px;font-weight:700;font-size:14px}.lt-found li.pg{border-color:var(--acc);color:var(--acc)}
 /* achievements */
 .achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .ach{display:flex;gap:12px;align-items:flex-start;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--paper)}
@@ -393,6 +408,7 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 <script src="js/quentefrio.js"></script>
 <script src="js/oculta-words.js"></script>
 <script src="js/oculta.js"></script>
+<script src="js/letras.js"></script>
 <script src="js/conquistas.js"></script>
 <script src="js/app.js"></script>
 </body>
