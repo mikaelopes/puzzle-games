@@ -4,15 +4,19 @@
   const NAMES = ['Vítor', 'Ana', 'Bruno', 'Carla', 'Davi', 'Elisa', 'Fábio', 'Gabi', 'Hugo'];
   const COLORS = ['#3a3a3a', '#d9480f', '#1971c2', '#c2255c', '#2b8a3e', '#7048e8', '#e67700', '#0c8599', '#5f3dc4'];
   const ROOMS = [['Sala', 'na'], ['Cozinha', 'na'], ['Quarto', 'no'], ['Banheiro', 'no'], ['Escritório', 'no'], ['Biblioteca', 'na'], ['Jardim', 'no'], ['Garagem', 'na'], ['Varanda', 'na'], ['Adega', 'na']];
+  const SH = '<ellipse cx="52" cy="90" rx="34" ry="6" fill="#000" opacity=".18"/>';
   const OBJ = {
-    mesa: { block: true, a: 'uma mesa', label: 'Mesa', svg: '<rect x="16" y="26" width="68" height="48" rx="6" fill="#a8743f"/><rect x="16" y="26" width="68" height="12" rx="6" fill="#c99159"/>' },
-    planta: { block: true, a: 'uma planta', label: 'Planta', svg: '<circle cx="50" cy="52" r="24" fill="#7a5233"/><circle cx="38" cy="44" r="16" fill="#2f9e44"/><circle cx="60" cy="42" r="15" fill="#40c057"/><circle cx="50" cy="60" r="15" fill="#37b24d"/>' },
-    estante: { block: true, a: 'uma estante', label: 'Estante', svg: '<rect x="12" y="14" width="76" height="72" rx="4" fill="#6f4e2f"/><path d="M12 38h76M12 62h76" stroke="#4a3320" stroke-width="5"/><rect x="18" y="18" width="8" height="18" fill="#e03131"/><rect x="28" y="20" width="7" height="16" fill="#1c7ed6"/><rect x="60" y="42" width="8" height="18" fill="#f08c00"/><rect x="40" y="66" width="8" height="18" fill="#2f9e44"/>' },
-    cadeira: { block: false, on: 'numa cadeira', a: 'uma cadeira', label: 'Cadeira', svg: '<rect x="28" y="22" width="44" height="12" rx="4" fill="#8a5a2b"/><rect x="28" y="34" width="44" height="40" rx="6" fill="#d0985a"/>' },
-    tapete: { block: false, on: 'sobre um tapete', a: 'um tapete', label: 'Tapete', svg: '<rect x="8" y="14" width="84" height="72" rx="8" fill="#e8590c" opacity=".35"/><rect x="18" y="24" width="64" height="52" rx="4" fill="none" stroke="#c92a2a" stroke-width="4" opacity=".55"/>' },
-    cama: { block: false, on: 'numa cama', a: 'uma cama', label: 'Cama', svg: '<rect x="18" y="8" width="64" height="84" rx="8" fill="#edf2ff" stroke="#748ffc" stroke-width="4"/><rect x="26" y="14" width="48" height="18" rx="6" fill="#fff" stroke="#748ffc" stroke-width="3"/><rect x="18" y="44" width="64" height="48" rx="6" fill="#91a7ff"/>' }
+    mesa: { block: true, a: 'uma mesa', label: 'Mesa', svg: SH + '<rect x="12" y="22" width="76" height="58" rx="6" fill="#8b5a2b"/><rect x="12" y="22" width="76" height="52" rx="6" fill="#b07a45"/><path d="M14 35h72M14 48h72M14 61h72" stroke="#8b5a2b" stroke-width="1.5" opacity=".6"/><rect x="40" y="38" width="20" height="16" rx="3" fill="#f1f3f5" opacity=".85"/><circle cx="25" cy="40" r="5" fill="#e9ecef"/>' },
+    planta: { block: true, a: 'uma planta', label: 'Planta', svg: SH + '<circle cx="50" cy="56" r="22" fill="#9c5b31"/><circle cx="50" cy="56" r="17" fill="#5c3a1e"/><path d="M50 56C30 40 26 24 34 14c8 10 14 26 16 42zM50 56c20-16 26-30 18-40-8 10-16 24-18 40zM50 56C28 58 16 52 12 42c12-2 26 4 38 14zM50 56c22 2 34-4 38-14-12-2-26 4-38 14z" fill="#2f9e44"/><path d="M50 56C40 42 40 30 46 20M50 56c8-12 12-22 10-32" stroke="#1b6e2e" stroke-width="2" fill="none"/>' },
+    estante: { block: true, a: 'uma estante', label: 'Estante', svg: SH + '<rect x="10" y="12" width="80" height="74" rx="4" fill="#5c3d22"/><rect x="14" y="16" width="72" height="20" fill="#3d2814"/><rect x="14" y="40" width="72" height="20" fill="#3d2814"/><rect x="14" y="64" width="72" height="18" fill="#3d2814"/><g><rect x="17" y="18" width="7" height="18" fill="#c92a2a"/><rect x="25" y="20" width="6" height="16" fill="#1c7ed6"/><rect x="32" y="18" width="8" height="18" fill="#f08c00"/><rect x="44" y="21" width="6" height="15" fill="#2b8a3e"/><rect x="51" y="18" width="7" height="18" fill="#862e9c"/><rect x="66" y="19" width="9" height="17" fill="#e9ecef"/><rect x="18" y="43" width="9" height="17" fill="#2b8a3e"/><rect x="28" y="42" width="6" height="18" fill="#e8590c"/><rect x="45" y="44" width="8" height="16" fill="#1c7ed6"/><rect x="54" y="42" width="6" height="18" fill="#c92a2a"/><rect x="70" y="43" width="10" height="17" fill="#fab005"/><rect x="20" y="66" width="8" height="16" fill="#1864ab"/><rect x="40" y="67" width="7" height="15" fill="#c2255c"/><rect x="60" y="66" width="12" height="16" fill="#adb5bd"/></g>' },
+    cadeira: { block: false, on: 'numa cadeira', a: 'uma cadeira', label: 'Cadeira', svg: SH + '<rect x="22" y="16" width="56" height="18" rx="7" fill="#7a4b22"/><rect x="18" y="30" width="12" height="44" rx="5" fill="#9a6232"/><rect x="70" y="30" width="12" height="44" rx="5" fill="#9a6232"/><rect x="28" y="32" width="44" height="46" rx="8" fill="#d0864a"/><rect x="33" y="37" width="34" height="36" rx="6" fill="#e39a5c"/>' },
+    tapete: { block: false, on: 'sobre um tapete', a: 'um tapete', label: 'Tapete', svg: '<rect x="8" y="16" width="84" height="68" rx="3" fill="#a61e4d"/><rect x="15" y="23" width="70" height="54" fill="#c2255c"/><rect x="22" y="30" width="56" height="40" fill="none" stroke="#fcc419" stroke-width="3"/><path d="M50 36l12 14-12 14-12-14z" fill="#fcc419"/><path d="M8 20h-4M8 30h-4M8 40h-4M8 50h-4M8 60h-4M8 70h-4M8 80h-4M92 20h4M92 30h4M92 40h4M92 50h4M92 60h4M92 70h4M92 80h4" stroke="#f3d9fa" stroke-width="2"/>' },
+    cama: { block: false, on: 'numa cama', a: 'uma cama', label: 'Cama', svg: SH + '<rect x="16" y="6" width="68" height="86" rx="6" fill="#6b4423"/><rect x="20" y="10" width="60" height="78" rx="5" fill="#f8f9fa"/><rect x="26" y="14" width="22" height="14" rx="5" fill="#fff" stroke="#ced4da"/><rect x="52" y="14" width="22" height="14" rx="5" fill="#fff" stroke="#ced4da"/><rect x="20" y="36" width="60" height="52" rx="4" fill="#4c6ef5"/><path d="M20 44h60" stroke="#364fc7" stroke-width="3"/><path d="M28 56h44M28 66h44M28 76h44" stroke="#5c7cfa" stroke-width="2"/>' }
   };
   const OBJKEYS = Object.keys(OBJ);
+  const CASES = ['O relógio parado', 'A xícara fria', 'Luzes apagadas', 'O último brinde', 'Chave perdida', 'A carta rasgada', 'Pegadas na lama', 'O cofre aberto', 'Silêncio no jantar', 'A janela entreaberta', 'Perfume no corredor', 'O piano desafinado', 'Noite de tempestade', 'O retrato torto', 'Vela derretida', 'A herança', 'Bilhete sem assinatura', 'O jardim molhado', 'Sapato trocado', 'Visita inesperada'];
+  // piso de cada tipo de cômodo
+  const FLOOR = { Sala: 'wood', Cozinha: 'tile', Quarto: 'carpet', Banheiro: 'tile2', 'Escritório': 'wood2', Biblioteca: 'wood2', Jardim: 'grass', Garagem: 'concrete', Varanda: 'stone', Adega: 'brick' };
   const TIERS = [
     { name: 'Iniciante', desc: '4 pessoas, pistas diretas.', n: 4, rooms: 3, objs: 4, lesson: 'regras', w: { room: 3, row: 1.5, col: 1.5, on: 2, beside: 2, notroom: 1, empty: 1 } },
     { name: 'Fácil', desc: '5 pessoas.', n: 5, rooms: 4, objs: 6, lesson: 'objetos', w: { room: 3, row: 1, col: 1, on: 2, beside: 2, notroom: 1, empty: 1, same: 1, count: 1 } },
@@ -182,52 +186,47 @@
   }
 
   // ---------- Desenho ----------
-  const RCOL = ['#ffe8cc', '#d3f9d8', '#d0ebff', '#f3d9fa', '#fff3bf', '#ffdeeb', '#c3fae8', '#e5dbff', '#ffe3e3', '#e9ecef'];
-  const RCOLD = ['#5c3d1e', '#1e4d2b', '#1b3b5c', '#4a2752', '#55491a', '#5a2440', '#14473c', '#352a5c', '#5c2626', '#3a3d42'];
   const icon = o => `<svg class="obj" viewBox="0 0 100 100" aria-hidden="true">${OBJ[o].svg}</svg>`;
   const token = p => `<span class="tok${p.victim ? ' vic' : ''}" style="--pc:${p.color}">${p.name[0]}</span>`;
+  const floorOf = (pz, R) => FLOOR[pz.roomNames[R][0]] || 'wood';
   function boardHTML(pz, st = {}) {
-    const { n, room, obj } = pz; let h = `<div class="dt-board" style="--n:${n}"><span></span>`;
-    for (let c = 0; c < n; c++) h += `<span class="ax">${c + 1}</span>`;
-    for (let r = 0; r < n; r++) {
-      h += `<span class="ax">${r + 1}</span>`;
-      for (let c = 0; c < n; c++) {
-        const i = r * n + c, R = room[i]; const cls = ['dc'];
-        if (!r || room[i - n] !== R) cls.push('bt'); if (r === n - 1 || room[i + n] !== R) cls.push('bb');
-        if (!c || room[i - 1] !== R) cls.push('bl'); if (c === n - 1 || room[i + 1] !== R) cls.push('br');
-        if (st.hl && st.hl.includes(i)) cls.push('hl'); if (st.bad && st.bad.has(i)) cls.push('bad');
-        const p = st.at ? st.at.indexOf(i) : -1;
-        if (p < 0 && st.at && st.at.some(j => j >= 0 && (((j / n) | 0) === r || j % n === c))) cls.push('blk');
-        const nt = st.notes && st.notes[i] && st.notes[i].length ? `<span class="nts">${st.notes[i].map(q => `<i class="${pz.people[q].victim ? 'vic' : ''}" style="--pc:${pz.people[q].color}">${pz.people[q].name[0]}</i>`).join('')}</span>` : '';
-        h += `<button type="button" class="${cls.join(' ')}" data-i="${i}" style="--rc:${RCOL[R]};--rcd:${RCOLD[R]}" aria-label="linha ${r + 1} coluna ${c + 1}, ${pz.roomNames[R][0]}${obj[i] ? ', ' + OBJ[obj[i]].label : ''}${p >= 0 ? ', ' + pz.people[p].name : ''}">${obj[i] ? icon(obj[i]) : ''}${p >= 0 ? token(pz.people[p]) : st.x && st.x.has(i) ? '<span class="xm">×</span>' : nt}</button>`;
-      }
+    const { n, room, obj } = pz; let h = `<div class="dt-board" style="--n:${n}">`;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const i = r * n + c, R = room[i]; const cls = ['dc', 'fl-' + floorOf(pz, R)];
+      if (!r || room[i - n] !== R) cls.push('bt'); if (r === n - 1 || room[i + n] !== R) cls.push('bb');
+      if (!c || room[i - 1] !== R) cls.push('bl'); if (c === n - 1 || room[i + 1] !== R) cls.push('br');
+      if (obj[i] && OBJ[obj[i]].block) cls.push('ob');
+      if (st.hl && st.hl.includes(i)) cls.push('hl'); if (st.bad && st.bad.has(i)) cls.push('bad'); if (st.drop === i) cls.push('drop');
+      const p = st.at ? st.at.indexOf(i) : -1;
+      if (st.lines && p < 0 && st.at && st.at.some(j => j >= 0 && (((j / n) | 0) === r || j % n === c))) cls.push('blk');
+      if (st.sel != null && st.sel >= 0 && p === st.sel) cls.push('me');
+      const nt = st.notes && st.notes[i] && st.notes[i].length ? `<span class="nts">${st.notes[i].map(q => `<i class="${pz.people[q].victim ? 'vic' : ''}" style="--pc:${pz.people[q].color}">${pz.people[q].name[0]}</i>`).join('')}</span>` : '';
+      h += `<button type="button" class="${cls.join(' ')}" data-i="${i}" aria-label="linha ${r + 1} coluna ${c + 1}, ${pz.roomNames[R][0]}${obj[i] ? ', ' + OBJ[obj[i]].label : ''}${p >= 0 ? ', ' + pz.people[p].name : ''}">${obj[i] ? icon(obj[i]) : ''}${p >= 0 ? token(pz.people[p]) : st.x && st.x.has(i) ? '<span class="xm">×</span>' : nt}</button>`;
     }
     for (const L of roomLabels(pz)) h += `<span class="rl" style="--x:${L.x};--y:${L.y}">${pz.roomNames[L.R][0]}</span>`;
+    if (st.axis) { for (let k = 0; k < n; k++) h += `<span class="axn c" style="--k:${k}">${k + 1}</span><span class="axn r" style="--k:${k}">${k + 1}</span>`; }
     return h + '</div>';
   }
-  // posição do nome de cada cômodo: centro da faixa horizontal mais larga, perto do meio do cômodo
+  // posição do nome de cada cômodo: perto do topo do cômodo, na faixa horizontal mais larga
   function roomLabels(pz) {
     if (pz._labels) return pz._labels;
     const { n, room } = pz, out = [];
     pz.roomNames.forEach((_, R) => {
-      const cells = U.range(n * n).filter(i => room[i] === R);
-      const cr = cells.reduce((a, i) => a + ((i / n) | 0), 0) / cells.length, cc = cells.reduce((a, i) => a + i % n, 0) / cells.length;
       let best = null;
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
         if (room[r * n + c] !== R || (c > 0 && room[r * n + c - 1] === R)) continue;
         let e = c; while (e + 1 < n && room[r * n + e + 1] === R) e++;
-        const len = e - c + 1, mid = (c + e + 1) / 2;
-        const sc = len * 3 - Math.abs(r + .5 - cr - .5) - Math.abs(mid - cc - .5) * .5;
-        if (!best || sc > best.sc) best = { sc, x: mid, y: r + .84, R };
+        const len = e - c + 1, sc = Math.min(len, 3) * 3 - r * .8;
+        if (!best || sc > best.sc) best = { sc, x: (c + e + 1) / 2, y: r + .2, R };
       }
       out.push(best);
     });
     return (pz._labels = out);
   }
-  function legend(pz) {
+  function legendHTML(pz) {
     const used = [...new Set(pz.obj.filter(Boolean))];
-    return `<div class="dt-leg">${pz.roomNames.map((R, k) => `<span><i style="--rc:${RCOL[k]};--rcd:${RCOLD[k]}"></i>${R[0]}</span>`).join('')}</div>
-      <div class="dt-leg objs">${used.map(o => `<span>${icon(o)}${OBJ[o].label}${OBJ[o].block ? ' <em>(bloqueia)</em>' : ''}</span>`).join('')}</div>`;
+    return `<div class="dt-lg">${used.map(o => `<figure><span class="lg-ic${OBJ[o].block ? ' ob' : ''}">${icon(o)}</span><figcaption>${OBJ[o].label}<small>${OBJ[o].block ? 'bloqueia a casa' : 'dá para ficar em cima'}</small></figcaption></figure>`).join('')}</div>
+      <h4 class="dt-sep"><span>Cômodos</span></h4><div class="dt-lg">${pz.roomNames.map((R, k) => `<figure><span class="lg-fl dc fl-${floorOf(pz, k)}"></span><figcaption>${R[0]}</figcaption></figure>`).join('')}</div>`;
   }
 
   // ---------- Dica por propagação ----------
@@ -268,7 +267,7 @@
   const LESSONS = [
     { id: 'regras', title: 'O caso', tier: 0, pages: [
       { html: '<p><b>Vítor</b> foi encontrado sem vida na mansão. Cada pessoa estava parada numa casa da planta.</p><p><b>Regras:</b><br>1. Cada linha e cada coluna tem <b>exatamente uma</b> pessoa.<br>2. Ninguém fica em cima de mesa, planta ou estante. Cadeira, tapete e cama podem ser ocupados.<br>3. O culpado é a <b>única pessoa que estava sozinha com Vítor</b> no mesmo cômodo.</p><p>Use as pistas para descobrir onde cada um estava e depois aponte o culpado.</p>' },
-      { html: '<p><b>Como jogar aqui:</b> toque numa pessoa (embaixo da planta) e depois numa casa. Toque numa pessoa já posicionada para tirá-la.</p><p>O modo <b>Marcar ×</b> serve para riscar casas que você já descartou. Toque numa pista para riscá-la quando terminar de usá-la.</p><p>"Ao lado de" significa casa vizinha na horizontal ou na vertical, nunca na diagonal, e <b>dentro do mesmo cômodo</b>: um objeto do outro lado de uma parede não conta.</p>' }
+      { html: '<p><b>Como jogar aqui:</b> toque no <b>cartão</b> de uma pessoa e depois numa casa da planta. No cartão dá para trocar entre <b>Colocar</b> e <b>Anotar</b> (marcar onde ela talvez esteja). Toque numa pessoa já na planta para tirá-la, ou arraste para mudar de lugar.</p><p><b>Segure</b> uma casa para riscar a linha ou a coluna inteira com ×. O botão <b>?</b> acima da planta mostra a legenda dos objetos e todos os controles.</p><p>"Ao lado de" significa casa vizinha na horizontal ou na vertical, nunca na diagonal, e <b>dentro do mesmo cômodo</b>: um objeto do outro lado de uma parede não conta.</p>' }
     ] },
     { id: 'objetos', title: 'Pistas de lugar', tier: 1, pages: [
       { html: '<p>Comece pelas pistas mais restritivas: "está numa cama" quando só existe uma cama, ou "está ao lado de uma estante" quando há poucas estantes.</p><p>Cruze duas pistas da mesma pessoa: "está na Cozinha" + "está numa cadeira" muitas vezes deixa uma casa só.</p><p>"Ninguém está na Garagem" tira o cômodo inteiro do jogo, e "há exatamente 2 pessoas na Sala" limita quem cabe ali.</p>' },
@@ -286,65 +285,139 @@
   ];
 
   // ---------- Jogo ----------
+  const RULES = '<ol class="dt-ol"><li>Cada linha e cada coluna tem <b>exatamente uma</b> pessoa, inclusive a vítima.</li><li>Mesa, planta e estante <b>bloqueiam</b> a casa (aparecem hachuradas). Cadeira, tapete e cama podem ser ocupados.</li><li>"Ao lado de" um objeto é a casa vizinha (sem diagonal) <b>no mesmo cômodo</b>: parede no meio não conta. Pistas entre pessoas ("linha acima de…") ignoram paredes.</li><li>O culpado é a <b>única pessoa que estava sozinha com a vítima</b> no mesmo cômodo.</li><li>Com todos no lugar, toque em <b>Acusar</b>.</li></ol>';
+  const CONTROLS = '<ol class="dt-ol"><li>Toque no cartão de uma pessoa: <b>Colocar</b> fica ativo. No cartão, troque para <b>Anotar</b> ou toque de novo para cancelar.</li><li><b>Colocar:</b> toque numa casa para posicionar (as anotações dela somem). Toque numa pessoa já na planta para tirá-la.</li><li><b>Anotar:</b> toque nas casas para marcar onde a pessoa <i>talvez</i> esteja. Toque de novo para apagar.</li><li><b>Segure</b> uma casa para marcar × na linha ou na coluna inteira.</li><li><b>Arraste</b> uma pessoa da planta para movê-la, ou para trocar de lugar com outra.</li><li>Toque numa pista para riscá-la quando já tiver usado.</li></ol>';
   function play(el, pz, ctx) {
-    const P = pz.people.length; let at = Array(P).fill(-1), xs = new Set(), notes = {}, selP = -1, mode = 'place', hist = [], struck = new Set(), hl = null, accusing = false;
-    el.board.innerHTML = '<div class="dt-wrap"></div><div class="dt-legw"></div>';
-    el.side.innerHTML = `<div class="dt-tray"></div><p class="small muted dt-help"></p><div class="row-btns"><button type="button" class="btn tog" data-a="note" aria-pressed="false">Notas</button><button type="button" class="btn tog" data-a="x" aria-pressed="false">Marcar ×</button></div><h3 class="h3">Pistas</h3><ol class="clues">${pz.texts.map((t, k) => `<li data-k="${k}" tabindex="0">${U.esc(t)}</li>`).join('')}</ol>`;
-    el.board.querySelector('.dt-legw').innerHTML = legend(pz);
-    const wrap = el.board.querySelector('.dt-wrap'), tray = el.side.querySelector('.dt-tray');
+    const P = pz.people.length, n = pz.n; let at = Array(P).fill(-1), xs = new Set(), notes = {}, selP = -1, mode = 'place', hist = [], struck = new Set(), hl = null, accusing = false, xMode = false, lines = true, drop = -1;
+    const title = CASES[U.hashStr(pz.pos.join(',') + pz.texts.join('')) % CASES.length];
+    el.board.innerHTML = `<div class="dt-top"><h3 class="dt-title">${title}</h3><button type="button" class="dt-q" aria-label="Como jogar">?</button></div><div class="dt-wrap"></div>
+      <div class="dt-tools"><button type="button" class="tl" data-t="x" aria-pressed="false" title="Marcar ×"><b>×</b><span>Marcar</span></button><button type="button" class="tl" data-t="lines" aria-pressed="true" title="Hachurar linhas e colunas ocupadas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span>Linhas</span></button><button type="button" class="tl" data-t="leg" title="Legenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" fill="currentColor"/></svg><span>Legenda</span></button><button type="button" class="btn pri dt-acc" data-t="acc" disabled>Acusar</button></div>
+      <dialog class="dt-dlg"><div class="dlg-h"><h3>Como jogar</h3><button type="button" class="dlg-x" aria-label="Fechar">×</button></div><div class="seg dlg-tabs" role="tablist"><button type="button" data-tab="leg" role="tab">Legenda</button><button type="button" data-tab="rules" role="tab">Regras</button><button type="button" data-tab="ctl" role="tab">Controles</button></div><div class="dlg-b"></div></dialog>`;
+    el.side.innerHTML = `<p class="small muted dt-help"></p><div class="dt-cards"></div>`;
+    const wrap = el.board.querySelector('.dt-wrap'), cards = el.side.querySelector('.dt-cards'), help = el.side.querySelector('.dt-help');
+    const dlg = el.board.querySelector('.dt-dlg'), dlgB = dlg.querySelector('.dlg-b'), accBtn = el.board.querySelector('.dt-acc');
     const snap = () => { hist.push({ at: at.slice(), xs: new Set(xs), notes: JSON.parse(JSON.stringify(notes)) }); if (hist.length > 200) hist.shift(); };
-    const help = el.side.querySelector('.dt-help');
+    // pistas agrupadas por pessoa (as gerais à parte), sem repetir o nome no começo
+    const groups = pz.people.map(() => []), general = [];
+    pz.clues.forEach((k, idx) => (k.p != null ? groups[k.p] : general).push(idx));
+    const short = (idx, p) => { const t = pz.texts[idx], nm = p != null ? pz.people[p].name + ' ' : ''; return nm && t.startsWith(nm) ? t[nm.length].toUpperCase() + t.slice(nm.length + 1) : t; };
+    function openHelp(tab) {
+      const T = { leg: legendHTML(pz), rules: RULES, ctl: CONTROLS };
+      dlgB.innerHTML = T[tab]; dlg.querySelectorAll('[data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected', b.dataset.tab === tab); });
+      if (!dlg.open) dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', '');
+    }
+    dlg.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) return openHelp(t.dataset.tab); if (e.target.closest('.dlg-x') || e.target === dlg) dlg.close ? dlg.close() : dlg.removeAttribute('open'); });
+    el.board.querySelector('.dt-q').onclick = () => openHelp('ctl');
     function placeP(p, i) {
       const old = at.indexOf(i); if (old >= 0) at[old] = -1;
       at[p] = i; xs.delete(i); delete notes[i];
       for (const k in notes) { notes[k] = notes[k].filter(q => q !== p); if (!notes[k].length) delete notes[k]; }
     }
     function conflicts() {
-      const bad = new Set(), n = pz.n;
+      const bad = new Set();
       at.forEach((i, p) => at.forEach((j, q) => { if (p < q && i >= 0 && j >= 0 && (((i / n) | 0) === ((j / n) | 0) || i % n === j % n)) { bad.add(i); bad.add(j); } }));
       return bad;
     }
+    const where = i => `linha ${((i / n) | 0) + 1}, coluna ${i % n + 1}`;
     function render() {
-      wrap.innerHTML = boardHTML(pz, { at, x: xs, notes, hl, bad: conflicts() });
-      tray.innerHTML = pz.people.map((p, k) => `<button type="button" class="pchip${selP === k ? ' sel' : ''}${at[k] >= 0 ? ' placed' : ''}" data-p="${k}">${token(p)}<span>${p.name}${p.victim ? ' <em>vítima</em>' : ''}</span></button>`).join('');
-      el.side.querySelectorAll('.clues li').forEach(li => li.classList.toggle('done', struck.has(+li.dataset.k)));
-      for (const m of ['note', 'x']) { const b = el.side.querySelector(`[data-a=${m}]`); b.classList.toggle('on', mode === m); b.setAttribute('aria-pressed', mode === m); }
+      wrap.innerHTML = boardHTML(pz, { at, x: xs, notes, hl, bad: conflicts(), lines, sel: selP, drop, axis: pz.clues.some(k => k.t === 'row' || k.t === 'col') });
+      cards.innerHTML = pz.people.map((p, k) => `<section class="pcard${selP === k ? ' sel' : ''}${at[k] >= 0 ? ' placed' : ''}" style="--pc:${p.color}">
+        <button type="button" class="pc-h" data-p="${k}" aria-pressed="${selP === k}">${token(p)}<span class="pc-n">${p.name}${p.victim ? ' <em>vítima</em>' : ''}${selP === k ? ` · ${mode === 'note' ? 'Anotando' : 'Colocando'}` : ''}</span><span class="pc-s">${at[k] >= 0 ? '✓ ' + where(at[k]) : ''}</span></button>
+        ${groups[k].length ? `<ul class="pc-c">${groups[k].map(idx => `<li data-k="${idx}" class="${struck.has(idx) ? 'done' : ''}">${U.esc(short(idx, k))}</li>`).join('')}</ul>` : `<p class="pc-none">Sem pista própria.</p>`}
+        ${selP === k ? `<div class="pc-m"><button type="button" class="${mode === 'place' ? 'on' : ''}" data-m="place">Colocar</button><button type="button" class="${mode === 'note' ? 'on' : ''}" data-m="note">Anotar</button></div>` : ''}</section>`).join('')
+        + (general.length ? `<section class="pcard gen"><div class="pc-h"><span class="pc-n">Pistas gerais</span></div><ul class="pc-c">${general.map(idx => `<li data-k="${idx}" class="${struck.has(idx) ? 'done' : ''}">${U.esc(pz.texts[idx])}</li>`).join('')}</ul></section>` : '');
+      const tx = el.board.querySelector('[data-t=x]'), tlns = el.board.querySelector('[data-t=lines]');
+      tx.classList.toggle('on', xMode); tx.setAttribute('aria-pressed', xMode); tlns.classList.toggle('on', lines); tlns.setAttribute('aria-pressed', lines);
+      accBtn.disabled = at.some(v => v < 0);
       const nm = selP >= 0 ? `<b>${pz.people[selP].name}</b>` : '';
-      help.innerHTML = mode === 'x' ? 'Modo ×: toque nas casas para riscar ou desmarcar.'
-        : mode === 'note' ? (selP >= 0 ? `Notas: toque nas casas onde ${nm} talvez esteja. Toque de novo para apagar a nota.` : 'Notas: escolha uma pessoa e toque nas casas possíveis.')
-        : selP >= 0 ? `Toque numa casa para posicionar ${nm}.` : 'Toque numa pessoa e depois numa casa. Toque numa pessoa já posicionada para tirá-la.';
+      help.innerHTML = xMode ? 'Marcar ×: toque nas casas para riscar ou desmarcar.'
+        : selP < 0 ? 'Toque no cartão de uma pessoa e depois numa casa da planta.'
+        : mode === 'note' ? `Anotar: toque nas casas onde ${nm} talvez esteja.` : `Toque numa casa para colocar ${nm}.`;
     }
-    tray.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const k = +b.dataset.p; selP = selP === k ? -1 : k; if (mode === 'x') mode = 'place'; render(); });
-    el.side.querySelector('[data-a=note]').onclick = () => { mode = mode === 'note' ? 'place' : 'note'; render(); };
-    el.side.querySelector('[data-a=x]').onclick = () => { mode = mode === 'x' ? 'place' : 'x'; selP = -1; render(); };
-    el.side.querySelector('.clues').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; const k = +li.dataset.k; struck.has(k) ? struck.delete(k) : struck.add(k); render(); ctx.save(); });
+    cards.addEventListener('click', e => {
+      const m = e.target.closest('[data-m]'); if (m) { mode = m.dataset.m; render(); return; }
+      const li = e.target.closest('li[data-k]'); if (li) { const k = +li.dataset.k; struck.has(k) ? struck.delete(k) : struck.add(k); render(); ctx.save(); return; }
+      const h = e.target.closest('[data-p]'); if (!h) return; const k = +h.dataset.p;
+      if (selP === k) selP = -1; else { selP = k; mode = 'place'; } xMode = false; render();
+    });
+    el.board.querySelector('.dt-tools').addEventListener('click', e => {
+      const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t;
+      if (t === 'x') { xMode = !xMode; if (xMode) selP = -1; }
+      if (t === 'lines') lines = !lines;
+      if (t === 'leg') return openHelp('leg');
+      if (t === 'acc') return tryAccuse();
+      render();
+    });
+    // toque, segurar (marca linha/coluna) e arrastar (move a pessoa)
+    let press = null, suppress = false;
+    const cellAt = (x, y) => { const e = document.elementFromPoint(x, y); const c = e && e.closest && e.closest('.dc[data-i]'); return c && wrap.contains(c) ? +c.dataset.i : -1; };
+    wrap.addEventListener('pointerdown', e => {
+      const c = e.target.closest('[data-i]'); if (!c || e.button > 0) return; const i = +c.dataset.i;
+      press = { i, x: e.clientX, y: e.clientY, p: at.indexOf(i), drag: false, ghost: null };
+      press.timer = setTimeout(() => { if (press && !press.drag) { suppress = true; lineMenu(press.i); press = null; } }, 520);
+    });
+    wrap.addEventListener('pointermove', e => {
+      if (!press) return; const d = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+      if (!press.drag && d > 10) { clearTimeout(press.timer); if (press.p < 0) { press = null; return; } press.drag = true; wrap.setPointerCapture && wrap.setPointerCapture(e.pointerId); press.ghost = document.createElement('div'); press.ghost.className = 'dt-ghost'; press.ghost.innerHTML = token(pz.people[press.p]); document.body.appendChild(press.ghost); }
+      if (press.drag) { e.preventDefault(); press.ghost.style.left = e.clientX + 'px'; press.ghost.style.top = e.clientY + 'px'; const j = cellAt(e.clientX, e.clientY); if (j !== drop) { drop = j; render(); } }
+    });
+    const endPress = e => {
+      if (!press) return; clearTimeout(press.timer);
+      if (press.drag) {
+        suppress = true; press.ghost.remove(); const j = cellAt(e.clientX, e.clientY), p = press.p; drop = -1;
+        if (j >= 0 && j !== press.i) {
+          if (pz.obj[j] && OBJ[pz.obj[j]].block) ctx.say(`Ninguém pode ficar em cima de ${OBJ[pz.obj[j]].a}.`);
+          else { snap(); const q = at.indexOf(j); if (q >= 0) at[q] = press.i; at[p] = j; xs.delete(j); delete notes[j]; ctx.save(); }
+        }
+        render(); check();
+      }
+      press = null;
+    };
+    wrap.addEventListener('pointerup', endPress); wrap.addEventListener('pointercancel', e => { if (press) { clearTimeout(press.timer); if (press.ghost) press.ghost.remove(); press = null; drop = -1; render(); } });
+    wrap.addEventListener('contextmenu', e => e.preventDefault());
+    function lineMenu(i) {
+      const r = (i / n) | 0, c = i % n; hl = U.range(n).map(k => r * n + k).concat(U.range(n).map(k => k * n + c)); render();
+      const toggle = cells => { snap(); const free = cells.filter(j => at.indexOf(j) < 0 && !(pz.obj[j] && OBJ[pz.obj[j]].block)); const all = free.every(j => xs.has(j)); free.forEach(j => all ? xs.delete(j) : xs.add(j)); hl = null; render(); ctx.save(); ctx.say(''); };
+      ctx.say(`<p>Marcar × em toda a linha ${r + 1} ou coluna ${c + 1}? (Tocar de novo desmarca.)</p>`, [
+        { label: `Linha ${r + 1}`, fn: () => toggle(U.range(n).map(k => r * n + k)) },
+        { label: `Coluna ${c + 1}`, fn: () => toggle(U.range(n).map(k => k * n + c)) },
+        { label: 'Cancelar', fn: () => { hl = null; render(); ctx.say(''); } }]);
+    }
     wrap.addEventListener('click', e => {
+      if (suppress) { suppress = false; return; }
       const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; hl = null;
       const here = at.indexOf(i);
-      if (here >= 0) { snap(); at[here] = -1; if (selP === here) selP = -1; render(); ctx.save(); return; }
-      if (mode === 'x') { snap(); xs.has(i) ? xs.delete(i) : xs.add(i); render(); ctx.save(); return; }
-      if (selP < 0) { ctx.say('Escolha primeiro uma pessoa, embaixo da planta.'); return; }
+      if (here >= 0) { snap(); at[here] = -1; render(); ctx.save(); return; }
+      if (xMode) { snap(); xs.has(i) ? xs.delete(i) : xs.add(i); render(); ctx.save(); return; }
+      if (selP < 0) { ctx.say('Escolha primeiro uma pessoa nos cartões.'); return; }
       if (pz.obj[i] && OBJ[pz.obj[i]].block) { ctx.say(`Ninguém pode ficar em cima de ${OBJ[pz.obj[i]].a}.`); return; }
       snap();
       if (mode === 'note') {
         const L = notes[i] || []; notes[i] = L.includes(selP) ? L.filter(q => q !== selP) : [...L, selP].sort((a, b) => a - b);
         if (!notes[i].length) delete notes[i]; xs.delete(i); render(); ctx.save(); return;
       }
-      placeP(selP, i); selP = -1;
+      placeP(selP, i);
+      // passa para a próxima pessoa que ainda não está na planta
+      const nx = U.range(P).map(k => (selP + 1 + k) % P).find(k => at[k] < 0); selP = nx ?? -1; mode = 'place';
       render(); ctx.save(); check();
     });
     function check() {
       if (at.some(v => v < 0)) return;
-      if (at.some((v, k) => v !== pz.pos[k])) { ctx.say('Todo mundo está na planta, mas algo não bate com as pistas. Confira as regras de linha, coluna e cômodo.'); return; }
+      if (at.some((v, k) => v !== pz.pos[k])) { ctx.say('Todo mundo está na planta, mas algo não bate com as pistas. Confira linhas, colunas e cômodos.'); return; }
+      ctx.say('<p>Todos no lugar certo! Agora toque em <b>Acusar</b>.</p>', [{ label: 'Acusar', fn: tryAccuse }]);
+    }
+    function tryAccuse() {
+      if (at.some(v => v < 0)) return;
+      if (at.some((v, k) => v !== pz.pos[k])) return check();
       accuse();
     }
     function accuse() {
       if (accusing) return; accusing = true;
-      ctx.say(`<p>Todas as posições estão corretas. <b>Quem é o culpado?</b></p>`, pz.people.filter(p => !p.victim).map((p, k) => ({
+      ctx.say(`<p><b>Quem é o culpado?</b> É a única pessoa sozinha com ${pz.people[0].name} no mesmo cômodo.</p>`, pz.people.filter(p => !p.victim).map((p, k) => ({
         label: p.name, fn: () => {
           const idx = k + 1; accusing = false;
-          if (idx === pz.murderer) { const R = pz.roomNames[pz.room[pz.pos[0]]]; ctx.say(`<p><b>${p.name}</b> estava sozinho(a) com Vítor ${R[1]} ${R[0]}. Caso encerrado.</p>`); ctx.solved(); }
-          else { ctx.assist(); ctx.say(`Não foi ${p.name}. Procure quem divide o cômodo de Vítor.`); setTimeout(accuse, 1600); }
+          if (idx === pz.murderer) { const R = pz.roomNames[pz.room[pz.pos[0]]]; ctx.say(`<p><b>${p.name}</b> estava sozinho(a) com ${pz.people[0].name} ${R[1]} ${R[0]}. Caso encerrado.</p>`); ctx.solved(); }
+          else { ctx.assist(); ctx.say(`Não foi ${p.name}. Procure quem divide o cômodo com a vítima.`); setTimeout(accuse, 1600); }
         }
       })));
     }
@@ -354,7 +427,7 @@
       if (wrongP >= 0) { hl = [at[wrongP]]; render(); return ctx.say(`${pz.people[wrongP].name} não está no lugar certo.`, [{ label: 'Tirar', fn: () => { snap(); at[wrongP] = -1; hl = null; render(); ctx.say(''); ctx.save(); } }]); }
       const { dom, why } = deduce(pz, at);
       const cand = U.range(P).filter(p => at[p] < 0);
-      if (!cand.length) return accuse();
+      if (!cand.length) { const k = pz.murderer, R = pz.roomNames[pz.room[pz.pos[0]]]; hl = [pz.pos[0], pz.pos[k]]; render(); return ctx.say(`<p>Olhe ${R[1]} ${R[0]}, onde está ${pz.people[0].name}: só mais uma pessoa está lá.</p>`, [{ label: 'Acusar', fn: accuse }]); }
       const p = cand.find(q => dom[q].length === 1);
       const reasons = q => [...why[q]].filter(x => typeof x === 'number').map(k => `“${U.esc(pz.texts[k])}”`);
       if (p != null) {
@@ -371,8 +444,9 @@
     render();
     return {
       hint, undo() { const h = hist.pop(); if (h) { at = h.at; xs = h.xs; notes = h.notes || {}; hl = null; render(); ctx.save(); } },
-      restart() { at = Array(P).fill(-1); xs = new Set(); notes = {}; struck = new Set(); hist = []; hl = null; selP = -1; mode = 'place'; render(); },
-      getState: () => ({ at, xs: [...xs], st: [...struck], nt: notes }), setState(s) { if (s && s.at) { at = s.at; xs = new Set(s.xs); struck = new Set(s.st); notes = s.nt || {}; render(); } }, destroy() { }
+      restart() { at = Array(P).fill(-1); xs = new Set(); notes = {}; struck = new Set(); hist = []; hl = null; selP = -1; mode = 'place'; xMode = false; render(); },
+      getState: () => ({ at, xs: [...xs], st: [...struck], nt: notes }), setState(s) { if (s && s.at) { at = s.at; xs = new Set(s.xs); struck = new Set(s.st); notes = s.nt || {}; render(); } },
+      destroy() { if (dlg.open && dlg.close) dlg.close(); document.querySelectorAll('.dt-ghost').forEach(g => g.remove()); }
     };
   }
 
