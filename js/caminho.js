@@ -98,12 +98,19 @@
     const { n, nums } = pz, ws = new Set(pz.walls); let h = `<div class="zp-board" style="--n:${n}">`;
     const inP = new Set(path), hl = new Set(opt.hl || []);
     for (let i = 0; i < n * n; i++) {
-      const cls = ['zc']; if (inP.has(i)) cls.push('on'); if (hl.has(i)) cls.push('hl');
-      if (ws.has(wkey(i, i + 1)) && i % n < n - 1) cls.push('wr'); if (ws.has(wkey(i, i + n))) cls.push('wb');
-      h += `<div class="${cls.join(' ')}" data-i="${i}">${nums[i] ? `<b>${nums[i]}</b>` : ''}</div>`;
+      const cls = ['zc']; if (hl.has(i)) cls.push('hl');
+      h += `<div class="${cls.join(' ')}" data-i="${i}">${nums[i] ? `<b${inP.has(i) ? ' class="on"' : ''}>${nums[i]}</b>` : ''}</div>`;
     }
     const pt = i => `${(i % n + .5) / n * 100} ${(((i / n) | 0) + .5) / n * 100}`;
-    if (path.length > 1) h += `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="zp-line"><polyline points="${path.map(pt).join(' ')}" style="stroke-width:${36 / n}"/></svg>`;
+    // walls are drawn on top of the grid, in the same coordinates as the path, so they line up exactly
+    const wl = [];
+    for (let i = 0; i < n * n; i++) {
+      const x = i % n, y = (i / n) | 0, q = 100 / n;
+      if (x < n - 1 && ws.has(wkey(i, i + 1))) wl.push(`<line x1="${(x + 1) * q}" y1="${y * q}" x2="${(x + 1) * q}" y2="${(y + 1) * q}"/>`);
+      if (y < n - 1 && ws.has(wkey(i, i + n))) wl.push(`<line x1="${x * q}" y1="${(y + 1) * q}" x2="${(x + 1) * q}" y2="${(y + 1) * q}"/>`);
+    }
+    if (wl.length) h += `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="zp-walls" aria-hidden="true">${wl.join('')}</svg>`;
+    if (path.length > 1) h += `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="zp-line"><polyline points="${path.map(pt).join(' ')}" style="stroke-width:${30 / n}"/></svg>`;
     if (opt.ghost && opt.ghost.length > 1) h += `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="zp-line ghost"><polyline points="${opt.ghost.map(pt).join(' ')}" style="stroke-width:${16 / n}"/></svg>`;
     return h + '</div>';
   }

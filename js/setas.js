@@ -199,7 +199,7 @@
         const bl = blocker(k);
         lives--; errors++; ctx.assist(); moving.add(k); bad = bl.q; render(); ctx.save();
         run(k, (bl.j + .08) * S, true, () => { moving.delete(k); bad = -1; render(); });
-        if (lives <= 0) ctx.say('<p><b>Sem vidas.</b> Use "Recomeçar" para tentar este tabuleiro de novo.</p>', [{ label: 'Recomeçar', fn: () => { restart(); ctx.say(''); } }]);
+        if (lives <= 0) ctx.say('<p><b>Sem vidas.</b> Use "Recomeçar" para tentar este tabuleiro de novo.</p>', [{ label: 'Recomeçar', fn: () => ctx.restart() }]);
         else ctx.say('Bateu: tem outra seta na frente da ponta. −1 vida.');
       }
     }

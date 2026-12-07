@@ -142,7 +142,7 @@
       lives--; ctx.assist(); shake = true; render(); ctx.save();
       if (lives <= 0) {
         over = true; solved = [0, 1, 2, 3]; sel.clear(); render();
-        return ctx.say('<p><b>Acabaram as tentativas.</b> Os grupos estão revelados acima.</p>', [{ label: 'Recomeçar', fn: () => { restart(); ctx.say(''); } }]);
+        return ctx.say('<p><b>Acabaram as tentativas.</b> Os grupos estão revelados acima.</p>', [{ label: 'Recomeçar', fn: () => ctx.restart() }]);
       }
       ctx.say(best === 3 ? '<b>Quase!</b> 3 dessas 4 são do mesmo grupo.' : 'Não é um grupo. −1 tentativa.');
     }

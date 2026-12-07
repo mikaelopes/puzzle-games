@@ -140,6 +140,8 @@
       const persist = () => { if (!done) Store.set(sk, { st: game.getState(), time, as }); };
       const ctx = {
         assist() { as++; persist(); },
+        // used by the toolbar button and by games' own "Recomeçar" buttons (after losing, for example)
+        restart() { game.restart(); time = 0; timerEl.textContent = fmt(0); ctx.say(''); persist(); },
         save() { clearTimeout(saveT); saveT = setTimeout(persist, 300); },
         say(html, actions = []) {
           if (!html) { say.hidden = true; say.innerHTML = ''; return; }
@@ -164,7 +166,8 @@
       if (saved && saved.st) game.setState(saved.st);
       $('#hint').onclick = () => game.hint();
       $('#undo').onclick = () => game.undo();
-      $('#restart').onclick = () => modal('<h2>Recomeçar?</h2><p>Tudo o que você preencheu neste quebra-cabeça será apagado. O tempo continua.</p>', [{ label: 'Cancelar' }, { label: 'Recomeçar', primary: true, fn: () => { game.restart(); ctx.say(''); persist(); } }]);
+      // restarting clears the board and the timer; hints already used still count for the stars
+      $('#restart').onclick = () => modal('<h2>Recomeçar?</h2><p>Tudo o que você preencheu neste quebra-cabeça será apagado e o tempo volta a zero.</p>', [{ label: 'Cancelar' }, { label: 'Recomeçar', primary: true, fn: () => ctx.restart() }]);
       $('#rules').onclick = () => modal(`<h2>Regras: ${g.name}</h2>${g.lessons[0].pages[0].html}`, [{ label: 'Abrir a escola', fn: () => lesson(id, 0) }, { label: 'Fechar', primary: true }]);
       session = { stop() { clearInterval(tick); persist(); game.destroy(); } };
       scrollTo(0, 0);

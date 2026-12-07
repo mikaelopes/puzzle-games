@@ -148,7 +148,7 @@
     });
     el.side.querySelector('[data-a=giveup]').onclick = () => {
       if (over) return; over = true; gaveUp = true; if (!guesses.includes(pz.secret)) guesses.push(pz.secret); last = pz.secret; render(); ctx.save();
-      ctx.say(`<p>A palavra era <b>${sec}</b>.</p>`, [{ label: 'Recomeçar', fn: () => { restart(); ctx.say(''); } }]);
+      ctx.say(`<p>A palavra era <b>${sec}</b>.</p>`, [{ label: 'Recomeçar', fn: () => ctx.restart() }]);
     };
     function hint() {
       if (over) return; ctx.assist();
