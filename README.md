@@ -11,3 +11,32 @@ Quebra-cabeças de lógica grátis no navegador, sem anúncios e sem compras: **
 - **Progresso:** 5 faixas × 12 níveis por jogo, estrelas (3 sem dicas), desafio do dia, salvamento automático no `localStorage`.
 
 Para jogar localmente basta abrir `index.html` ou servir a pasta (`python3 -m http.server`). Não há dependências nem etapa de build.
+
+## Site público e contas
+
+O site é publicado pelo GitHub Pages a cada push na `main` (`.github/workflows/pages.yml`): roda os testes, gera
+`js/firebase-config.js` com as variáveis do repositório (`APIKEY`, `AUTHDOMAIN`, `PROJECTID`, `STORAGEBUCKET`,
+`MESSAGINGSENDERID`, `APPID`, em Variables ou Secrets) e publica.
+
+- **Sem conta**, tudo fica no aparelho (localStorage), como sempre.
+- **Com conta** (Google ou e-mail e senha, via Firebase Auth), o progresso vai para `progresso/{uid}` no Firestore.
+  Ao entrar, o progresso do aparelho é juntado ao da conta: em cada nível fica a melhor nota, lições e desafios do dia
+  somam, e o resto (partidas em andamento, preferências) fica com a versão mais nova. Depois disso cada mudança sobe sozinha.
+- O SDK do Firebase só é baixado quando a pessoa abre "Entrar" (ou na abertura, se ela já entrou antes neste aparelho).
+- As regras do Firestore estão em `firestore.rules`: cada pessoa lê e escreve só o próprio documento.
+- Sem configuração (como na cópia que roda dentro do Claude), o login não aparece.
+
+### Configuração do Firebase (uma vez)
+
+1. Authentication → Sign-in method: Google e E-mail/senha ativados.
+2. Authentication → Settings → Authorized domains: adicionar `mikaelopes.github.io`.
+3. Firestore Database → Rules: colar o conteúdo de `firestore.rules` e publicar.
+4. GitHub → Settings → Pages → Source: **GitHub Actions**.
+
+### Testes
+
+```
+node tests/unit.mjs                      # junção do progresso e geração de todos os jogos
+python3 -m http.server 8765 &            # servidor local
+node tests/conta.e2e.cjs                 # login e sincronização com um Firebase simulado (Playwright)
+```

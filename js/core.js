@@ -30,10 +30,15 @@
   }
   const range = n => Array.from({ length: n }, (_, i) => i);
 
+  // Tudo o que o app guarda passa por aqui. Cada mudança anota a hora (cdl:~t) para a sincronização com a conta saber
+  // qual versão é a mais nova; a chave "~" (e o que começa com "~") é só do aparelho e não sobe para a nuvem.
+  const stamp = k => { if (k[0] === '~') return; try { const t = JSON.parse(localStorage.getItem('cdl:~t') || '{}'); t[k] = Date.now(); localStorage.setItem('cdl:~t', JSON.stringify(t)); } catch (e) { } };
+  const listeners = [];
   const Store = {
     get(k, d) { try { const v = localStorage.getItem('cdl:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem('cdl:' + k, JSON.stringify(v)); } catch (e) { } },
-    del(k) { try { localStorage.removeItem('cdl:' + k); } catch (e) { } }
+    set(k, v) { try { localStorage.setItem('cdl:' + k, JSON.stringify(v)); stamp(k); listeners.forEach(f => f(k)); } catch (e) { } },
+    del(k) { try { const had = localStorage.getItem('cdl:' + k) != null; localStorage.removeItem('cdl:' + k); if (had) { stamp(k); listeners.forEach(f => f(k)); } } catch (e) { } },
+    onChange(f) { listeners.push(f); }
   };
 
   const games = {}, order = [];

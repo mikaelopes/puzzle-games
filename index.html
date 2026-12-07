@@ -321,6 +321,15 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .oc-kb button{flex:1;max-width:46px;min-height:clamp(40px,6.2svh,52px);border-radius:8px;border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);background:var(--paper);color:var(--ink);font:800 16px Archivo,sans-serif;padding:0;cursor:pointer}
 .oc-kb .wide{max-width:70px;flex:1.6;font-size:13px}.oc-kb .g{background:var(--g);color:#fff;border-color:transparent}.oc-kb .y{background:var(--y);color:#fff;border-color:transparent}.oc-kb .x{background:var(--x);color:#fff;border-color:transparent;opacity:.55}
 .oc-ex{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;color:#fff;font-weight:800;font-size:13px;margin:0 4px 0 0;vertical-align:-5px}.oc-ex.g{background:light-dark(#0b7285,#1098ad)}.oc-ex.y{background:light-dark(#e8590c,#d9480f)}.oc-ex.x{background:light-dark(#868e96,#495057)}
+.acct{margin:4px 0 14px}.acct:empty{display:none}.acct-n{margin:6px 0 0}
+.acct-on{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid color-mix(in srgb,var(--ink) 18%,transparent);border-radius:12px;max-width:440px;background:var(--paper)}
+.acct-pic{width:36px;height:36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--ink);color:var(--paper);flex:none}.acct-pic img{width:100%;height:100%;object-fit:cover}
+.acct-t{display:flex;flex-direction:column;min-width:0;flex:1}.acct-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.warn{color:light-dark(#c92a2a,#ff8787)}
+.btn.sm{padding:6px 10px;font-size:14px}
+.acct-d{max-width:420px}.acct-g{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.acct-or{display:flex;align-items:center;gap:10px;margin:14px 0 8px;color:var(--mute);font-size:14px}.acct-or::before,.acct-or::after{content:"";flex:1;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+.acct-f{display:flex;flex-direction:column;gap:8px}.acct-f label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+.acct-f input{font:16px Archivo,sans-serif;padding:10px 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink)}.acct-msg{min-height:1.3em}
 .qf-wrap{width:var(--bw,min(94vw,560px));display:flex;flex-direction:column;gap:10px}
 .qf-clue{font-size:18px;margin:0}.qf-form{display:flex;gap:8px}.qf-in{flex:1;min-width:0;font:700 18px Archivo,sans-serif;padding:10px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);text-transform:uppercase}
 .qf-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
@@ -340,6 +349,8 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 <main id="app"><div class="band"><p>Carregando…</p></div></main>
 <script>if(navigator.maxTouchPoints>0||"ontouchstart" in window)document.documentElement.classList.add("touch")</script>
 <script src="js/core.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/sudoku.js"></script>
 <script src="js/shikaku.js"></script>
 <script src="js/detetive.js"></script>

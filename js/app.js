@@ -41,6 +41,7 @@
           <p class="brand">Caderno de Lógica</p>
           <h1>Quebra-cabeças de lógica, grátis e sem anúncios.</h1>
           <p class="lead">Treze jogos com níveis infinitos, lições que ensinam as técnicas e dicas que explicam o porquê de cada jogada.</p>
+          <div class="acct" id="acct"></div>
           ${lg ? `<button type="button" class="btn pri big" id="cont">Continuar: ${lg.name} · ${last.label}</button>` : ''}
         </div>
         <div class="today"><h2>Desafios de hoje</h2><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média</p>
@@ -62,6 +63,7 @@
         <p class="small muted">O progresso fica salvo só neste navegador. Nenhum dado sai do seu aparelho.</p>
       </section>`;
     const c = $('#cont'); if (c) c.onclick = () => start(last.g, last.mode, last.t, last.l, last.seed);
+    if (CDL.cloud) CDL.cloud.mount($('#acct'));
     app.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => start(b.dataset.daily, 'daily', 2, 0, undefined, 'home'));
     app.querySelectorAll('[data-next]').forEach(b => b.onclick = () => { const n = nextLv(b.dataset.next); start(b.dataset.next, 'track', n[0], n[1]); });
     scrollTo(0, 0);
@@ -174,6 +176,8 @@
     document.querySelectorAll('.modal').forEach(m => m.remove());
     if (games[h]) hub(h); else home();
   }
+  // a conta trouxe progresso de outro aparelho: relê e redesenha (sem interromper uma partida aberta)
+  CDL.refresh = force => { prog = Store.get('p', {}); if (!session || force) route(); };
   addEventListener('hashchange', route);
   // links para o endereço atual (ex.: voltar do jogo para a página do jogo) não disparam hashchange
   document.addEventListener('click', e => {
