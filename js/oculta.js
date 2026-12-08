@@ -21,7 +21,7 @@
     { name: 'Fácil', desc: '5 letras, 6 tentativas, palavras comuns.', n: 5, tries: 6, top: .5, lesson: 'regras' },
     { name: 'Médio', desc: '5 letras, 6 tentativas.', n: 5, tries: 6, top: 1, lesson: 'abertura' },
     { name: 'Difícil', desc: '6 letras, 6 tentativas.', n: 6, tries: 6, top: 1, lesson: 'eliminar' },
-    { name: 'Mestre', desc: '7 letras, 6 tentativas, e todo palpite tem que usar as pistas já descobertas.', n: 7, tries: 6, top: 1, strict: true, lesson: 'rigoroso' }
+    { name: 'Mestre', desc: '7 letras, 7 tentativas, e todo palpite tem que usar as pistas já descobertas.', n: 7, tries: 7, top: 1, strict: true, lesson: 'rigoroso' }
   ];
   function generate(t, r) {
     const T = TIERS[t], L = ANS[T.n], pool = L.slice(0, Math.max(60, Math.round(L.length * T.top)));
@@ -115,7 +115,8 @@
       const r = score(w, ans); hist.push({ w, r }); anim = hist.length - 1; cur = ''; live.textContent = ''; ctx.say('');
       if (w === ans) over = true; else if (hist.length >= T.tries) { over = true; lost = true; }
       render(); ctx.save();
-      if (w === ans) setTimeout(() => ctx.solved(), reduce ? 0 : N * 90 + 350);
+      // the last guesses count as mistakes: a win on the very last try is worth two stars at most
+      if (w === ans) { const late = hist.length - (T.tries - 3); if (late > 0) ctx.mistake(late); setTimeout(() => ctx.solved(), reduce ? 0 : N * 90 + 350); }
       else if (lost) { if (ctx.spoil) ctx.spoil(); ctx.say(`<p>Acabaram as tentativas. A palavra era <b>${show(ans)}</b>.</p>`, [{ label: 'Recomeçar', fn: () => ctx.restart() }]); }
     }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -138,7 +139,7 @@
       const cands = ANS[N].filter(w => fits(w, hist));
       if (!cands.includes(ans)) cands.push(ans);
       if (cands.length <= 2 || hist.length >= T.tries - 1) {
-        return ctx.say(`<p>${cands.length === 1 ? 'Só sobrou uma palavra possível' : `Sobraram ${cands.length} palavras possíveis`}: a resposta é <b>${show(ans)}</b>.</p>`, [{ label: 'Chutar', fn: () => submit(ans) }]);
+        return ctx.say(`<p>${cands.length === 1 ? 'Só sobrou uma palavra possível' : `Sobraram ${cands.length} palavras possíveis`} com o que você já viu. Pense em quais letras faltam testar.</p>`, [{ label: 'Mostrar a resposta', kind: 'resposta', fn: () => { cur = ''; submit(ans); } }]);
       }
       const pool = T.strict ? cands : ANS[N].filter(w => !hist.some(h => h.w === w));
       const g = bestGuess(cands, pool, R);
@@ -156,5 +157,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g stroke="currentColor" stroke-width="3"><rect x="8" y="30" width="20" height="24" rx="3" fill="currentColor"/><rect x="35" y="30" width="20" height="24" rx="3" fill="none" stroke-dasharray="4 3"/><rect x="62" y="30" width="20" height="24" rx="3" fill="none"/></g><g font-weight="800" font-size="15" text-anchor="middle"><text x="18" y="47" fill="var(--paper,#fff)">P</text><text x="45" y="47" fill="currentColor">?</text></g></svg>';
-  CDL.register({ id: 'oculta', ver: 2, name: 'Palavra Oculta', tagline: 'Descubra a palavra em poucas tentativas.', win: 'Você vence quando descobre a palavra escondida antes de acabarem as tentativas.', accent: 'oc', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, score, ANS, bestGuess, fits, strictErr, loadOk } });
+  CDL.register({ id: 'oculta', ver: 3, name: 'Palavra Oculta', tagline: 'Descubra a palavra em poucas tentativas.', win: 'Você vence quando descobre a palavra escondida antes de acabarem as tentativas.', accent: 'oc', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, score, ANS, bestGuess, fits, strictErr, loadOk } });
 })();

@@ -60,6 +60,20 @@
     { n: 'Terminam com um animal', d: 4, w: 'SAPATO CARRAPATO BARATO RETRATO CONTRATO REGALO REGATO', x: '', f: w => { const m = w.match(/(PATO|RATO|GATO|GALO|SAPO|BOI|VACA|URSO|LOBO|MICO|PERU|CÃO|BODE|LEÃO|ASNO)$/); return !!m && w.length > m[1].length; } },
     { n: 'Guarda-___', d: 4, w: 'CHUVA ROUPA SOL COSTAS VOLUMES NOTURNO', x: '' },
     { n: 'Escondem um número (fora o "um")', d: 4, w: 'CENTOPEIA NOVELA TRESLOUCADO SETEMBRO DEZEMBRO MILAGRE CEMITÉRIO NOVELO', x: '', f: w => /DOIS|TRES|TRÊS|QUATRO|CINCO|SEIS|SETE|OITO|NOVE|DEZ|ONZE|CEM|CENTO|MIL/.test(w) },
+    // more groups, so the endless journey repeats them less
+    { n: 'Dias da semana', d: 1, w: 'SEGUNDA TERÇA QUARTA QUINTA SEXTA SÁBADO DOMINGO', x: '' },
+    { n: 'Animais selvagens', d: 1, w: 'LEÃO TIGRE ELEFANTE GIRAFA ZEBRA HIPOPÓTAMO RINOCERONTE', x: 'ONÇA LOBO URSO MACACO JACARÉ' },
+    { n: 'Material escolar', d: 1, w: 'LÁPIS BORRACHA CADERNO RÉGUA APONTADOR ESTOJO MOCHILA', x: 'CANETA COLA TESOURA' },
+    { n: 'Eletrodomésticos', d: 1, w: 'GELADEIRA LIQUIDIFICADOR BATEDEIRA ASPIRADOR VENTILADOR TORRADEIRA', x: 'FOGÃO FERRO FREEZER LAVADORA' },
+    { n: 'Países da América do Sul', d: 2, w: 'BRASIL ARGENTINA CHILE URUGUAI PARAGUAI BOLÍVIA COLÔMBIA', x: 'PERU EQUADOR VENEZUELA GUIANA SURINAME' },
+    { n: 'Notas musicais', d: 2, w: 'DÓ RÉ MI FÁ LÁ SI', x: 'SOL' },
+    { n: 'Partes de uma planta', d: 2, w: 'RAIZ TRONCO GALHO FOLHA SEMENTE CAULE', x: 'FLOR FRUTO' },
+    { n: 'Ossos', d: 2, w: 'FÊMUR TÍBIA ÚMERO PATELA CRÂNIO ULNA', x: 'COSTELA RÁDIO' },
+    { n: 'Deuses gregos', d: 3, w: 'ZEUS HERA ATENA APOLO ARES POSEIDON HERMES', x: '' },
+    { n: 'Ponto de ___', d: 3, w: 'ÔNIBUS VISTA EXCLAMAÇÃO INTERROGAÇÃO ENCONTRO PARTIDA EQUILÍBRIO', x: '' },
+    { n: 'Mão de ___', d: 3, w: 'OBRA TINTA FERRO VACA', x: '' },
+    { n: 'Fora de ___', d: 3, w: 'SÉRIE ÓRBITA MODA HORA CONTROLE', x: '' },
+    { n: 'Coisas que têm dentes', d: 3, w: 'PENTE ENGRENAGEM ZÍPER ALHO TUBARÃO SERROTE', x: 'GARFO SERRA' },
   ].map(c => ({ ...c, w: c.w.split(' ').filter(Boolean), x: c.x.split(' ').filter(s => s && !s.includes('?')) }));
   const POOL = CATS;
   const MIX = [[1, 1, 1, 2], [1, 1, 2, 2], [1, 2, 2, 3], [1, 2, 3, 4], [2, 3, 4, 4]];
@@ -139,9 +153,9 @@
         else if (solved.length === 3) { const k = [0, 1, 2, 3].find(x => !solved.includes(x)); setTimeout(() => { solved.push(k); render(); over = true; ctx.save(); ctx.solved(); }, 600); }
         return;
       }
-      lives--; ctx.assist(); shake = true; render(); ctx.save();
+      lives--; ctx.mistake(); shake = true; render(); ctx.save();
       if (lives <= 0) {
-        over = true; solved = [0, 1, 2, 3]; sel.clear(); render();
+        over = true; ctx.spoil(); solved = [0, 1, 2, 3]; sel.clear(); render();
         return ctx.say('<p><b>Acabaram as tentativas.</b> Os grupos estão revelados acima.</p>', [{ label: 'Recomeçar', fn: () => ctx.restart() }]);
       }
       ctx.say(best === 3 ? '<b>Quase!</b> 3 dessas 4 são do mesmo grupo.' : 'Não é um grupo. −1 tentativa.');
@@ -154,7 +168,7 @@
         tips[k] = [...have, nx]; render();
         return ctx.say(`<p>Um dos grupos é <b>${U.esc(g.n)}</b>. ${tips[k].length === 1 ? 'A palavra marcada é dele.' : `As ${tips[k].length} palavras marcadas são dele.`}</p>`);
       }
-      ctx.say(`<p>O grupo <b>${U.esc(g.n)}</b> é: ${g.w.map(U.esc).join(', ')}.</p>`, [{ label: 'Enviar este grupo', fn: () => { sel = new Set(g.w); ctx.say(''); submit(); } }]);
+      ctx.say(`<p>Um dos grupos é <b>${U.esc(g.n)}</b>, e três palavras dele já estão marcadas. Qual é a quarta?</p>`, [{ label: 'Revelar o grupo', fn: () => { sel = new Set(g.w); ctx.say(''); submit(); } }]);
     }
     function restart() { solved = []; sel.clear(); lives = pz.lives; hist = []; tips = {}; over = false; tried.clear(); shake = false; order = pz.order.slice(); render(); }
     render();
@@ -166,5 +180,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="currentColor"><rect x="6" y="6" width="36" height="16" rx="4"/><rect x="48" y="6" width="36" height="16" rx="4"/></g><g fill="none" stroke="currentColor" stroke-width="3"><rect x="6" y="28" width="36" height="16" rx="4"/><rect x="48" y="28" width="36" height="16" rx="4"/><rect x="6" y="50" width="36" height="16" rx="4"/><rect x="48" y="50" width="36" height="16" rx="4"/><rect x="6" y="72" width="36" height="12" rx="4"/><rect x="48" y="72" width="36" height="12" rx="4"/></g></svg>';
-  CDL.register({ id: 'conexoes', name: 'Conexões', tagline: '16 palavras, 4 grupos escondidos.', win: 'Você vence quando forma os 4 grupos de 4 palavras antes de gastar as 4 tentativas.', accent: 'cx', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, CATS } });
+  CDL.register({ id: 'conexoes', name: 'Conexões', tagline: '16 palavras, 4 grupos escondidos.', win: 'Você vence quando forma os 4 grupos de 4 palavras antes de gastar as 4 tentativas.', accent: 'cx', ver: 2, thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, CATS } });
 })();

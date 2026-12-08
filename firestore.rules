@@ -15,10 +15,11 @@ service cloud.firestore {
       allow read: if true;
       allow delete: if isOwner(uid);
       allow create: if isOwner(uid) && isDay(week) && validWeek(request.resource.data)
-        && request.resource.data.n == 1 && request.resource.data.pts <= 50;
+        && request.resource.data.n == 1 && request.resource.data.pts <= 100 && request.resource.data.g.size() == 1;
       allow update: if isOwner(uid) && validWeek(request.resource.data) && (
-        (request.resource.data.n == resource.data.n + 1
-          && request.resource.data.pts >= resource.data.pts && request.resource.data.pts <= resource.data.pts + 50
+        (request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 300
+          && request.resource.data.pts >= resource.data.pts && request.resource.data.pts <= resource.data.pts + 100
+          && request.resource.data.g.diff(resource.data.g).affectedKeys().size() <= 1
           && request.time > resource.data.at + duration.value(10, 's'))
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nick', 'at']));
     }
@@ -27,7 +28,10 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
       allow create: if isOwner(uid) && isDay(day) && validDay(request.resource.data) && request.resource.data.g.size() == 1;
       allow update: if isOwner(uid) && validDay(request.resource.data) && (
-        (request.resource.data.g.size() <= resource.data.g.size() + 1 && request.time > resource.data.at + duration.value(10, 's'))
+        (request.resource.data.g.size() == resource.data.g.size() + 1
+          && request.resource.data.g.diff(resource.data.g).changedKeys().size() == 0
+          && request.resource.data.g.diff(resource.data.g).removedKeys().size() == 0
+          && request.time > resource.data.at + duration.value(10, 's'))
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nick', 'at']));
     }
 

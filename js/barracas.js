@@ -150,7 +150,7 @@
       engine(pz, s2, (i, v, why) => { if (!st[i]) { found = { i, v, why }; return true; } });
       if (!found) { const i = U.range(N).find(k => !st[k] && !tree.has(k)); found = { i, v: isTent.has(i) ? T : G, why: 'Pelo que já está marcado,' }; }
       const { i, v, why } = found; hl = [i]; bad = null; render();
-      ctx.say(`<p>${why} A casa destacada é <b>${v === T ? 'barraca' : 'grama'}</b>.</p>`, [{ label: 'Marcar', fn: () => { hist.push(st.slice()); st[i] = v; hl = null; render(); ctx.say(''); ctx.save(); check(); } }]);
+      ctx.say(`<p>${why} Dá para decidir a casa destacada: barraca ou grama?</p>`, [{ label: 'Marcar', fn: () => { hist.push(st.slice()); st[i] = v; hl = null; render(); ctx.say(''); ctx.save(); check(); } }]);
     }
     render();
     return {

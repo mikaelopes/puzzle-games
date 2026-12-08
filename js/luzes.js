@@ -4,8 +4,8 @@
 (() => {
   const { U } = CDL;
   const TIERS = [
-    { name: 'Iniciante', desc: 'Painel 3×3, três toques.', n: 3, k: 3, lesson: 'regras' },
-    { name: 'Fácil', desc: 'Painel 6×6, cinco toques.', n: 6, k: 5, lesson: 'regras' },
+    { name: 'Iniciante', desc: 'Painel 3×3, quatro toques.', n: 3, k: 4, lesson: 'regras' },
+    { name: 'Fácil', desc: 'Painel 6×6, quatro toques.', n: 6, k: 4, lesson: 'regras' },
     { name: 'Médio', desc: 'Painel 7×7, oito toques.', n: 7, k: 8, lesson: 'perseguir' },
     { name: 'Difícil', desc: 'Painel 8×8, doze toques.', n: 8, k: 12, lesson: 'perseguir' },
     { name: 'Mestre', desc: 'Painel 10×10, dezesseis toques.', n: 10, k: 16, lesson: 'topo' }
@@ -35,6 +35,7 @@
     }
   }
 
+  // (4×4, 5×5 and 9×9 panels have puzzles with more than one answer, so the sizes skip them)
   // ---------- board ----------
   function boardHTML(pz, st, opt = {}) {
     const { n } = pz, hl = new Set(opt.hl || []);
@@ -66,7 +67,7 @@
     el.side.innerHTML = `<p class="lz-info" aria-live="polite"></p><p class="muted small">Toque numa luz para inverter ela e as vizinhas. Apague todas.</p>`;
     const wrap = el.board.firstChild, info = el.side.querySelector('.lz-info');
     const render = () => { wrap.innerHTML = boardHTML(pz, st, { hl }); info.innerHTML = `Acesas: <b>${st.reduce((a, b) => a + b, 0)}</b> · toques: <b>${taps}</b> · mínimo: ${pz.sol.length}`; };
-    function tap(i) { hist.push([st.slice(), taps]); press(n, st, i); taps++; hl = null; render(); ctx.save(); if (st.every(v => !v)) ctx.solved(); }
+    function tap(i) { hist.push([st.slice(), taps]); press(n, st, i); taps++; hl = null; render(); ctx.save(); if (st.every(v => !v)) { const extra = taps - 2 * pz.sol.length; if (extra > 0) ctx.mistake(Math.ceil(extra / 2)); ctx.solved(); } } // taps far beyond the minimum count as mistakes
     wrap.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) tap(+b.dataset.i); });
     function hint() {
       ctx.assist();
@@ -88,5 +89,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor">' + U.range(9).map(k => `<rect x="${11 + (k % 3) * 24}" y="${11 + ((k / 3) | 0) * 24}" width="20" height="20" rx="4" ${[1, 3, 4, 5, 7].includes(k) ? '' : 'opacity=".2"'}/>`).join('') + '</g></svg>';
-  CDL.register({ id: 'luzes', name: 'Interruptores', tagline: 'Cada toque inverte a cruz. Apague tudo.', win: 'Você vence quando todas as luzes do painel estão apagadas.', accent: 'lz', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve, press } });
+  CDL.register({ id: 'luzes', name: 'Interruptores', tagline: 'Cada toque inverte a cruz. Apague tudo.', win: 'Você vence quando todas as luzes do painel estão apagadas.', accent: 'lz', ver: 2, thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve, press } });
 })();

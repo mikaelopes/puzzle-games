@@ -197,9 +197,9 @@
         run(k, (len + 1) * S + geom(k).B + S, false, () => { moving.delete(k); render(); if (gone.size === pz.arrows.length && !moving.size) ctx.solved(); });
       } else {
         const bl = blocker(k);
-        lives--; errors++; ctx.assist(); moving.add(k); bad = bl.q; render(); ctx.save();
+        lives--; errors++; ctx.mistake(); moving.add(k); bad = bl.q; render(); ctx.save();
         run(k, (bl.j + .08) * S, true, () => { moving.delete(k); bad = -1; render(); });
-        if (lives <= 0) ctx.say('<p><b>Sem vidas.</b> Use "Recomeçar" para tentar este tabuleiro de novo.</p>', [{ label: 'Recomeçar', fn: () => ctx.restart() }]);
+        if (lives <= 0) { ctx.spoil(); ctx.say('<p><b>Sem vidas.</b> Use "Recomeçar" para tentar este tabuleiro de novo.</p>', [{ label: 'Recomeçar', fn: () => ctx.restart() }]); }
         else ctx.say('Bateu: tem outra seta na frente da ponta. −1 vida.');
       }
     }

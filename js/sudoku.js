@@ -351,7 +351,8 @@
       if (act === 'auto') { push(); const c = initCands(vals); for (let i = 0; i < 81; i++) if (!vals[i]) notes[i] = c[i]; ctx.save(); }
       if (act === 'check') {
         marks = new Set(U.range(81).filter(i => vals[i] && vals[i] !== pz.sol[i]));
-        ctx.assist(); ctx.say(marks.size ? `${marks.size} número(s) errado(s) marcado(s) em vermelho.` : 'Tudo certo até aqui.');
+        if (!ctx.can('check')) { marks = new Set(); render(); return; }
+        ctx.assist('check'); ctx.say(marks.size ? `${marks.size} número(s) errado(s) marcado(s) em vermelho.` : 'Tudo certo até aqui.');
       }
       render();
     });

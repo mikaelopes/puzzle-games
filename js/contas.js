@@ -181,7 +181,7 @@
       if (!found) { const i = U.range(N).find(k => !vals[k]); found = { i, d: pz.sol[i], why: 'Pelo que já está na grade,' }; }
       const { i, d, why } = found;
       hl = [i]; sel = i; render();
-      ctx.say(`<p>${why} A casa destacada é <b>${d}</b>.</p>`, [{ label: 'Preencher', fn: () => { sel = i; ctx.say(''); input(d); } }]);
+      ctx.say(`<p>${why} Dá para decidir o número da casa destacada. Qual é?</p>`, [{ label: 'Preencher', fn: () => { sel = i; ctx.say(''); input(d); } }]);
     }
     render();
     return {

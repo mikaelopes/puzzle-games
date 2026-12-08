@@ -90,8 +90,8 @@ test('"Aprender a jogar" on the home screen ends on the game page', async ({ pag
 
 test('a friend\'s challenge link teaches a newcomer first, then plays the same board', async ({ page }) => {
   await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['caminho']); await page.reload();
-  await page.goto('./#caminho'); await page.click('[data-free="1"]'); await page.waitForSelector('#hint');
-  const url = await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('cdl:last')); return `#vs/caminho/1/${l.seed}/90/2`; });
+  await page.goto('./#caminho'); await page.click('[data-free="0"]'); await page.waitForSelector('#hint');
+  const url = await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('cdl:last')); return `#vs/caminho/0/${l.seed}/90/2`; });
   const board = await page.locator('.board').innerHTML();
   const friend = await (await page.context().browser().newContext({ viewport: page.viewportSize() })).newPage();
   await friend.goto('./' + url);

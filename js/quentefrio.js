@@ -144,7 +144,8 @@
       if (!w) return ctx.say(`Não conheço "${U.esc(raw)}". Tente outra palavra (não contou como tentativa).`);
       if (guesses.includes(w)) { last = w; render(); return ctx.say(`Você já tentou ${show(w)}.`); }
       guesses.push(w); last = w; ctx.say(''); render(); ctx.save();
-      if (w === pz.secret) { over = true; render(); ctx.solved(); }
+      // par: 20 guesses; every 8 beyond it count as a mistake
+      if (w === pz.secret) { over = true; render(); const late = Math.floor((guesses.length - 20) / 8) + 1; if (guesses.length > 20) ctx.mistake(late); ctx.solved(); }
     });
     el.side.querySelector('[data-a=giveup]').onclick = () => {
       if (over) return; over = true; gaveUp = true; if (ctx.spoil) ctx.spoil(); if (!guesses.includes(pz.secret)) guesses.push(pz.secret); last = pz.secret; render(); ctx.save();
@@ -153,7 +154,7 @@
     function hint() {
       if (over) return; ctx.assist();
       const best = guesses.length ? Math.min(...guesses.map(w => R[w])) : WORDS.length;
-      if (best <= 2) { const w = pz.secret; return ctx.say(`<p>Você está do lado: a palavra é <b>${sec}</b>.</p>`, [{ label: 'Chutar', fn: () => { inp.value = sec; form.requestSubmit(); } }]); }
+      if (best <= 2) { return ctx.say(`<p>Você está do lado: a palavra secreta é muito parecida com <b>${show(order[1])}</b>, a número 2.</p>`, [{ label: 'Mostrar a palavra', kind: 'resposta', fn: () => { inp.value = sec; form.requestSubmit(); } }]); }
       // a word halfway between the best guess and the answer
       const target = Math.max(2, Math.floor(best / 2)); const w = order.slice(1, target + 1).reverse().find(x => !guesses.includes(x)) || order[1];
       const sub = V[pz.secret].sb;

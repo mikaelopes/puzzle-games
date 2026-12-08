@@ -91,22 +91,28 @@ describe('ranking', () => {
     await assertSucceeds(getDocs(collection(anon(), 'rk/2026-12-07/p')));
     await assertSucceeds(getDoc(doc(anon(), D + 'ana')));
   });
-  test('a player joins with one game worth at most 50 points', async () => {
+  test('a player joins with one game worth at most 100 points', async () => {
     await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week()));
-    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 51 })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 101 })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ g: { sudoku: 30, kakuro: 1 } })));
     await assertFails(setDoc(doc(bia(), W + 'bia'), week({ n: 5 })));
   });
   test('nobody writes another player\'s entry, and signed-out visitors write nothing', async () => {
     await assertFails(setDoc(doc(ana(), W + 'bia'), week()));
     await assertFails(setDoc(doc(anon(), W + 'ana'), week()));
   });
-  test('each game adds one to n and at most 50 points, not faster than every 10 seconds', async () => {
+  test('each game adds one to n and at most 100 points, one game at a time, not faster than every 10 seconds', async () => {
     await seedAt(W + 'ana', { nick: 'Ana', pts: 30, n: 1, g: { sudoku: 30 }, at: old });
     await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 200, n: 2 })));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 70, n: 2, g: { sudoku: 50, kakuro: 20 } })));
     await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 60, n: 3 })));
     await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 10, n: 2 })));
     await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week({ pts: 70, n: 2, g: { sudoku: 70 } })));
     await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 100, n: 3 }))); // too soon after the last one
+  });
+  test('at most 300 games a week', async () => {
+    await seedAt(W + 'ana', { nick: 'Ana', pts: 9000, n: 300, g: { sudoku: 9000 }, at: old });
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 9030, n: 301, g: { sudoku: 9030 } })));
   });
   test('the nickname can change on its own, within 2 to 20 characters', async () => {
     await seedAt(W + 'ana', { nick: 'Ana', pts: 30, n: 1, g: { sudoku: 30 }, at: Timestamp.now() });
@@ -124,6 +130,11 @@ describe('ranking', () => {
     await assertFails(setDoc(doc(bia(), D + 'bia'), { nick: 'Bia', g: { sudoku: 1, kakuro: 1 }, at: serverTimestamp() }));
     await assertFails(setDoc(doc(bia(), D + 'ana'), { nick: 'Bia', g: { sudoku: 1 }, at: serverTimestamp() }));
     await assertFails(deleteDoc(doc(bia(), D + 'ana')));
+    // only the first try of each game counts: a score already there never changes
+    await seedAt(D + 'cai', { nick: 'Cai', g: { sudoku: 200 }, at: old });
+    const cai = () => env.authenticatedContext('cai').firestore();
+    await assertFails(setDoc(doc(cai(), D + 'cai'), { nick: 'Cai', g: { sudoku: 50 }, at: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(cai(), D + 'cai'), { nick: 'Cai', g: { sudoku: 200, kakuro: 80 }, at: serverTimestamp() }));
     await assertSucceeds(deleteDoc(doc(ana(), D + 'ana')));
   });
 });

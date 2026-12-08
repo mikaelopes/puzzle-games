@@ -417,7 +417,7 @@
         label: p.name, fn: () => {
           const idx = k + 1; accusing = false;
           if (idx === pz.murderer) { const R = pz.roomNames[pz.room[pz.pos[0]]]; ctx.say(`<p><b>${p.name}</b> estava sozinho(a) com ${pz.people[0].name} ${R[1]} ${R[0]}. Caso encerrado.</p>`); ctx.solved(); }
-          else { ctx.assist(); ctx.say(`Não foi ${p.name}. Procure quem divide o cômodo com a vítima.`); setTimeout(accuse, 1600); }
+          else { ctx.mistake(); ctx.say(`Não foi ${p.name}. Procure quem divide o cômodo com a vítima.`); setTimeout(accuse, 1600); }
         }
       })));
     }
@@ -439,10 +439,11 @@
       }
       const q = cand.sort((a, b) => dom[a].length - dom[b].length)[0];
       hl = dom[q].filter(i => !at.includes(i)); render();
-      ctx.say(`<p><b>${pz.people[q].name}</b> só pode estar numa das ${hl.length} casas destacadas. Teste cada uma: alguma deixa outra pessoa sem lugar?</p>`, [{ label: 'Revelar posição', fn: () => { ctx.assist(); snap(); placeP(q, pz.pos[q]); hl = null; render(); ctx.save(); ctx.say(''); check(); } }]);
+      ctx.say(`<p><b>${pz.people[q].name}</b> só pode estar numa das ${hl.length} casas destacadas. Teste cada uma: alguma deixa outra pessoa sem lugar?</p>`, [{ label: 'Revelar posição', fn: () => { snap(); placeP(q, pz.pos[q]); hl = null; render(); ctx.save(); ctx.say(''); check(); } }]);
     }
     render();
     return {
+      wrong: () => at.filter((v, k) => v >= 0 && v !== pz.pos[k]).length,
       hint, undo() { const h = hist.pop(); if (h) { at = h.at; xs = h.xs; notes = h.notes || {}; hl = null; render(); ctx.save(); } },
       restart() { at = Array(P).fill(-1); xs = new Set(); notes = {}; struck = new Set(); hist = []; hl = null; selP = -1; mode = 'place'; xMode = false; render(); },
       getState: () => ({ at, xs: [...xs], st: [...struck], nt: notes }), setState(s) { if (s && s.at) { at = s.at; xs = new Set(s.xs); struck = new Set(s.st); notes = s.nt || {}; render(); } },

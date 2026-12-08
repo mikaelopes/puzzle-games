@@ -32,6 +32,11 @@ ok('daily wins (wd) merge by best stars and keep every day', () => {
   const m = mergeProg({ luzes: { ...e, wd: { '2026-12-08|j-0': 2, '2026-12-07|j-3': 3 } } }, { luzes: { ...e, wd: { '2026-12-08|j-0': 3, '2026-12-08|d-2026-12-08': 1 } } });
   assert.deepEqual(JSON.parse(JSON.stringify(m.luzes.wd)), { '2026-12-07|j-3': 3, '2026-12-08|d-2026-12-08': 1, '2026-12-08|j-0': 3 });
 });
+ok('lighter phases, boards seen in a challenge and replay counts survive a sync', () => {
+  const e = { lv: {}, ls: {}, dy: {} };
+  const m = JSON.parse(JSON.stringify(mergeProg({ luzes: { ...e, ez: { 'j-3': 1 }, rp: { 'j-1': 2 } } }, { luzes: { ...e, sn: { 'j-9': 1 }, rp: { 'j-1': 1, '2-0': 1 } } })));
+  assert.deepEqual(m.luzes.ez, { 'j-3': 1 }); assert.deepEqual(m.luzes.sn, { 'j-9': 1 }); assert.deepEqual(m.luzes.rp, { '2-0': 1, 'j-1': 2 });
+});
 ok('newest version wins, deletions included', () => {
   const now = 1e12;
   const L = { d: { 's:x': '"local"', 's:y': '"kept"' }, t: { 's:x': now - 10, 's:y': now - 5, 's:z': now - 1 } };

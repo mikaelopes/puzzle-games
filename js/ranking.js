@@ -26,9 +26,9 @@
   // after each win: points for the week, and the best daily-challenge score of the day. The rules accept one game
   // every 10 seconds, so reports queue up and a refused one is tried again once.
   function report(r) { wait = wait.then(() => send(r).catch(() => new Promise(res => setTimeout(res, 11000)).then(() => send(r)).catch(() => { }))); return wait; }
-  async function send({ id, s, t, time, daily }) {
+  async function send({ id, s, t, k = 0, time, daily }) {
     const R = me(); if (!R || !CDL.cloud || !CDL.cloud.user) return;
-    const fb = await CDL.cloud.fire(), m = fb.m, uid = fb.user.uid, add = CDL.rankPts(s, t);
+    const fb = await CDL.cloud.fire(), m = fb.m, uid = fb.user.uid, add = CDL.rankPts(s, t, k);
     const wk = weekKey(), ref = m.doc(fb.db, 'rk', wk, 'p', uid);
     await m.runTransaction(fb.db, async tx => {
       const snap = await tx.get(ref), o = snap.exists() ? snap.data() : { pts: 0, n: 0, g: {} };
@@ -39,7 +39,7 @@
     const dk = dayKey(new Date()), dref = m.doc(fb.db, 'rd', dk, 'p', uid), sc = dayScore(s, time);
     await m.runTransaction(fb.db, async tx => {
       const snap = await tx.get(dref), o = snap.exists() ? snap.data() : { g: {} };
-      if (o.g[id] != null && o.g[id] <= sc) return;
+      if (o.g[id] != null) return; // only the first try of the day counts
       tx.set(dref, { nick: R.nick, g: { ...o.g, [id]: sc }, at: m.serverTimestamp() });
     });
     remember('rd', dk);
@@ -67,7 +67,7 @@
     const mon = new Date(weekKey() + 'T12:00:00'), sun = new Date(mon); sun.setDate(sun.getDate() + 6);
     const dm = d => d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
     app.innerHTML = `<div class="band rank"><a href="#inicio" class="back">← Início</a><h1>🏆 Ranking</h1>
-      <p class="muted">Semana de ${dm(mon)} a ${dm(sun)}. Cada partida vencida soma <b>10 pontos por estrela</b> e <b>5 por nível de dificuldade</b>. Recomeça toda segunda-feira, então quem chega agora também tem chance.</p>
+      <p class="muted">Semana de ${dm(mon)} a ${dm(sun)}. Só conta a primeira vitória de cada fase da jornada e o primeiro desafio do dia de cada jogo: <b>10 pontos por estrela</b>, <b>15 por nível de dificuldade</b> e 10 por nível de Mestre+. Recomeça toda segunda-feira, então quem chega agora também tem chance.</p>
       <div class="rk-join" id="rk-join"></div>
       ${can ? `<div class="rk-bar"><div class="seg" role="tablist" aria-label="Tipo de ranking"><button type="button" role="tab" data-tab="week" aria-selected="${ui.tab === 'week'}">Semana</button><button type="button" role="tab" data-tab="day" aria-selected="${ui.tab === 'day'}">Desafio do dia</button></div>
         <label class="rk-sel">Jogo <select id="rk-g">${ui.tab === 'week' ? '<option value="">Todos os jogos</option>' : ''}${order.map(id => `<option value="${id}"${id === ui.game ? ' selected' : ''}>${games[id].name}</option>`).join('')}</select></label></div>

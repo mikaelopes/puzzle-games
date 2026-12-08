@@ -170,7 +170,7 @@
       won = true; pz.mines.forEach(i => st.flag[i] = 1); hl = bad = null; render(); ctx.solved();
     }
     function boom(i) {
-      st.boom = i; ctx.assist(); render();
+      st.boom = i; ctx.mistake(2); render();
       ctx.say('<p><b>Era uma mina!</b> Desfaça a jogada e procure uma casa que a lógica garante.</p>', [{ label: 'Desfazer', fn: () => { undo(); ctx.say(''); } }, { label: 'Recomeçar', fn: () => ctx.restart() }]);
     }
     function act(i, flagIt) {

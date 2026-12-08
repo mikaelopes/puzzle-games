@@ -88,7 +88,7 @@
   function play(el, pz, ctx) {
     const T = TIERS[pz.t], letters = [pz.center, ...pz.outer], valid = new Set(pz.words);
     // found: common answers; extra: other real dictionary words. Both count for the goals and the bonus.
-    let found = [], extra = [], cur = '', outer = pz.outer.slice(), hist = [], okSet = null, met = false, done = false;
+    let found = [], extra = [], cur = '', outer = pz.outer.slice(), hist = [], okSet = null, met = false, done = false, unknown = 0;
     loadOk().then(S => { okSet = S; });
     el.board.innerHTML = `<div class="lt-wrap"><p class="lt-in" aria-live="polite" aria-label="Palavra atual"></p><p class="lt-msg small" aria-live="polite"></p><div class="lt-hex"></div>
       <div class="row-btns lt-act"><button type="button" class="btn" data-a="bs" aria-label="Apagar letra">⌫</button><button type="button" class="btn" data-a="mix">Embaralhar</button><button type="button" class="btn pri" data-a="go">Enviar</button></div>
@@ -148,7 +148,8 @@
       cur = ''; render();
       if (!okSet) return msg(window.LETRAS_OK === undefined ? 'Carregando o dicionário…' : `Não conheço <b>${w.toUpperCase()}</b>.`);
       if (CDL.words.offensive(w)) return msg('Essa palavra não vale aqui.');
-      if (!okSet.has(w)) return msg(`Não conheço <b>${w.toUpperCase()}</b>.`);
+      // guessing at random: every 5 unknown words count as a mistake
+      if (!okSet.has(w)) { if (++unknown % 5 === 0) ctx.mistake(); return msg(`Não conheço <b>${w.toUpperCase()}</b>.`); }
       // a real word outside the common answers: it counts like any other
       const b0 = bonusPts(state()); extra.push(w); after(w, false, true, b0);
     }

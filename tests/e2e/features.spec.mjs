@@ -134,14 +134,14 @@ test('Sete Letras: a rare but real word counts like any other', async ({ page })
 test('Sete Letras: meet the goals with any words, keep going for bonus points, then finish and see every word', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['letras']); await page.reload();
-  await page.goto('./#letras'); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('.lt-k');
+  await page.goto('./#letras'); await page.click('[data-j="0"]'); await page.waitForSelector('.lt-k'); // journey phase 1: Iniciante
   const words = await page.evaluate(() => {
     const keys = [...document.querySelectorAll('.lt-hex .lt-k')], center = document.querySelector('.lt-k.mid').dataset.k;
     return CDL.games.letras._test.wordsFor(keys.map(k => k.dataset.k), center).sort((a, b) => b.length - a.length);
   });
   await expect(page.locator('.lt-goals li')).toHaveCount(3);
   await expect(page.locator('.lt-goals li.ok')).toHaveCount(0);
-  await expect(page.locator('#hint')).toHaveText('Dica · 💡5'); // everyone starts with 5 hints
+  await expect(page.locator('#hint')).toHaveText('Dica · 💡10'); // everyone starts with 10 hints
   await expect(page.locator('.lt-end')).toBeHidden(); // nothing to finish before the goals are met
   // the longest words first: they fill the hard goal, then the others
   let k = 0;
@@ -154,7 +154,7 @@ test('Sete Letras: meet the goals with any words, keep going for bonus points, t
   await expect(page.locator('#say')).toBeHidden();
   await page.keyboard.type(words[k]); await page.keyboard.press('Enter');
   await expect(page.locator('.lt-msg')).toContainText('bônus');
-  const xp = await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).letras.xp['0-0']);
+  const xp = await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).letras.xp['j-0']);
   expect(xp).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Finalizar fase' }).click();
   const modal = page.locator('.modal');
@@ -162,21 +162,26 @@ test('Sete Letras: meet the goals with any words, keep going for bonus points, t
   await expect(modal).toContainText(`${k + 1} palavras`);
   await expect(modal.locator('.lt-all li')).toHaveCount(words.length);
   await expect(modal.locator('.lt-all li.miss')).toHaveCount(words.length - k - 1);
-  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).letras.lv['0-0'])).s).toBe(3);
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).letras.lv['j-0'])).s).toBe(3);
   expect(errors).toEqual([]);
 });
 
-test('hints cost one 💡 each and a star; extra points add hints; with none left the button explains how to earn more', async ({ page }) => {
+test('help costs 💡: a clue 1, showing its answer 1 more; extra points add hints; with none left the button explains how to earn more', async ({ page }) => {
   await page.goto('./');
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ letras: { lv: {}, ls: {}, dy: {}, tu: 1, xp: { '0-1': 100 } }, luzes: { lv: {}, ls: {}, dy: {}, tu: 1 } })); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ letras: { lv: {}, ls: {}, dy: {}, tu: 1, xp: { 'j-1': 100 } }, luzes: { lv: {}, ls: {}, dy: {}, tu: 1 } })); });
   await page.goto('./#luzes'); await page.reload();
-  await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
-  await expect(page.locator('#hint')).toHaveText('Dica · 💡7'); // 5 to start + 100 extra points
-  await page.click('#hint'); await expect(page.locator('#hint')).toHaveText('Dica · 💡6');
-  await page.evaluate(() => { const p = CDL.Store.get('p'); p.luzes.fh = { ...p.luzes.fh, ...Object.fromEntries([...Array(6)].map((_, i) => ['x' + i, 1])) }; CDL.Store.set('p', p); CDL.refresh(); });
-  await page.locator('#say .btn').first().click().catch(() => { });
+  await page.click('[data-j="0"]'); await page.waitForSelector('#hint');
+  await expect(page.locator('#hint')).toHaveText('Dica · 💡12'); // 10 to start + 100 extra points
+  await page.click('#hint'); await expect(page.locator('#hint')).toHaveText('Dica · 💡11');
+  await expect(page.locator('#say .btn').first()).toHaveText('Tocar · 💡1');
+  await page.locator('#say .btn').first().click(); await expect(page.locator('#hint')).toHaveText('Dica · 💡10');
+  await page.evaluate(() => { const p = CDL.Store.get('p'); p.luzes.fh = { ...p.luzes.fh, ...Object.fromEntries([...Array(10)].map((_, i) => ['x' + i, 1])) }; CDL.Store.set('p', p); CDL.refresh(); });
   await page.click('#hint');
   await expect(page.locator('.modal h2')).toHaveText('Sem dicas 💡');
+  await page.locator('.modal .btn').click();
+  await page.goto('./#inicio');
+  const run = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.includes('s:luzes:')))));
+  expect(run.as).toBe(2); // the clue and its answer weigh on the stars
 });
 
 test('relax mode: hints as many as wanted, no stars, nothing counted', async ({ page }) => {
@@ -198,7 +203,7 @@ test('daily goal and weekly event: wins fill the ring and pay 💡 once', async 
     localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ luzes: { lv: {}, ls: {}, dy: {}, tu: 1, wd: { [`${k}|j-7`]: 3, [`${k}|d-${k}`]: 2, [`${k}|0-3`]: 3 } } }));
   });
   await page.reload();
-  await expect(page.locator('.ring-c')).toContainText('Vença 3 partidas');
+  await expect(page.locator('.ring-c')).toContainText('Vença 3 fases novas');
   await expect(page.locator('.ring text')).toHaveText('2/3');
   await expect(page.locator('.ev-c')).toBeVisible();
   await page.locator('[data-next="luzes"]').click(); await page.waitForSelector('#hint');
@@ -230,21 +235,21 @@ test('a player who stops for a minute gets a free suggestion, twice at most', as
   expect(errors).toEqual([]);
 });
 
-test('three wrong moves in a row bring a free suggestion that points at the mistake', async ({ page }) => {
+test('mistakes count for the stars; three in a row bring a warning that gives nothing away', async ({ page }) => {
   await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['sudoku']); await page.reload();
-  await page.goto('./#sudoku'); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
+  await page.goto('./#sudoku'); await page.click('[data-j="0"]'); await page.waitForSelector('#hint');
   const moves = await page.evaluate(() => {
-    const pz = CDL.games.sudoku.generate(0, CDL.U.rng(CDL.U.hashStr('sudoku:0:0')));
+    const pz = CDL.games.sudoku.generate(0, CDL.U.rng(CDL.U.hashStr('sudoku:j:0')));
     return pz.grid.map((v, i) => [v, i]).filter(([v]) => !v).slice(0, 3).map(([, i]) => [i, pz.sol[i] % 9 + 1]); // a digit that is not the answer
   });
   for (const [k, [i, d]] of moves.entries()) {
     await page.click(`.sd-grid [data-i="${i}"]`); await page.keyboard.press(String(d));
     if (k < 2) await expect(page.locator('#say')).toBeHidden();
   }
-  await expect(page.locator('#say .nudge-h')).toContainText('não batem com a solução');
-  await expect(page.locator('#say')).toContainText('não faz parte da solução');
+  await expect(page.locator('#say')).toContainText('Confira suas últimas jogadas');
+  await expect(page.locator('#say .btn')).toHaveCount(0);
   await page.goto('./#inicio');
-  expect((await savedRun(page, 'sudoku')).as).toBe(0);
+  const run = await savedRun(page, 'sudoku'); expect(run.as).toBe(0); expect(run.m).toBe(3);
 });
 
 test('journey: endless phases on a map, the chapter chest gives a free hint, the home card plays the next phase', async ({ page }) => {
@@ -263,7 +268,7 @@ test('journey: endless phases on a map, the chapter chest gives a free hint, the
   await solveWithHints(page, 'luzes');
   await expect(page.locator('.modal')).toContainText('Baú do capítulo aberto');
   const P = await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).luzes);
-  expect(P.lv['j-11'].d).toBeGreaterThanOrEqual(0); expect(P.xp['cap-11']).toBe(50);
+  expect(P.lv['j-11'].d).toBeGreaterThanOrEqual(0); expect('cap-11' in P.xp).toBe(true); // paid once (the bot's huge balance leaves no room under the cap)
   await expect(page.locator('.modal .btn.pri')).toHaveText(/^Fase 13/);
   expect(errors).toEqual([]);
 });

@@ -222,7 +222,7 @@
         return `a ${R.dir === 'h' ? 'linha' : 'coluna'} (${R.sum} em ${R.cells.length} casas) só aceita ${opts.join(', ')}`;
       }).join('; ');
       hl = [i, ...runsAt(i).flatMap(R => R.cells)]; sel = i; render();
-      ctx.say(`<p>Olhe a casa destacada: ${why}. Somando o que já está na grade, ela só pode ser <b>${d}</b>.</p>`, [{ label: 'Preencher', fn: () => { sel = i; ctx.say(''); input(d); } }]);
+      ctx.say(`<p>Olhe a casa destacada: ${why}. Somando o que já está na grade, só um número cabe nela. Qual?</p>`, [{ label: 'Preencher', fn: () => { sel = i; ctx.say(''); input(d); } }]);
     }
     render();
     return {

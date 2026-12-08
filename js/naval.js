@@ -180,7 +180,7 @@
       engine(pz, s2, (i, v, why) => { if (!st[i]) { found = { i, v, why }; return true; } });
       if (!found) { const i = U.range(N).find(k => !st[k]); found = { i, v: isShip.has(i) ? S : W, why: 'Pelo que já está marcado,' }; }
       const { i, v, why } = found; hl = [i]; bad = null; render();
-      ctx.say(`<p>${why} A casa destacada é <b>${v === S ? 'navio' : 'água'}</b>.</p>`, [{ label: 'Marcar', fn: () => { hist.push(st.slice()); st[i] = v; hl = null; render(); ctx.say(''); ctx.save(); check(); } }]);
+      ctx.say(`<p>${why} Dá para decidir a casa destacada: navio ou água?</p>`, [{ label: 'Marcar', fn: () => { hist.push(st.slice()); st[i] = v; hl = null; render(); ctx.say(''); ctx.save(); check(); } }]);
     }
     render();
     return {

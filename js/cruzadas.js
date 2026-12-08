@@ -134,8 +134,8 @@
       const li = e.target.closest('li[data-n]');
       if (li) { const d = li.parentElement.dataset.d, wd = pz.words.find(x => x.dir === d && x.num === +li.dataset.n); dir = d; cur = cellsOf(pz, wd)[0]; render(); return; }
       const a = e.target.closest('[data-a]'); if (!a) return;
-      if (a.dataset.a === 'check') { bad = new Set(U.range(w * h).filter(i => ent[i] && ent[i] !== pz.sol[i])); ctx.assist(); ctx.say(bad.size ? `${bad.size} letra(s) errada(s) marcada(s).` : 'Nenhuma letra errada até aqui.'); render(); }
-      if (a.dataset.a === 'word') { const wd = wordAt(cur, dir); if (!wd) return; ctx.assist(); ctx.assist(); hist.push(ent.slice()); for (const i of cellsOf(pz, wd)) { ent[i] = pz.sol[i]; revealed.add(i); bad.delete(i); } ctx.say(`<b>${wd.word.toUpperCase()}</b>: ${U.esc(wd.clue)}.`); render(); ctx.save(); if (pz.sol.every((L, i) => L === ent[i])) ctx.solved(); }
+      if (a.dataset.a === 'check') { if (!ctx.can('check')) return; bad = new Set(U.range(w * h).filter(i => ent[i] && ent[i] !== pz.sol[i])); ctx.assist('check'); ctx.say(bad.size ? `${bad.size} letra(s) errada(s) marcada(s).` : 'Nenhuma letra errada até aqui.'); render(); }
+      if (a.dataset.a === 'word') { const wd = wordAt(cur, dir); if (!wd || !ctx.can('resposta')) return; ctx.assist('resposta'); hist.push(ent.slice()); for (const i of cellsOf(pz, wd)) { ent[i] = pz.sol[i]; revealed.add(i); bad.delete(i); } ctx.say(`<b>${wd.word.toUpperCase()}</b>: ${U.esc(wd.clue)}.`); render(); ctx.save(); if (pz.sol.every((L, i) => L === ent[i])) ctx.solved(); }
     });
     const onKey = e => {
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal')) return;
@@ -155,9 +155,9 @@
     document.addEventListener('keydown', onKey);
     function hint() {
       let i = cur; if (!pz.sol[i] || ent[i] === pz.sol[i]) { const wd = wordAt(cur, dir); i = (wd ? cellsOf(pz, wd) : []).find(x => ent[x] !== pz.sol[x]) ?? U.range(w * h).find(x => pz.sol[x] && ent[x] !== pz.sol[x]); }
-      if (i == null) return; ctx.assist(); hist.push(ent.slice()); cur = i; ent[i] = pz.sol[i]; revealed.add(i); bad.delete(i);
-      ctx.say(`Letra revelada: <b>${pz.sol[i]}</b>.`); render(); ctx.save();
-      if (pz.sol.every((L, j) => L === ent[j])) ctx.solved();
+      if (i == null) return; ctx.assist(); cur = i; const wd = wordAt(i, dir) || wordAt(i, dir === 'A' ? 'D' : 'A'); render();
+      ctx.say(`<p>Olhe a casa destacada${wd ? `, na palavra ${wd.num} ${wd.dir === 'A' ? 'horizontal' : 'vertical'}: <i>${U.esc(wd.clue)}</i>` : ''}. ${ent[i] ? 'A letra que está ali não é a certa.' : 'Que letra cruza ali?'}</p>`, [{ label: 'Revelar a letra', fn: () => { hist.push(ent.slice()); ent[i] = pz.sol[i]; revealed.add(i); bad.delete(i); ctx.say(''); render(); ctx.save();
+        if (pz.sol.every((L, j) => L === ent[j])) ctx.solved(); } }]);
     }
     render();
     return {

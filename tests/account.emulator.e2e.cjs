@@ -64,13 +64,13 @@ const level = (o, game, key) => o && o.d && o.d.p && (JSON.parse(o.d.p)[game] ||
   const wk = await A.evaluate(() => CDL.ranking._test.weekKey()), dk = await A.evaluate(() => CDL.ranking._test.dayKey(new Date()));
   await A.evaluate(() => CDL.ranking.report({ id: 'sudoku', s: 3, t: 1, time: 50, daily: true }));
   const e1 = await rk(`rk/${wk}/p/${uid}`);
-  check(e1 && e1.fields.nick.stringValue === 'Ana Lógica' && e1.fields.pts.integerValue === '35', 'a win adds 10 per star and 5 per difficulty step to the week');
+  check(e1 && e1.fields.nick.stringValue === 'Ana Lógica' && e1.fields.pts.integerValue === '45', 'a win adds 10 per star and 15 per difficulty step to the week');
   check(!!(await rk(`rd/${dk}/p/${uid}`)), 'a daily challenge win enters the daily ranking');
   await A.evaluate(() => CDL.ranking.report({ id: 'kakuro', s: 2, t: 0, time: 80 }));
   const e2 = await rk(`rk/${wk}/p/${uid}`);
-  check(e2 && e2.fields.pts.integerValue === '55' && e2.fields.n.integerValue === '2', 'a second win right after waits for the rules\' 10 seconds and then counts');
+  check(e2 && e2.fields.pts.integerValue === '65' && e2.fields.n.integerValue === '2', 'a second win right after waits for the rules\' 10 seconds and then counts');
   await A.goto(URL0 + '#inicio'); await A.goto(URL0 + '#ranking');
-  check(!!(await waitFor(async () => /Ana Lógica[\s\S]*55 pts/.test(await A.textContent('#rk-list').catch(() => '')))), 'the weekly list shows the nickname and points');
+  check(!!(await waitFor(async () => /Ana Lógica[\s\S]*65 pts/.test(await A.textContent('#rk-list').catch(() => '')))), 'the weekly list shows the nickname and points');
   await A.click('[data-tab=day]'); await A.selectOption('#rk-g', 'sudoku');
   check(!!(await waitFor(async () => /★★★ · 0:50/.test(await A.textContent('#rk-list').catch(() => '')))), 'the daily list shows stars and time');
   A.once('dialog', d => d.accept()); await A.click('[data-rk=leave]');

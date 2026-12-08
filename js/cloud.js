@@ -28,6 +28,10 @@
       // wins by day (daily goal and weekly event): the best stars of each day and level
       const wd = { ...(x.wd || {}) }; for (const [k, v] of Object.entries(y.wd || {})) wd[k] = Math.max(wd[k] || 0, v);
       if (Object.keys(wd).length) out[id].wd = sorted(wd);
+      // lighter phases chosen, boards seen in a friend's challenge: unions; replays of a level: the highest count
+      for (const f of ['ez', 'sn']) { const u = { ...(x[f] || {}), ...(y[f] || {}) }; if (Object.keys(u).length) out[id][f] = sorted(u); }
+      const rp = { ...(x.rp || {}) }; for (const [k, v] of Object.entries(y.rp || {})) rp[k] = Math.max(rp[k] || 0, v);
+      if (Object.keys(rp).length) out[id].rp = sorted(rp);
     }
     return out;
   }
