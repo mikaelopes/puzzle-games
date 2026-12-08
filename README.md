@@ -36,7 +36,8 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
   so the 12 levels of a tier repeat few words (a unit test keeps at least 80% of them different). Every clue points to
   one form of the answer: "(masc.)" or "(fem.)" when the gender could vary ("Da cor da neve (masc.)": BRANCO), "(pl.)"
   for plurals, and verbs in the infinitive. Tests check unique answers of 3-10 letters, clues that do not contain the
-  answer, and no filtered word.
+  answer, and no filtered word. The bank (`js/palavras.js`) loads when the crosswords open: a game lists such files in
+  `need`, and the app fetches them before generating the first puzzle.
 - **Own data:** Conexões has 56 Portuguese categories (wordplay in the higher tiers); Quente ou Frio uses ~300 words in 8 themes, with subgroups and tags that define the "distance" between words. Palavra Oculta draws from common 4–7 letter words (Brazilian Portuguese frequency list, without plurals, names or profanity) and accepts ~63k guesses (`js/oculta-ok.js`, loaded only when the game opens).
 - **Word data and dictionary check:** Sete Letras answers are Palavra Oculta's words plus ~1,450 common words of 8+
   letters. Any other real word the player types counts too, checked against a ~210k-word dictionary (`js/letras-ok.js`, loaded
@@ -201,7 +202,7 @@ session kept across reloads, and a password reset that reaches the Auth emulator
   Sudoku board marked as an ARIA grid without rows, grey text on the highlighted crossword clue, and crossword cells
   whose accessible name did not match their visible letter.
 - **Performance budgets** (`perf.spec.mjs`): the home screen downloads at most 600 KB (uncompressed) and is on screen within 1.5 s; it
-  never loads the 390 KB guess list of Palavra Oculta, the 590 KB dictionary of Sete Letras or, signed out, the Firebase SDK; a level of each game's hardest
+  never loads the 390 KB guess list of Palavra Oculta, the 590 KB dictionary of Sete Letras, the crossword bank or, signed out, the Firebase SDK; a level of each game's hardest
   tier is playable within 2.5 s. These run as their own Playwright project after the others, one at a time, so CPU
   contention from parallel tests does not skew the timings.
 

@@ -1,4 +1,4 @@
-// Loads the site's scripts (everything index.html includes except the UI) into a Node VM, with an in-memory localStorage.
+// Loads the site's scripts (everything index.html includes except the UI, plus the data files games `need`) into a Node VM, with an in-memory localStorage.
 import fs from 'node:fs';
 import vm from 'node:vm';
 
@@ -19,6 +19,8 @@ export function loadCDL() {
     if (src === 'js/app.js') continue; // UI: needs a DOM
     vm.runInContext(fs.readFileSync(root + src, 'utf8'), ctx, { filename: src });
   }
+  // data files games load on demand (the app fetches them before the first puzzle)
+  for (const g of Object.values(ctx.CDL.games)) for (const src of g.need || []) vm.runInContext(fs.readFileSync(root + src, 'utf8'), ctx, { filename: src });
   return ctx.CDL;
 }
 

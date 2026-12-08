@@ -220,6 +220,13 @@
   // ---------- Play ----------
   // vs: a friend's result from a challenge link ({ time, s }), to compare on the win dialog
   // opt.tut: this is the first-time practice game; it holds where the player goes next
+  // data files a game declares in `need`, loaded once, in order
+  const loaded = {};
+  const loadScript = src => loaded[src] || (loaded[src] = new Promise((res, rej) => {
+    const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => { delete loaded[src]; rej(new Error(src)); }; document.head.appendChild(el);
+  }));
+  const needs = g => (g.need || []).reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve());
+  let startRun = 0; // a newer start() cancels an older one still waiting for its data
   function start(id, mode, t, l, seed, from, vs, opt = {}) {
     if (!opt.tut && !tutDone(id)) return firstRun(id, { mode, t, l, seed, from, vs });
     const fromHome = from === 'home', tut = opt.tut;
@@ -229,7 +236,9 @@
     const s = mode === 'track' ? U.hashStr(`${id}:${t}:${l}`) : mode === 'daily' ? U.hashStr(`${id}:dia:${today()}`) : seed;
     const label = tut ? 'Treino · Iniciante 1' : vs ? `Desafio de amigo · ${g.tiers[t].name}` : mode === 'track' ? `${g.tiers[t].name} · Nível ${l + 1}` : mode === 'daily' ? `Desafio do dia` : `Livre · ${g.tiers[t].name}`;
     app.innerHTML = `<div class="band"><p class="muted">Montando o quebra-cabeça…</p></div>`;
-    setTimeout(() => {
+    const run = ++startRun;
+    // some games keep their data in a file of their own (the crossword bank), fetched the first time they are played
+    needs(g).then(() => run === startRun && setTimeout(() => {
       let pz;
       try { pz = g.generate(t, U.rng(s)); } catch (e) { app.innerHTML = `<div class="band"><p>Não consegui gerar este quebra-cabeça. <a href="#${id}">Voltar</a></p></div>`; return; }
       if (!tut) Store.set('last', { g: id, mode, t, l, seed, label });
@@ -321,7 +330,7 @@
       $('#rules').onclick = () => modal(`<h2>Regras: ${g.name}</h2>${g.lessons[0].pages[0].html}`, [{ label: 'Abrir a escola', fn: () => lesson(id, 0) }, { label: 'Fechar', primary: true }]);
       session = { stop() { clearInterval(tick); persist(); game.destroy(); } };
       scrollTo(0, 0);
-    }, 30);
+    }, 30), () => { if (run === startRun) app.innerHTML = `<div class="band"><p>Não consegui carregar o jogo. Verifique a conexão. <a href="#${id}">Voltar</a></p></div>`; });
   }
 
   // a challenge link: the same board a friend solved, and the result to beat

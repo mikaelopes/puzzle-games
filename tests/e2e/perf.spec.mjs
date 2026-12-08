@@ -30,6 +30,8 @@ test.describe('performance budgets', () => {
     expect(files.map(f => f.url).filter(u => u.includes('oculta-ok'))).toEqual([]);
     // nor the ~210k-word dictionary of Sete Letras (~590 KB), which only loads when that game opens
     expect(files.map(f => f.url).filter(u => u.includes('letras-ok'))).toEqual([]);
+    // nor the crossword bank (~50 KB), loaded when the crosswords open
+    expect(files.map(f => f.url).filter(u => u.includes('palavras.js'))).toEqual([]);
     // signed out, the Firebase SDK is never downloaded
     expect(files.map(f => f.url).filter(u => u.includes('firebasejs'))).toEqual([]);
   });
