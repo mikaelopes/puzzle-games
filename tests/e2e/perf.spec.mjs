@@ -61,7 +61,7 @@ test.describe('performance budgets', () => {
       }, id);
       await page.reload();
       const t0 = await page.evaluate(() => performance.now());
-      await page.click(`.lv[data-t="${tier}"][data-l="11"]`);
+      await page.locator(`.lv[data-t="${tier}"]:not(.done)`).first().click(); // levels are endless: the first open one after the 12 seeded
       await page.waitForSelector('#hint:not([disabled])');
       const ms = Math.round(await page.evaluate(() => performance.now()) - t0);
       metric(`${id} ready`, ms, 'ms', BUDGET.levelReadyMs);

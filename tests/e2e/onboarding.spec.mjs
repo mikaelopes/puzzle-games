@@ -82,7 +82,7 @@ test('"Aprender a jogar" on the home screen ends on the game page', async ({ pag
   await page.click('#next'); await page.click('#next');
   await solveWithHints(page, 'luzes');
   await page.getByRole('button', { name: 'Ir para Interruptores' }).click();
-  await expect(page.locator('.stats')).toContainText('1 de 60');
+  await expect(page.locator('.stats')).toContainText('Baú em 12 fases'); // the practice game does not count as a journey phase
   await page.goto('./#inicio');
   await expect(page.locator('.gcard').first()).toContainText('Interruptores'); // games in progress come first
   await expect(page.locator('.gcard').first()).not.toContainText('Novo');
@@ -137,8 +137,8 @@ test('the game page shows the player\'s numbers', async ({ page }) => {
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ kakuro: { lv: { '0-0': { s: 3, t: 75 }, '0-1': { s: 2, t: 50 }, '1-0': { s: 1, t: 200 } }, ls: {}, dy: {}, tu: 1 } })); });
   await page.goto('./#kakuro'); await page.reload();
   const stats = page.locator('.stats');
-  await expect(stats).toContainText('3 de 60');
-  await expect(stats).toContainText('6 de 180');
+  await expect(stats).toContainText(/0\s*fases/);
+  await expect(stats).toContainText(/6\s*estrelas/);
   await expect(stats.locator('.best')).toContainText('Iniciante0:50');
   await expect(stats.locator('.best')).toContainText('Fácil3:20');
   await expect(stats).toContainText('Hoje: pendente');

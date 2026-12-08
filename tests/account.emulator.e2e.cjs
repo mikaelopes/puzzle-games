@@ -54,6 +54,29 @@ const level = (o, game, key) => o && o.d && o.d.p && (JSON.parse(o.d.p)[game] ||
   await A.evaluate(() => { const p = CDL.Store.get('p'); p.sudoku.lv['0-2'] = { s: 1, t: 99 }; CDL.Store.set('p', p); });
   check(!!(await waitFor(async () => level(await adminRead(uid), 'sudoku', '0-2'))), 'a new win is uploaded automatically');
 
+  // ranking: join with a nickname, wins add points (one every 10 s at most, so a quick second win waits), leaving deletes
+  const rk = path => fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { headers: { Authorization: 'Bearer owner' } }).then(r => r.status === 404 ? null : r.json());
+  await A.goto(URL0 + '#ranking'); await A.waitForSelector('#rk-f');
+  await A.fill('#rk-f input', 'A'); await A.click('#rk-f button');
+  check(/2 a 20/.test(await A.textContent('.rk-msg')), 'a one-letter nickname is refused');
+  await A.fill('#rk-f input', 'Ana Lógica'); await A.click('#rk-f button');
+  await A.waitForSelector('[data-rk=leave]');
+  const wk = await A.evaluate(() => CDL.ranking._test.weekKey()), dk = await A.evaluate(() => CDL.ranking._test.dayKey(new Date()));
+  await A.evaluate(() => CDL.ranking.report({ id: 'sudoku', s: 3, t: 1, time: 50, daily: true }));
+  const e1 = await rk(`rk/${wk}/p/${uid}`);
+  check(e1 && e1.fields.nick.stringValue === 'Ana Lógica' && e1.fields.pts.integerValue === '35', 'a win adds 10 per star and 5 per difficulty step to the week');
+  check(!!(await rk(`rd/${dk}/p/${uid}`)), 'a daily challenge win enters the daily ranking');
+  await A.evaluate(() => CDL.ranking.report({ id: 'kakuro', s: 2, t: 0, time: 80 }));
+  const e2 = await rk(`rk/${wk}/p/${uid}`);
+  check(e2 && e2.fields.pts.integerValue === '55' && e2.fields.n.integerValue === '2', 'a second win right after waits for the rules\' 10 seconds and then counts');
+  await A.goto(URL0 + '#inicio'); await A.goto(URL0 + '#ranking');
+  check(!!(await waitFor(async () => /Ana Lógica[\s\S]*55 pts/.test(await A.textContent('#rk-list').catch(() => '')))), 'the weekly list shows the nickname and points');
+  await A.click('[data-tab=day]'); await A.selectOption('#rk-g', 'sudoku');
+  check(!!(await waitFor(async () => /★★★ · 0:50/.test(await A.textContent('#rk-list').catch(() => '')))), 'the daily list shows stars and time');
+  A.once('dialog', d => d.accept()); await A.click('[data-rk=leave]');
+  check(!!(await waitFor(async () => !(await rk(`rk/${wk}/p/${uid}`)) && !(await rk(`rd/${dk}/p/${uid}`)))), 'leaving the ranking deletes the entries');
+  await A.goto(URL0 + '#inicio'); await A.waitForSelector('#acct');
+
   // Device B has different local progress and signs in to the same account
   const B = await device({ 'cdl:p': JSON.stringify({ sudoku: { lv: { '0-1': { s: 3, t: 30 } }, ls: {}, dy: {} }, rainhas: { lv: { '0-0': { s: 3, t: 20 } }, ls: {}, dy: {} } }), 'cdl:~t': JSON.stringify({ p: 2000 }) });
   await openDialog(B);

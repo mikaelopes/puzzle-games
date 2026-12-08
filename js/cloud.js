@@ -177,6 +177,8 @@
       slot = el; draw();
       el.addEventListener('click', e => { const b = e.target.closest('[data-cl]'); if (!b) return; if (b.dataset.cl === 'open') dialog(); if (b.dataset.cl === 'out') signOutDialog(); });
     },
-    sync, get user() { return fb.user; }
+    sync, get user() { return fb.user; },
+    // the ranking (js/ranking.js) reads and writes through the same SDK; open() shows the sign-in dialog
+    fire: () => load().then(() => fb), open: () => dialog()
   };
 })();

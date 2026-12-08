@@ -91,6 +91,18 @@ stored as `tu` in the game's progress (1 finished, 2 skipped) and synced with th
 - **Achievements:** 14 goals (first page, explorer, stars, no hints, master levels, streaks, a marathon of every daily
   challenge in one day...), with progress meters on the home screen.
 
+- **Journey:** each game has an endless path of phases on a map (key `j-<n>` in the progress record, with the tier
+  played in `d`). The tier rises one step per chapter of 12 phases and then stays at the top, following a wave: harder
+  peaks ("Desafio") and breathers ("Respiro"). After two phases in a row that cost hints (3 stars or fewer between them),
+  the next phase comes one step easier ("Ajustada"). Each chapter ends with a chest worth one free hint. Levels by
+  difficulty are endless too; the game page shows them 12 at a time.
+- **Ranking (opt-in):** players with an account can join with a nickname (`js/ranking.js`, loaded only on `#ranking` or
+  after a win). Each win adds 10 points per star and 5 per difficulty step to the weekly ranking, which restarts every
+  Monday, per game and in total; the daily challenge has its own ranking by stars, then time. Only the nickname and the
+  points are public, and leaving deletes the entries. `firestore.rules` limits each write to one game worth at most
+  50 points, no more often than every 10 seconds. Scores are still computed on the device, so a determined player could
+  forge them within those limits; checking solutions on a server (Cloud Functions) would close that.
+
 Streak and achievements are computed from the progress record (`js/conquistas.js`), so they follow the player across
 devices through the existing account merge with no change to the data model or to `firestore.rules`.
 

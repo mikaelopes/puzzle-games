@@ -217,3 +217,41 @@ test('three wrong moves in a row bring a free suggestion that points at the mist
   await page.goto('./#inicio');
   expect((await savedRun(page, 'sudoku')).as).toBe(0);
 });
+
+test('journey: endless phases on a map, the chapter chest gives a free hint, the home card plays the next phase', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => {
+    const lv = {}; for (let n = 0; n < 11; n++) lv['j-' + n] = { s: 3, t: 40, d: 0 };
+    localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ luzes: { lv, ls: {}, dy: {}, tu: 1 } }));
+  });
+  await page.reload();
+  await expect(page.locator('[data-next="luzes"]')).toHaveText('Jogar · Fase 12');
+  await page.goto('./#luzes'); await page.waitForSelector('.jmap');
+  await expect(page.locator('.jn.cur')).toHaveAttribute('aria-label', /Fase 12, .*com baú/);
+  await expect(page.locator('.jn.lock').first()).toBeDisabled();
+  await page.locator('.jn.cur').click(); await page.waitForSelector('#hint');
+  await expect(page.locator('.play-top')).toContainText('Fase 12');
+  await solveWithHints(page, 'luzes');
+  await expect(page.locator('.modal')).toContainText('Baú do capítulo aberto');
+  const P = await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).luzes);
+  expect(P.lv['j-11'].d).toBeGreaterThanOrEqual(0); expect(P.xp['cap-11']).toBe(50);
+  await expect(page.locator('.modal .btn.pri')).toHaveText(/^Fase 13/);
+  expect(errors).toEqual([]);
+});
+
+test('journey: two phases that cost hints make the next one easier', async ({ page }) => {
+  await page.goto('./'); await page.evaluate(() => {
+    const lv = {}; for (let n = 0; n < 26; n++) lv['j-' + n] = { s: n >= 24 ? 1 : 3, t: 40, d: 2 };
+    localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ sudoku: { lv, ls: {}, dy: {}, tu: 1 } }));
+  });
+  await page.reload(); await page.goto('./#sudoku'); await page.waitForSelector('.jmap');
+  await expect(page.locator('.jn.cur')).toHaveAttribute('aria-label', /Fase 27, Fácil, Ajustada/);
+});
+
+test('ranking without accounts says so and loads no Firebase', async ({ page }) => {
+  const errors = watchErrors(page), urls = []; page.on('request', r => urls.push(r.url()));
+  await page.goto('./#ranking'); await page.waitForSelector('.rank');
+  await expect(page.locator('#rk-join')).toContainText('contas');
+  expect(urls.filter(u => u.includes('firebasejs'))).toEqual([]);
+  expect(errors).toEqual([]);
+});

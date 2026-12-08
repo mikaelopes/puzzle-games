@@ -31,7 +31,8 @@
   }
 
   // ---------- achievements ----------
-  const lvs = (P, id) => Object.entries((P[id] && P[id].lv) || {}).map(([k, r]) => ({ t: +k.split('-')[0], s: r.s, time: r.t }));
+  // levels by difficulty are keyed tier-level; journey phases (j-n) keep their tier in d
+  const lvs = (P, id) => Object.entries((P[id] && P[id].lv) || {}).map(([k, r]) => ({ t: k.startsWith('j-') ? r.d : +k.split('-')[0], s: r.s, time: r.t }));
   const allLv = (P, order) => order.flatMap(id => lvs(P, id).map(x => ({ ...x, id })));
   const sum = a => a.reduce((x, y) => x + y, 0);
   // each test returns [progress, goal]
@@ -41,12 +42,12 @@
     { id: 'colecionador', icon: '🗂️', name: 'Caderno completo', desc: 'Resolva pelo menos um nível em todos os jogos.', test: (P, o) => [o.filter(id => lvs(P, id).length).length, o.length] },
     { id: 'estudioso', icon: '📚', name: 'Estudioso', desc: 'Conclua 10 lições.', test: (P, o) => [sum(o.map(id => Object.keys((P[id] && P[id].ls) || {}).length)), 10] },
     { id: 'professor', icon: '🎓', name: 'Professor', desc: 'Conclua todas as lições de todos os jogos.', test: (P, o, G) => [sum(o.map(id => Object.keys((P[id] && P[id].ls) || {}).length)), sum(o.map(id => G[id].nLessons))] },
-    { id: 'estrelas100', icon: '⭐', name: 'Cem estrelas', desc: 'Junte 100 estrelas na trilha.', test: (P, o) => [sum(allLv(P, o).map(x => x.s)), 100] },
-    { id: 'estrelas500', icon: '🌟', name: 'Constelação', desc: 'Junte 500 estrelas na trilha.', test: (P, o) => [sum(allLv(P, o).map(x => x.s)), 500] },
+    { id: 'estrelas100', icon: '⭐', name: 'Cem estrelas', desc: 'Junte 100 estrelas.', test: (P, o) => [sum(allLv(P, o).map(x => x.s)), 100] },
+    { id: 'estrelas500', icon: '🌟', name: 'Constelação', desc: 'Junte 500 estrelas.', test: (P, o) => [sum(allLv(P, o).map(x => x.s)), 500] },
     { id: 'semajuda', icon: '🧠', name: 'Sem ajuda', desc: 'Resolva 25 níveis sem usar dicas.', test: (P, o) => [allLv(P, o).filter(x => x.s === 3).length, 25] },
     { id: 'relampago', icon: '⚡', name: 'Relâmpago', desc: 'Resolva um nível Difícil em menos de 2 minutos, sem dicas.', test: (P, o) => [allLv(P, o).some(x => x.t === 3 && x.s === 3 && x.time < 120) ? 1 : 0, 1] },
     { id: 'mestre', icon: '🏆', name: 'Mestre', desc: 'Resolva 10 níveis Mestre sem dicas.', test: (P, o) => [allLv(P, o).filter(x => x.t === 4 && x.s === 3).length, 10] },
-    { id: 'trilha', icon: '🗺️', name: 'Trilha completa', desc: 'Resolva todos os 60 níveis da trilha de um jogo.', test: (P, o) => [Math.max(0, ...o.map(id => lvs(P, id).length)), 60] },
+    { id: 'trilha', icon: '🗺️', name: 'Desbravador', desc: 'Resolva 60 fases ou níveis de um mesmo jogo.', test: (P, o) => [Math.max(0, ...o.map(id => lvs(P, id).length)), 60] },
     { id: 'diario', icon: '📅', name: 'Hábito', desc: 'Faça desafios do dia em 7 dias seguidos.', test: (P, o, G, today) => [Math.min(7, streak(P, today).best), 7] },
     { id: 'diario30', icon: '🔥', name: 'Chama acesa', desc: 'Faça desafios do dia em 30 dias seguidos.', test: (P, o, G, today) => [Math.min(30, streak(P, today).best), 30] },
     { id: 'maratona', icon: '🏃', name: 'Maratona', desc: 'Faça o desafio do dia de todos os jogos no mesmo dia.', test: (P, o) => {

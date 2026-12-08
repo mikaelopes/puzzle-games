@@ -80,3 +80,50 @@ describe('other collections', () => {
     await assertFails(getDoc(doc(ana(), 'progresso/ana')));
   });
 });
+
+describe('ranking', () => {
+  const W = 'rk/2026-12-07/p/', D = 'rd/2026-12-08/p/';
+  const week = (o = {}) => ({ nick: 'Ana', pts: 30, n: 1, g: { sudoku: 30 }, at: serverTimestamp(), ...o });
+  const old = Timestamp.fromDate(new Date(Date.now() - 60000));
+  const seedAt = (path, data) => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), path), data));
+  test('anyone can read the ranking, even signed out', async () => {
+    await seedAt(W + 'ana', { nick: 'Ana', pts: 30, n: 1, g: {}, at: old });
+    await assertSucceeds(getDocs(collection(anon(), 'rk/2026-12-07/p')));
+    await assertSucceeds(getDoc(doc(anon(), D + 'ana')));
+  });
+  test('a player joins with one game worth at most 50 points', async () => {
+    await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week()));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 51 })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ n: 5 })));
+  });
+  test('nobody writes another player\'s entry, and signed-out visitors write nothing', async () => {
+    await assertFails(setDoc(doc(ana(), W + 'bia'), week()));
+    await assertFails(setDoc(doc(anon(), W + 'ana'), week()));
+  });
+  test('each game adds one to n and at most 50 points, not faster than every 10 seconds', async () => {
+    await seedAt(W + 'ana', { nick: 'Ana', pts: 30, n: 1, g: { sudoku: 30 }, at: old });
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 200, n: 2 })));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 60, n: 3 })));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 10, n: 2 })));
+    await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week({ pts: 70, n: 2, g: { sudoku: 70 } })));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 100, n: 3 }))); // too soon after the last one
+  });
+  test('the nickname can change on its own, within 2 to 20 characters', async () => {
+    await seedAt(W + 'ana', { nick: 'Ana', pts: 30, n: 1, g: { sudoku: 30 }, at: Timestamp.now() });
+    await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week({ nick: 'Ana Lógica' })));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ nick: 'A' })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ nick: 'x'.repeat(21) })));
+  });
+  test('extra fields and a client-chosen time are rejected', async () => {
+    await assertFails(setDoc(doc(ana(), W + 'ana'), { ...week(), admin: true }));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ at: old })));
+    await assertFails(setDoc(doc(ana(), 'rk/semana/p/ana'), week()));
+  });
+  test('daily challenge: one game at a time, own entry only, and leaving deletes it', async () => {
+    await assertSucceeds(setDoc(doc(ana(), D + 'ana'), { nick: 'Ana', g: { sudoku: 95 }, at: serverTimestamp() }));
+    await assertFails(setDoc(doc(bia(), D + 'bia'), { nick: 'Bia', g: { sudoku: 1, kakuro: 1 }, at: serverTimestamp() }));
+    await assertFails(setDoc(doc(bia(), D + 'ana'), { nick: 'Bia', g: { sudoku: 1 }, at: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(bia(), D + 'ana')));
+    await assertSucceeds(deleteDoc(doc(ana(), D + 'ana')));
+  });
+});
