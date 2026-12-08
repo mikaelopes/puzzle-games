@@ -1,8 +1,8 @@
-// Sete Letras: seven letters, one of them required. Find the common words they spell (4+ letters, letters can
-// repeat). The answers are common words: Palavra Oculta's list (4-7 letters) plus common longer words
-// (js/letras-words.js), never anything offensive or sensitive (js/filtro.js), so every target is reachable from words
-// most players know. Any other real word (js/letras-ok.js, ~210k dictionary words and their forms) earns extra points
-// instead: they do not count for the level, but every 50 of them give a free hint in any game.
+// Sete Letras: seven letters, one of them required. Spell words with them (4+ letters, letters can repeat) to meet the
+// level's goals: one long word, some medium and some short ones, whichever they are. The answer list is made of common
+// words: Palavra Oculta's list (4-7 letters) plus common longer words (js/letras-words.js), never anything offensive or
+// sensitive (js/filtro.js), so the goals are always reachable with words most players know. Any other real word
+// (js/letras-ok.js, ~210k dictionary words and their forms) counts too. Words beyond the goals are a bonus.
 (() => {
   const { U } = CDL, W = window.OCULTA_WORDS, LW = window.LETRAS_WORDS;
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -29,17 +29,29 @@
     return okReady;
   }
 
-  const RANKS = [[0, 'Começando'], [.1, 'Aquecendo'], [.2, 'Bom'], [.35, 'Muito bom'], [.5, 'Ótimo'], [.65, 'Incrível'], [.8, 'Brilhante'], [1, 'Gênio']];
+  // Each level asks for a few words by size, whichever ones the player finds: one hard word, some medium ones, some
+  // easy ones. A word counts for the hardest goal it fits that still has room; every other word is a bonus and earns
+  // extra points (every 50 give a free hint in any game). Meeting the goals wins the stars; the player can then finish
+  // or keep looking for bonus words, and the end screen lists every answer.
+  const G = (n, len, pg) => ({ n, len, pg: !!pg });
   const TIERS = [
-    { name: 'Iniciante', desc: 'Chegue a Muito bom.', min: 10, max: 25, goal: .35, lesson: 'regras' },
-    { name: 'Fácil', desc: 'Chegue a Ótimo.', min: 12, max: 35, goal: .5, lesson: 'regras' },
-    { name: 'Médio', desc: 'Chegue a Incrível.', min: 15, max: 45, goal: .65, lesson: 'familias' },
-    { name: 'Difícil', desc: 'Chegue a Brilhante.', min: 20, max: 60, goal: .8, lesson: 'completa' },
-    { name: 'Mestre', desc: 'Gênio: encontre todas as palavras.', min: 20, max: 70, goal: 1, lesson: 'completa' }
+    { name: 'Iniciante', desc: '1 palavra de 6+ letras, 2 de 5+ e 3 de 4+.', goals: [G(1, 6), G(2, 5), G(3, 4)], min: 10, max: 30, lesson: 'regras' },
+    { name: 'Fácil', desc: '1 palavra de 7+ letras, 3 de 5+ e 4 de 4+.', goals: [G(1, 7), G(3, 5), G(4, 4)], min: 12, max: 40, lesson: 'regras' },
+    { name: 'Médio', desc: '1 palavra de 7+ letras, 4 de 5+ e 5 de 4+.', goals: [G(1, 7), G(4, 5), G(5, 4)], min: 15, max: 50, lesson: 'familias' },
+    { name: 'Difícil', desc: 'A palavra das sete letras, 5 de 5+ e 6 de 4+.', goals: [G(1, 7, 1), G(5, 5), G(6, 4)], min: 18, max: 60, lesson: 'completa' },
+    { name: 'Mestre', desc: 'A palavra das sete letras, 7 de 5+ e 8 de 4+.', goals: [G(1, 7, 1), G(7, 5), G(8, 4)], min: 22, max: 70, lesson: 'completa' }
   ];
   const isPangram = (w, letters) => letters.every(c => w.includes(c));
   const points = (w, letters) => (w.length === 4 ? 1 : w.length) + (isPangram(w, letters) ? 7 : 0);
-  const rankAt = f => RANKS.filter(([x]) => f >= x - 1e-9).pop()[1];
+  const fits = (g, w, letters) => w.length >= g.len && (!g.pg || isPangram(w, letters));
+  const goalName = g => g.pg ? `${g.n === 1 ? 'A palavra' : `${g.n} palavras`} das sete letras` : `${g.n} palavra${g.n > 1 ? 's' : ''} de ${g.len}+ letras`;
+  // which found words fill which goal: the goals are nested (hardest first), so filling them in order, cheapest words
+  // first, fills as many slots as possible and leaves the most points as bonus
+  function assign(goals, words, letters) {
+    const left = words.slice().sort((a, b) => points(a, letters) - points(b, letters) || a.localeCompare(b)), used = new Set();
+    const fill = goals.map(g => { const got = []; for (const w of left) if (got.length < g.n && !used.has(w) && fits(g, w, letters)) { got.push(w); used.add(w); } return got; });
+    return { fill, bonus: words.filter(w => !used.has(w)), met: fill.every((f, k) => f.length >= goals[k].n) };
+  }
 
   function wordsFor(letters, center) {
     const m = letters.reduce((a, c) => a | bit(c), 0), cb = bit(center);
@@ -47,12 +59,15 @@
   }
   function generate(t, r) {
     const T = TIERS[t];
-    for (let att = 0; att < 200; att++) {
+    for (let att = 0; att < 300; att++) {
       const p = U.pick(r, PANGRAMS), letters = [...new Set(p)], center = U.pick(r, letters);
       const words = wordsFor(letters, center);
       if (words.length < T.min || words.length > T.max) continue;
+      // the goals must be reachable with common words alone, with room to choose
+      if (!assign(T.goals, words, letters).met) continue;
+      if (T.goals.slice(1).some(g => words.filter(w => fits(g, w, letters)).length < T.goals.filter(h => h.len >= g.len).reduce((a, h) => a + h.n, 0) + 2)) continue;
       const outer = U.shuffle(r, letters.filter(c => c !== center));
-      return { t, center, outer, words, total: words.reduce((a, w) => a + points(w, letters), 0) };
+      return { t, center, outer, words };
     }
     throw new Error('falhou');
   }
@@ -60,67 +75,86 @@
   const ex = (outer, center) => `<div class="lt-hex ex-hex">${outer.slice(0, 3).map(c => `<span class="lt-k">${c}</span>`).join('')}<span class="lt-k mid">${center}</span>${outer.slice(3).map(c => `<span class="lt-k">${c}</span>`).join('')}</div>`;
   const LESSONS = [
     { id: 'regras', title: 'As regras', tier: 0, pages: [
-      { html: `<p>Forme palavras com as <b>sete letras</b> do quadro. Cada palavra precisa ter <b>pelo menos 4 letras</b> e usar a <b>letra do meio</b>. As letras podem se repetir.</p>${ex(['A', 'R', 'T', 'O', 'S', 'E'], 'C')}<p>Com essas letras valem CASA, CERTO, CORTE, TROCA… mas não ROSA (falta o C).</p><p><b>Pontos:</b> palavra de 4 letras vale 1; maior que isso vale uma por letra. A palavra que usa <b>as sete letras</b> ganha 7 pontos extras.</p><p>Acentos não importam: digite sem acento. Só contam palavras comuns; uma palavra rara é reconhecida, mas não pontua.</p>` }
+      { html: `<p>Forme palavras com as <b>sete letras</b> do quadro. Cada palavra precisa ter <b>pelo menos 4 letras</b> e usar a <b>letra do meio</b>. As letras podem se repetir.</p>${ex(['A', 'R', 'T', 'O', 'S', 'E'], 'C')}<p>Com essas letras valem CASA, CERTO, CORTE, TROCA… mas não ROSA (falta o C).</p><p><b>Metas:</b> cada fase pede algumas palavras por tamanho, quaisquer que sejam: uma <b>difícil</b> (longa), algumas <b>médias</b> e algumas <b>fáceis</b>. Cumpriu as metas, a fase está ganha: finalize ou continue procurando.</p><p><b>Bônus:</b> toda palavra além das metas vale pontos extras (4 letras: 1 ponto; maior: uma por letra; usando as sete letras: +7). A cada 50 pontos extras você ganha uma dica grátis.</p><p>Acentos não importam: digite sem acento.</p>` }
     ] },
     { id: 'familias', title: 'Famílias de palavras', tier: 2, pages: [
       { html: '<p>Achou uma palavra? Procure as parentes dela: <b>CORTE</b> puxa <b>CORTA</b>, <b>CORTO</b>, <b>CORTES</b>; um verbo costuma ter várias formas (<b>TOCA</b>, <b>TOCO</b>, <b>TOCAR</b>).</p><p>Troque uma letra de lugar e veja se aparece outra palavra: <b>CASO</b>, <b>COSA</b>, <b>ACOS</b>…</p><p>Use o botão <b>Embaralhar</b>: ver as letras em outra ordem destrava palavras novas.</p>' }
     ] },
-    { id: 'completa', title: 'Rumo ao Gênio', tier: 3, pages: [
-      { html: '<p>Nos níveis altos é preciso achar quase tudo. Seja sistemático:</p><p>1. Procure primeiro a palavra das <b>sete letras</b>: vale muitos pontos e costuma ter uma terminação comum (-ADO, -AR, -ENTO).</p><p>2. Para cada letra, pense em palavras que <b>começam</b> com ela.</p><p>3. Depois pense em terminações: -A, -O, -AR, -ER, -ADO.</p><p>A dica mostra o tamanho e as duas primeiras letras de uma palavra que falta.</p>' }
+    { id: 'completa', title: 'A palavra das sete letras', tier: 3, pages: [
+      { html: '<p>Nos níveis altos, a meta difícil é a palavra que usa <b>as sete letras</b>. Ela costuma ter uma terminação comum: -ADO, -AR, -ENTO, -ANDO.</p><p>Procure primeiro as terminações que as letras permitem e monte o começo com o que sobrar.</p><p>Palavras longas também contam para as metas menores: se você achar duas de sete letras, a segunda vale como média.</p><p>A dica mostra o tamanho e as duas primeiras letras de uma palavra que ajuda numa meta que falta.</p>' }
     ] }
   ];
 
   function play(el, pz, ctx) {
-    const T = TIERS[pz.t], letters = [pz.center, ...pz.outer], valid = new Set(pz.words), goal = Math.ceil(pz.total * T.goal);
-    // extra: real words outside the answers; they earn extra points, kept by the app across games
-    let found = [], extra = [], cur = '', outer = pz.outer.slice(), hist = [], okSet = null, done = false;
+    const T = TIERS[pz.t], letters = [pz.center, ...pz.outer], valid = new Set(pz.words);
+    // found: common answers; extra: other real dictionary words. Both count for the goals and the bonus.
+    let found = [], extra = [], cur = '', outer = pz.outer.slice(), hist = [], okSet = null, met = false, done = false;
     loadOk().then(S => { okSet = S; });
     el.board.innerHTML = `<div class="lt-wrap"><p class="lt-in" aria-live="polite" aria-label="Palavra atual"></p><p class="lt-msg small" aria-live="polite"></p><div class="lt-hex"></div>
-      <div class="row-btns lt-act"><button type="button" class="btn" data-a="bs" aria-label="Apagar letra">⌫</button><button type="button" class="btn" data-a="mix">Embaralhar</button><button type="button" class="btn pri" data-a="go">Enviar</button></div></div>`;
-    el.side.innerHTML = '<div class="lt-rank"><b></b><div class="meter" role="img"><i></i></div><span class="small muted"></span></div><h3 class="lt-h small"></h3><ul class="lt-found"></ul><div class="lt-xp"></div>';
+      <div class="row-btns lt-act"><button type="button" class="btn" data-a="bs" aria-label="Apagar letra">⌫</button><button type="button" class="btn" data-a="mix">Embaralhar</button><button type="button" class="btn pri" data-a="go">Enviar</button></div>
+      <button type="button" class="btn lt-end" data-a="end" hidden>Finalizar fase</button></div>`;
+    el.side.innerHTML = '<div class="lt-goals"><h3 class="small">Metas da fase</h3><ul></ul><p class="small muted lt-st"></p></div><h3 class="lt-h small"></h3><ul class="lt-found"></ul><div class="lt-xp"></div>';
     const $ = s => el.board.querySelector(s) || el.side.querySelector(s);
-    const score = () => found.reduce((a, w) => a + points(w, letters), 0);
+    const all = () => [...found, ...extra];
+    const state = () => assign(T.goals, all(), letters);
+    const bonusPts = a => a.bonus.reduce((s, w) => s + points(w, letters), 0);
+    const li = w => `<li class="${isPangram(w, letters) ? 'pg' : ''}${valid.has(w) ? '' : ' rare'}">${show(w)}</li>`;
     function render() {
       $('.lt-in').innerHTML = cur ? [...cur].map(c => `<span class="${c === pz.center ? 'mid' : ''}">${c.toUpperCase()}</span>`).join('') : '<span class="ph">digite ou toque nas letras</span>';
       const key = c => `<button type="button" class="lt-k${c === pz.center ? ' mid' : ''}" data-k="${c}" aria-label="${c.toUpperCase()}${c === pz.center ? ', obrigatória' : ''}">${c.toUpperCase()}</button>`;
       $('.lt-hex').innerHTML = outer.slice(0, 3).map(key).join('') + key(pz.center) + outer.slice(3).map(key).join('');
-      const sc = score(), f = sc / pz.total;
-      $('.lt-rank b').textContent = `${rankAt(f)} · ${sc} ${sc === 1 ? 'ponto' : 'pontos'}`;
-      $('.lt-rank i').style.width = `${Math.min(100, f * 100)}%`;
-      $('.lt-rank .meter').setAttribute('aria-label', `${sc} de ${pz.total} pontos`);
-      $('.lt-rank span').textContent = sc >= goal ? 'Meta do nível alcançada!' : `Meta: ${rankAt(T.goal)} (${goal} pontos). Faltam ${goal - sc}.`;
-      $('.lt-h').textContent = `${found.length} de ${pz.words.length} palavras`;
-      $('.lt-found').innerHTML = found.slice().sort().map(w => `<li class="${isPangram(w, letters) ? 'pg' : ''}">${show(w)}</li>`).join('');
+      const a = state(), lvl = ['difícil', 'média', 'fácil'];
+      $('.lt-goals ul').innerHTML = T.goals.map((g, k) => { const n = Math.min(a.fill[k].length, g.n), ok = n >= g.n;
+        return `<li class="${ok ? 'ok' : ''}"><span class="lt-ck" aria-hidden="true">${ok ? '✓' : ''}</span><span><b>${goalName(g)}</b> <span class="muted">(${lvl[k]})</span></span><span class="lt-n">${n}/${g.n}</span></li>`; }).join('');
+      $('.lt-st').textContent = a.met ? 'Metas cumpridas! Finalize ou continue achando palavras bônus.' : 'Qualquer palavra que caiba numa meta conta. As outras são bônus.';
+      $('.lt-end').hidden = !met || done;
+      const n = all().length;
+      $('.lt-h').textContent = `${n} palavra${n === 1 ? '' : 's'} · ${a.bonus.length} bônus`;
+      $('.lt-found').innerHTML = all().sort().map(li).join('');
       const xp = ctx.extras ? ctx.extras() : null;
-      $('.lt-xp').innerHTML = `<h3 class="small">Palavras extras <span class="muted">+${xpNow()} pontos extras</span></h3>${extra.length ? `<ul class="lt-found lt-rare">${extra.slice().sort().map(w => `<li>${show(w)}</li>`).join('')}</ul>` : '<p class="small muted">Palavras que existem mas são raras não contam para a meta: valem pontos extras.</p>'}${xp ? `<p class="small muted">Você tem <b>${xp.total}</b> pontos extras. A cada ${xp.per}, uma dica grátis que não tira estrelas${xp.free ? ` (disponíveis: <b>${xp.free}</b>)` : ''}. Faltam ${xp.next} para a próxima.</p>` : ''}`;
+      $('.lt-xp').innerHTML = `<h3 class="small">Bônus <span class="muted">+${bonusPts(a)} pontos extras</span></h3>${xp ? `<p class="small muted">Você tem <b>${xp.total}</b> pontos extras. A cada ${xp.per}, uma dica grátis que não tira estrelas${xp.free ? ` (disponíveis: <b>${xp.free}</b>)` : ''}. Faltam ${xp.next} para a próxima.</p>` : ''}`;
     }
-    const xpNow = () => extra.reduce((a, w) => a + points(w, letters), 0);
     const msg = (h, good) => { const m = $('.lt-msg'); m.innerHTML = h; m.classList.toggle('good', !!good); };
-    function add(w, quiet) {
-      hist.push(found.slice()); found.push(w); cur = '';
-      if (!quiet) msg(isPangram(w, letters) ? `<b>${show(w)}</b> usa as sete letras! +${points(w, letters)}` : `<b>${show(w)}</b> +${points(w, letters)}`, true);
-      render(); ctx.save();
-      if (!done && score() >= goal) { done = true; setTimeout(() => ctx.solved(), 300); }
+    // after every new word: extra points for the bonus, and the goal check. b0: bonus points before the word (a new
+    // short word can take a goal slot and turn a longer one into bonus, so the gain is not always the word's own points)
+    function after(w, quiet, rare, b0) {
+      const a = state(), gain = bonusPts(a) - b0;
+      if (ctx.extra) ctx.extra(bonusPts(a));
+      if (!quiet) {
+        const kind = gain > 0 ? ` · bônus: <b>+${gain} ponto${gain > 1 ? 's' : ''} extra${gain > 1 ? 's' : ''}</b>` : '';
+        msg(`<b>${show(w)}</b>${isPangram(w, letters) ? ' usa as sete letras!' : ''}${rare ? ' é rara, mas vale!' : ''}${kind || ' conta para a meta'}`, true);
+      }
+      cur = ''; render(); ctx.save();
+      if (!met && a.met) reach();
     }
+    function reach() {
+      met = true; render(); if (ctx.goal) ctx.goal();
+      ctx.say('<p><b>Metas cumpridas!</b> A fase está ganha e o relógio parou. Finalize agora ou continue procurando: cada palavra a mais é bônus.</p>', [{ label: 'Finalizar fase', fn: finish }, { label: 'Continuar procurando', fn: () => ctx.say('') }]);
+    }
+    function finish() {
+      if (done || !met) return; done = true; ctx.say(''); render();
+      const a = state(), mine = new Set(all()), miss = pz.words.filter(w => !mine.has(w));
+      ctx.solved(`<div class="lt-sum"><p>Você achou <b>${mine.size} palavra${mine.size > 1 ? 's' : ''}</b>, ${a.bonus.length} além das metas: <b>+${bonusPts(a)} pontos extras</b>.</p>
+        <h3 class="small">Todas as palavras</h3><ul class="lt-found lt-all">${[...pz.words, ...extra].sort().map(w => `<li class="${mine.has(w) ? 'got' : 'miss'}${isPangram(w, letters) ? ' pg' : ''}${valid.has(w) ? '' : ' rare'}">${show(w)}</li>`).join('')}</ul>
+        <p class="small muted">${miss.length ? `Em cinza, as ${miss.length} que faltaram.` : 'Você achou todas as palavras comuns!'}${extra.length ? ' Em itálico, as raras que você achou.' : ''}</p></div>`);
+    }
+    function add(w, quiet) { const b0 = bonusPts(state()); hist.push(found.slice()); found.push(w); after(w, quiet, false, b0); }
     function submit() {
       if (done) return; const w = cur;
       if (w.length < 4) return msg('Use pelo menos 4 letras.');
       if (!w.includes(pz.center)) return msg(`Falta a letra do meio, <b>${pz.center.toUpperCase()}</b>.`);
-      if (found.includes(w)) { cur = ''; render(); return msg(`Você já achou <b>${show(w)}</b>.`); }
+      if (found.includes(w) || extra.includes(w)) { cur = ''; render(); return msg(`Você já achou <b>${show(w)}</b>.`); }
       if (valid.has(w)) return add(w);
       cur = ''; render();
-      if (extra.includes(w)) return msg(`Você já achou <b>${show(w)}</b>.`);
       if (!okSet) return msg(window.LETRAS_OK === undefined ? 'Carregando o dicionário…' : `Não conheço <b>${w.toUpperCase()}</b>.`);
       if (CDL.words.offensive(w)) return msg('Essa palavra não vale aqui.');
       if (!okSet.has(w)) return msg(`Não conheço <b>${w.toUpperCase()}</b>.`);
-      // a real word that is not one of the answers: extra points
-      extra.push(w); const p = points(w, letters);
-      if (ctx.extra) ctx.extra(xpNow());
-      msg(`<b>${show(w)}</b> é rara: não conta para a meta, mas vale <b>+${p} ponto${p > 1 ? 's' : ''} extra${p > 1 ? 's' : ''}</b>.`, true);
-      render(); ctx.save();
+      // a real word outside the common answers: it counts like any other
+      const b0 = bonusPts(state()); extra.push(w); after(w, false, true, b0);
     }
     function key(k) {
       if (done) return;
+      if (k === 'end') return finish();
       if (k === 'go') return submit();
       if (k === 'bs') cur = cur.slice(0, -1);
       else if (k === 'mix') outer = U.shuffle(Math.random, outer.slice());
@@ -129,28 +163,39 @@
     }
     el.board.addEventListener('click', e => { const b = e.target.closest('[data-k],[data-a]'); if (b) key(b.dataset.k || b.dataset.a); });
     const onKey = e => {
-      if (e.ctrlKey || e.metaKey || e.altKey || !document.querySelector('.lt-wrap') || e.target.closest('input,textarea,dialog') || document.querySelector('.modal')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || !document.querySelector('.lt-wrap') || e.target.closest('input,textarea,dialog,button') || document.querySelector('.modal')) return;
       if (e.key === 'Enter') { key('go'); e.preventDefault(); return; }
       if (e.key === 'Backspace') { key('bs'); e.preventDefault(); return; }
       const c = norm(e.key); if (e.key.length === 1 && /^[a-z]$/.test(c)) { key(c); e.preventDefault(); }
     };
     document.addEventListener('keydown', onKey);
     function hint() {
-      if (done) return; ctx.assist();
+      if (done) return;
+      // once the goals are met a hint costs nothing: it only offers to finish
+      if (met) return reach();
+      ctx.assist();
+      // the shortest missing word that fills one more goal slot
+      const slots = ws => assign(T.goals, ws, letters).fill.reduce((a, f) => a + f.length, 0), now = slots(all());
       const left = pz.words.filter(w => !found.includes(w)).sort((a, b) => a.length - b.length || a.localeCompare(b));
-      const w = left.find(x => isPangram(x, letters) && found.length >= pz.words.length / 2) || left[0];
-      ctx.say(`<p>Falta${left.length > 1 ? 'm' : ''} ${left.length} palavra${left.length > 1 ? 's' : ''}. Uma delas tem <b>${w.length} letras</b> e começa com <b>${show(w).slice(0, 2)}</b>.</p>`, [{ label: 'Revelar', fn: () => { ctx.say(''); add(w, true); msg(`Revelada: <b>${show(w)}</b>`); } }]);
+      const w = left.find(x => slots([...all(), x]) > now) || left[0];
+      ctx.say(`<p>Uma palavra que ajuda na meta tem <b>${w.length} letras</b> e começa com <b>${show(w).slice(0, 2)}</b>.</p>`, [{ label: 'Revelar', fn: () => { ctx.say(''); msg(`Revelada: <b>${show(w)}</b>`); add(w, true); } }]);
     }
     render();
     return {
       hint,
-      undo() { if (cur) { cur = cur.slice(0, -1); render(); } else if (hist.length && !done) { found = hist.pop(); msg(''); render(); ctx.save(); } },
-      restart() { found = []; hist = []; cur = ''; done = false; msg(''); render(); }, // extra words stay: they are already counted
+      // letters can be undone; words only until the goals are met (the stars are decided then)
+      undo() { if (cur) { cur = cur.slice(0, -1); render(); } else if (hist.length && !met) { found = hist.pop(); msg(''); render(); ctx.save(); } },
+      restart() { found = []; extra = []; hist = []; cur = ''; met = false; done = false; msg(''); ctx.say(''); render(); },
       getState: () => ({ f: found, x: extra }),
-      setState(s) { if (s && Array.isArray(s.f)) { found = s.f.filter(w => valid.has(w)); extra = Array.isArray(s.x) ? s.x.filter(w => typeof w === 'string' && !valid.has(w)) : []; render(); } },
+      setState(s) {
+        if (!s || !Array.isArray(s.f)) return;
+        found = s.f.filter(w => valid.has(w)); extra = Array.isArray(s.x) ? s.x.filter(w => typeof w === 'string' && !valid.has(w)) : [];
+        if (state().met) { met = true; if (ctx.goal) ctx.goal(); }
+        render();
+      },
       destroy() { document.removeEventListener('keydown', onKey); }
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><rect x="6" y="10" width="22" height="22" rx="5"/><rect x="34" y="10" width="22" height="22" rx="5"/><rect x="62" y="10" width="22" height="22" rx="5"/><rect x="6" y="58" width="22" height="22" rx="5"/><rect x="34" y="58" width="22" height="22" rx="5"/><rect x="62" y="58" width="22" height="22" rx="5"/></g><rect x="31" y="33" width="28" height="24" rx="6" fill="currentColor"/><g font-size="14" font-weight="800" text-anchor="middle" fill="currentColor"><text x="17" y="26">S</text><text x="45" y="26">E</text><text x="73" y="26">T</text><text x="17" y="74">L</text><text x="45" y="74">R</text><text x="73" y="74">A</text></g><text x="45" y="50" font-size="15" font-weight="800" text-anchor="middle" fill="var(--paper)">E</text></svg>';
-  CDL.register({ id: 'letras', ver: 2, name: 'Sete Letras', tagline: 'Quantas palavras cabem em sete letras?', win: 'Você vence quando seus pontos chegam à meta do nível, formando palavras que usam a letra do meio.', accent: 'lt', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, loadOk, wordsFor, points, PANGRAMS, WORDS } });
+  CDL.register({ id: 'letras', ver: 3, name: 'Sete Letras', tagline: 'Quantas palavras cabem em sete letras?', win: 'Você vence quando cumpre as metas da fase: uma palavra longa, algumas médias e algumas curtas, quaisquer que sejam, sempre usando a letra do meio. Depois, finalize ou continue achando palavras bônus.', accent: 'lt', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, loadOk, wordsFor, points, assign, PANGRAMS, WORDS } });
 })();

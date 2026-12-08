@@ -65,6 +65,7 @@ const contracts = {
     assert.equal(pz.words.join(), g._test.wordsFor(letters, pz.center).join(), 'no common word is missing from the answers');
     assert.ok(g.tiers[pz.t].min <= pz.words.length && pz.words.length <= g.tiers[pz.t].max, 'word count fits the tier');
     assert.ok(pz.words.every(w => !CDL.words.blocked(w)), 'no offensive or sensitive answer');
+    assert.ok(g._test.assign(g.tiers[pz.t].goals, pz.words, letters).met, 'the goals can be met with common words');
   },
   kakuro: (pz, g) => {
     const cand = g._test.startCand(pz);

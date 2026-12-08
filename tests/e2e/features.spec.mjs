@@ -106,7 +106,7 @@ test('a malformed challenge link just opens the home screen', async ({ page }) =
   await expect(page.locator('.modal')).toHaveCount(0);
 });
 
-test('Sete Letras: a rare but real word earns extra points; an offensive one earns nothing', async ({ page }) => {
+test('Sete Letras: a rare but real word counts like any other', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['letras']); await page.reload();
   await page.click('[data-daily="letras"]'); await page.waitForSelector('.lt-k');
@@ -122,14 +122,47 @@ test('Sete Letras: a rare but real word earns extra points; an offensive one ear
   });
   expect(rare).toBeTruthy();
   await page.keyboard.type(rare); await page.keyboard.press('Enter');
-  await expect(page.locator('.lt-msg')).toContainText('é rara');
-  await expect(page.locator('.lt-rare li')).toHaveCount(1);
-  await expect(page.locator('.lt-xp')).toContainText('pontos extras');
-  const p = await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).letras.xp);
-  expect(Object.values(p)[0]).toBeGreaterThan(0);
+  await expect(page.locator('.lt-msg')).toContainText('é rara, mas vale');
+  await expect(page.locator('.lt-found li.rare')).toHaveCount(1);
+  await expect(page.locator('.lt-h')).toContainText('1 palavra');
   // the same word again does not count twice
   await page.keyboard.type(rare); await page.keyboard.press('Enter');
   await expect(page.locator('.lt-msg')).toContainText('já achou');
+  expect(errors).toEqual([]);
+});
+
+test('Sete Letras: meet the goals with any words, keep going for bonus points, then finish and see every word', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['letras']); await page.reload();
+  await page.goto('./#letras'); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('.lt-k');
+  const words = await page.evaluate(() => {
+    const keys = [...document.querySelectorAll('.lt-hex .lt-k')], center = document.querySelector('.lt-k.mid').dataset.k;
+    return CDL.games.letras._test.wordsFor(keys.map(k => k.dataset.k), center).sort((a, b) => b.length - a.length);
+  });
+  await expect(page.locator('.lt-goals li')).toHaveCount(3);
+  await expect(page.locator('.lt-goals li.ok')).toHaveCount(0);
+  await expect(page.locator('#hintFree')).toBeHidden(); // no extra points yet: no free hint button
+  await expect(page.locator('.lt-end')).toBeHidden(); // nothing to finish before the goals are met
+  // the longest words first: they fill the hard goal, then the others
+  let k = 0;
+  while (!(await page.locator('#say').isVisible())) { await page.keyboard.type(words[k++]); await page.keyboard.press('Enter'); }
+  await expect(page.locator('#say')).toContainText('Metas cumpridas');
+  await expect(page.locator('.lt-goals li.ok')).toHaveCount(3);
+  expect(k).toBe(6); // Iniciante: 1 + 2 + 3 words, whichever they are
+  await expect(page.locator('.timer')).toHaveClass(/frozen/);
+  await page.getByRole('button', { name: 'Continuar procurando' }).click();
+  await expect(page.locator('#say')).toBeHidden();
+  await page.keyboard.type(words[k]); await page.keyboard.press('Enter');
+  await expect(page.locator('.lt-msg')).toContainText('bônus');
+  const xp = await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).letras.xp['0-0']);
+  expect(xp).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Finalizar fase' }).click();
+  const modal = page.locator('.modal');
+  await expect(modal).toContainText('Resolvido!');
+  await expect(modal).toContainText(`${k + 1} palavras`);
+  await expect(modal.locator('.lt-all li')).toHaveCount(words.length);
+  await expect(modal.locator('.lt-all li.miss')).toHaveCount(words.length - k - 1);
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).letras.lv['0-0'])).s).toBe(3);
   expect(errors).toEqual([]);
 });
 

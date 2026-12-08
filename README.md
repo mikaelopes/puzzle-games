@@ -28,13 +28,13 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 | Criptograma (`criptograma`) | Brazilian proverbs under a letter substitution |
 | Quente ou Frio (`quentefrio`) | Guess a secret word by its semantic "temperature" |
 | Palavra Oculta (`oculta`) | Find a 4–7 letter word from per-letter colour feedback |
-| Sete Letras (`letras`) | Find the common words seven letters spell, always using the centre one |
+| Sete Letras (`letras`) | Spell words with seven letters, always using the centre one, to meet goals by word length |
 
 - **Endless levels:** every puzzle is generated in the browser. Track levels use a fixed seed, so "Médio 7" is always the same puzzle.
 - **Guaranteed unique solutions:** Sudoku and Shikaku only accept a puzzle a logical solver can finish without guessing. Detetive checks uniqueness by exhaustive search. Ligar os pontos, Rainhas, Sol e Lua, Nonograma and Campo Minado also only accept logically solvable puzzles, and their hints use the same engine.
 - **Own data:** Conexões has 56 Portuguese categories (wordplay in the higher tiers); Quente ou Frio uses ~300 words in 8 themes, with subgroups and tags that define the "distance" between words. Palavra Oculta draws from common 4–7 letter words (Brazilian Portuguese frequency list, without plurals, names or profanity) and accepts ~63k guesses (`js/oculta-ok.js`, loaded only when the game opens).
 - **Word data and dictionary check:** Sete Letras answers are Palavra Oculta's words plus ~1,450 common words of 8+
-  letters. Any other real word the player finds is checked against a ~210k-word dictionary (`js/letras-ok.js`, loaded
+  letters. Any other real word the player types counts too, checked against a ~210k-word dictionary (`js/letras-ok.js`, loaded
   only when the game opens): lexicon entries from several Portuguese dictionaries, every verb conjugation, and plurals
   and feminines attested in a corpus. Both files are built by `node tools/build-words.mjs <dir>` from
   [fserb/pt-br](https://github.com/fserb/pt-br) (MIT). The check is offline: nothing the player types leaves the device.
@@ -42,8 +42,13 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
   answer and earn nothing when typed. Sensitive topics (serious illness such as AIDS/HIV, violence, death, drugs, hate,
   sexuality) are never an answer in Palavra Oculta or Sete Letras, but a player who types one still gets credit for a
   real word. Unit and property tests check that no answer list or generated puzzle contains a filtered word.
-- **Extra points and free hints:** a real word that is not one of the puzzle's answers earns extra points (its usual
-  score) without counting towards the goal. Extra points add up across games; every 50 (`XP_PER_HINT` in `js/app.js`)
+- **Sete Letras goals:** a level asks for a few words by length, whichever they are: one hard word (6+ or 7+ letters,
+  or the one that uses all seven letters in the top tiers), some medium (5+) and some easy (4+) ones, from 6 words in
+  Iniciante to 16 in Mestre. Meeting them wins the stars and stops the clock; the player then finishes or keeps
+  looking. Every word beyond the goals is a bonus, and the end screen lists every answer, found or missed. The
+  generator only accepts letters whose common words can meet the goals with room to spare.
+- **Extra points and free hints:** bonus words in Sete Letras earn extra points (their usual score: 1 for 4 letters,
+  one per letter above that, +7 for all seven letters). Extra points add up across games; every 50 (`XP_PER_HINT` in `js/app.js`)
   buy a free hint, usable in any game, that does not cost a star. Earned points (`xp`, best per puzzle) and spent free
   hints (`fh`) are part of the synced progress.
 - **Lessons and teaching hints:** each game has short lessons; hints say where to look and which technique applies before revealing anything.
@@ -124,7 +129,7 @@ Every push and pull request runs the whole suite in GitHub Actions; the site is 
 | Accessibility ([axe-core](https://github.com/dequelabs/axe-core)) | `npm run test:e2e` | WCAG 2.1 A/AA on every screen, light and dark mode |
 | Engagement features | `npm run test:e2e` | Streak, sharing, achievements and challenge links, end to end |
 | First-time tutorial | `npm run test:e2e` | Home order, the tutorial in front of every way into a game until it has been seen, skipping, existing players see it once, per-game stats, axe on every step |
-| Extra points and free hints | `npm run test:e2e` | A rare real word earns extra points, an offensive one nothing; free hints keep all 3 stars |
+| Sete Letras goals and free hints | `npm run test:e2e` | Any words meet the goals, bonus words earn extra points, the end screen lists every word; a rare word counts; free hints keep all 3 stars |
 | Performance budgets | `npm run test:e2e` | Home download size, what the home screen must not load, time to a playable board |
 
 `npm test` runs the first three (Node only). Rules and account tests need Java 21 for the Firestore emulator; `firebase emulators:exec` starts and stops the emulators around the run. The browser suites use [Playwright Test](https://playwright.dev) (`npx playwright install chromium` once).

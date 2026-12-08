@@ -238,9 +238,9 @@
         <div class="tools"><button type="button" class="btn pri" id="hint">Dica</button><button type="button" class="btn free-h" id="hintFree" hidden></button><button type="button" class="btn" id="undo">Desfazer</button><button type="button" class="btn" id="restart">Recomeçar</button><button type="button" class="btn ghost" id="rules">Regras</button>${tut ? '<button type="button" class="btn ghost" id="skipTut">Pular treino</button>' : ''}</div>
         ${tut ? '<div class="coach-w"><div class="coach" id="coach" role="note"><span>Travou? Toque em <b>Dica</b>: ela mostra onde olhar e explica o porquê.</span><button type="button" class="coach-x" aria-label="Fechar aviso">×</button></div></div>' : ''}
         <div class="play"><div class="board"></div><aside class="side-w"><div id="say" class="say" hidden></div><div class="side"></div></aside></div>`;
-      let time = saved ? saved.time : 0, as = saved ? saved.as : 0, done = false, saveT = 0;
+      let time = saved ? saved.time : 0, as = saved ? saved.as : 0, done = false, frozen = false, saveT = 0;
       const timerEl = $('.timer'), say = $('#say');
-      const tick = setInterval(() => { if (!done && document.visibilityState === 'visible') { time++; timerEl.textContent = fmt(time); } }, 1000);
+      const tick = setInterval(() => { if (!done && !frozen && document.visibilityState === 'visible') { time++; timerEl.textContent = fmt(time); } }, 1000);
       timerEl.textContent = fmt(time);
       const persist = () => { if (!done) Store.set(sk, { st: game.getState(), time, as }); };
       let freeNow = false;
@@ -257,6 +257,8 @@
           drawFree(); if (wallet().free > before) toast('🎁 Você ganhou uma <b>dica grátis</b>! Ela não tira estrelas.');
         },
         extras: () => wallet(),
+        // the goal is met but the player may keep playing (Sete Letras): the level's time stops here
+        goal() { frozen = true; timerEl.classList.add('frozen'); persist(); },
         // used by the toolbar button and by games' own "Recomeçar" buttons (after losing, for example)
         restart() { game.restart(); time = 0; timerEl.textContent = fmt(0); ctx.say(''); persist(); },
         save() { clearTimeout(saveT); saveT = setTimeout(persist, 300); },
@@ -266,7 +268,8 @@
           say.querySelectorAll('[data-x]').forEach(b => b.onclick = () => actions[+b.dataset.x].fn());
           if (innerWidth < 900) say.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         },
-        solved() {
+        // info: optional HTML the game adds to the win dialog (a summary, the full answer list)
+        solved(info = '') {
           if (done) return; done = true; clearInterval(tick);
           ['#hint', '#undo', '#restart'].forEach(q => { const b = $(q); if (b) b.disabled = true; }); $('#hintFree').hidden = true;
           const st = as === 0 ? 3 : as <= 2 ? 2 : 1; const P = gp(id);
@@ -278,7 +281,7 @@
           if (tut) {
             // the practice was the first level: send a player who only wanted the track on to the next one
             const d = !tut.hub && tut.mode === 'track' && tut.t === 0 && tut.l === 0 ? { mode: 'track', t: 0, l: 1 } : tut;
-            return setTimeout(() => modal(`<h2>Pronto!</h2><p>Você já sabe jogar <b>${g.name}</b>.</p>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas: <b>${as}</b></p>${achLine(unlocked)}`,
+            return setTimeout(() => modal(`<h2>Pronto!</h2><p>Você já sabe jogar <b>${g.name}</b>.</p>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas: <b>${as}</b></p>${info}${achLine(unlocked)}`,
               [{ label: 'Ver as lições', fn: () => lesson(id, Math.min(1, g.lessons.length - 1)) }, { label: destLabel(g, d), primary: true, fn: () => goDest(id, d) }]), 450);
           }
           const next = mode === 'track' ? (l + 1 < LEVELS ? [t, l + 1] : t + 1 < g.tiers.length && tierOpen(id, t + 1) ? [t + 1, 0] : null) : null;
@@ -288,7 +291,7 @@
           // better result: more stars, then less time
           const beat = vs && (st > vs.s || (st === vs.s && time < vs.time)), tie = vs && st === vs.s && time === vs.time;
           const vsHTML = vs ? `<p class="vs-res">Você: <b>${fmt(time)}</b> ${stars(st)}<br>Amigo: <b>${fmt(vs.time)}</b> ${stars(vs.s)}</p><p class="vs-verdict"><b>${tie ? 'Empate!' : beat ? 'Você venceu o desafio!' : 'Seu amigo venceu desta vez.'}</b> Compartilhe para devolver o desafio.</p>` : '';
-          setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas e verificações: <b>${as}</b></p>${st < 3 ? '<p class="small muted">Resolva sem dicas para ganhar 3 estrelas.</p>' : ''}${k ? `<p class="streak-won">🔥 <b>${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</b> de desafio do dia</p>` : ''}${vsHTML}${achLine(unlocked)}`,
+          setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Dicas e verificações: <b>${as}</b></p>${st < 3 ? '<p class="small muted">Resolva sem dicas para ganhar 3 estrelas.</p>' : ''}${k ? `<p class="streak-won">🔥 <b>${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</b> de desafio do dia</p>` : ''}${info}${vsHTML}${achLine(unlocked)}`,
             [{ label: 'Compartilhar', keep: true, fn: () => share(shareText) }, { label: 'Voltar', fn: () => { const to = fromHome ? '#inicio' : '#' + id; location.hash === to ? route() : (location.hash = to.slice(1)); } },
               next ? { label: 'Próximo nível', primary: true, fn: () => start(id, 'track', next[0], next[1]) } : { label: 'Outro jogo livre', primary: true, fn: () => start(id, 'free', t, 0, Date.now() >>> 0) }]), 450);
         }
