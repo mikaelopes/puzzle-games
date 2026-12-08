@@ -389,8 +389,21 @@
       ctx.say(msg, [{ label: 'Mostrar a resposta', fn: () => { ctx.say(`<p><b>${TECH[s.tech].name}.</b> ${U.esc(s.text)}</p>`); sel = s.place[0]; noteMode = false; hintFx = { cells: [s.place[0]], unit: s.unit }; input(s.place[1]); hintFx = { cells: [s.place[0]], unit: s.unit }; render(); } }]);
     }
     render();
+    // the last few empty cells, when every one of them follows from the others by elimination alone (js/app.js offers
+    // to fill them for free, so the end of a solved puzzle is not just typing)
+    function auto() {
+      if (vals.some((v, i) => v && v !== pz.sol[i])) return null;
+      const g = vals.slice(), out = [];
+      if (g.filter(v => !v).length > 10) return null;
+      for (let changed = true; changed;) {
+        changed = false; const c = initCands(g);
+        g.forEach((v, i) => { if (!v && c[i] && !(c[i] & (c[i] - 1))) { g[i] = Math.log2(c[i]) + 1; out.push([i, g[i]]); changed = true; } });
+      }
+      return out.length && g.every(v => v) ? out : null;
+    }
+    function fill(list) { push(); for (const [i, d] of list) { vals[i] = d; notes[i] = 0; } hintFx = null; render(); ctx.save(); if (vals.every((v, i) => v === pz.sol[i])) ctx.solved(); }
     return {
-      hint, undo() { const h = hist.pop(); if (h) { vals = h.v; notes = h.n; hintFx = null; render(); ctx.save(); } },
+      auto, fill, hint, undo() { const h = hist.pop(); if (h) { vals = h.v; notes = h.n; hintFx = null; render(); ctx.save(); } },
       restart() { reset(); render(); },
       // cells that contradict the solution: the app watches it to offer help after a run of mistakes
       wrong: () => vals.reduce((a, v, i) => a + (v && v !== pz.sol[i] ? 1 : 0), 0),

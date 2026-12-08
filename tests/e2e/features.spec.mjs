@@ -252,6 +252,23 @@ test('mistakes count for the stars; three in a row bring a warning that gives no
   const run = await savedRun(page, 'sudoku'); expect(run.as).toBe(0); expect(run.m).toBe(3);
 });
 
+test('Sudoku: when the last cells are forced, a free button fills them and the win keeps 3 stars', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['sudoku']); await page.reload();
+  await page.goto('./#sudoku'); await page.click('[data-j="0"]'); await page.waitForSelector('#hint');
+  const moves = await page.evaluate(() => {
+    const pz = CDL.games.sudoku.generate(0, CDL.U.rng(CDL.U.hashStr('sudoku:j:0')));
+    return pz.grid.map((v, i) => [v, i]).filter(([v]) => !v).map(([, i]) => [i, pz.sol[i]]);
+  });
+  for (const [i, d] of moves.slice(0, -10)) { await page.click(`.sd-grid [data-i="${i}"]`); await page.keyboard.press(String(d)); }
+  await expect(page.locator('#say')).toContainText('últimas 10 casas') // offered once at most 10 are left;
+  await page.getByRole('button', { name: 'Completar' }).click();
+  await expect(page.locator('.modal')).toContainText('Resolvido!');
+  await expect(page.locator('.modal')).toContainText('Ajudas: 0');
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).sudoku.lv['j-0'])).s).toBe(3);
+  expect(errors).toEqual([]);
+});
+
 test('journey: endless phases on a map, the chapter chest gives a free hint, the home card plays the next phase', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./'); await page.evaluate(() => {

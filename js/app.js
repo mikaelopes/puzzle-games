@@ -403,7 +403,7 @@
       // stuck helper: after a long pause the game's own clue shows up on its own, free. Showing the answer from it
       // still costs. Once per puzzle at most (none in the daily challenge or in Mestre+), so waiting does not solve it.
       const nMax = tut || k ? 0 : NUDGE.max[mode] ?? 1;
-      let idle = 0, nudges = 0, streak = 0, lastWrong = 0, nudgeNow = false, gameRef = null, offered = false;
+      let idle = 0, nudges = 0, streak = 0, lastWrong = 0, nudgeNow = false, gameRef = null, offered = false, autoOff = false;
       const tick = setInterval(() => {
         if (done || frozen || document.visibilityState !== 'visible') return;
         time++; timerEl.textContent = fmt(time);
@@ -464,6 +464,11 @@
             const w = gameRef.wrong();
             if (w > lastWrong) { if (!relax) m++; if (++streak >= NUDGE.streak && say.hidden && !done) { streak = 0; ctx.say('<p>Confira suas últimas jogadas: algo não bate.</p>'); } } else if (w < lastWrong) streak = 0;
             lastWrong = w;
+          }
+          // the rest is forced: offer to fill it, for free (once per puzzle; the button stays until used or dismissed)
+          if (gameRef && gameRef.auto && !autoOff && !done && say.hidden && !nudgeNow) {
+            const list = gameRef.auto();
+            if (list) { autoOff = true; ctx.say(`<p>Só falta o óbvio: ${list.length === 1 ? 'a última casa tem' : `as últimas ${list.length} casas têm`} uma única possibilidade.</p>`, [{ label: 'Completar', fn: () => { ctx.say(''); gameRef.fill(list); } }, { label: 'Prefiro terminar', fn: () => ctx.say('') }]); }
           }
         },
         say(html, actions = []) {

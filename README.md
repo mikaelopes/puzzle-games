@@ -53,6 +53,7 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
   a day, chests, the daily goal, event steps and Sete Letras bonus words. Replays and relax mode earn nothing.
 - **Free clue:** after a minute without moves the game offers a clue on its own (once per puzzle, never in the daily
   challenge or Mestre+). A player out of hints and stuck can swap a journey phase for a lighter one (worth up to ★★).
+- **Autocomplete:** in Sudoku, Kakuro and Contas, once the last 10 or fewer cells are all forced, a free button fills them.
 - **Replays** of a phase or level bring a new puzzle of the same size, so a known answer never buys stars.
 - **Ranking points:** only the first win of each journey phase and the first daily challenge of each day count.
 
