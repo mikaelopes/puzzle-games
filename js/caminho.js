@@ -111,7 +111,7 @@
     }
     if (wl.length) h += `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="zp-walls" aria-hidden="true">${wl.join('')}</svg>`;
     if (path.length > 1) h += `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="zp-line"><polyline points="${path.map(pt).join(' ')}" style="stroke-width:${30 / n}"/></svg>`;
-    if (opt.ghost && opt.ghost.length > 1) h += `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="zp-line ghost"><polyline points="${opt.ghost.map(pt).join(' ')}" style="stroke-width:${16 / n}"/></svg>`;
+    if (opt.ghost && opt.ghost.length > 1) h += `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="zp-line ghost"><polyline class="band" points="${opt.ghost.map(pt).join(' ')}" style="stroke-width:${40 / n}"/><polyline class="dots" points="${opt.ghost.map(pt).join(' ')}"/></svg>`;
     return h + '</div>';
   }
   const EX = (() => { // fixed 4×4 example for the lessons

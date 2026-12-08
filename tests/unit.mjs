@@ -1,6 +1,7 @@
 // Fast tests without a browser: account progress merge and generation for every game.
 // Run with: node tests/unit.mjs
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { loadCDL } from './helpers/load.mjs';
 import { createRequire } from 'node:module';
 const require_ = createRequire(import.meta.url);
@@ -45,6 +46,12 @@ ok('size limit drops old games in progress, never the progress', () => {
   const d = { p: '{}' }, t = { p: 1 }; for (let i = 0; i < 20; i++) { d['s:' + i] = JSON.stringify('x'.repeat(50000)); t['s:' + i] = i + 10; }
   const m = merge({ d, t }, null);
   assert.ok(JSON.stringify(m.d).length <= 700000); assert.ok(m.d.p); assert.ok(m.d['s:19'] && !m.d['s:0']);
+});
+
+// ---------- the catalogue the home screen reads is up to date with the game files ----------
+const { build } = await import('../tools/catalog.mjs');
+ok('js/catalogo.js matches the games (run npm run catalog)', () => {
+  assert.equal(fs.readFileSync(new URL('../js/catalogo.js', import.meta.url), 'utf8'), build());
 });
 
 // ---------- every game generates in every tier ----------

@@ -73,7 +73,8 @@
       <div class="achs">${A.map(a => `<div class="ach${a.done ? ' done' : ''}"><span class="ai" aria-hidden="true">${a.icon}</span><div><b>${a.name}</b><span class="small muted">${a.desc}</span>
         ${a.done ? '<span class="small ok">Conquistada ✓</span>' : `<div class="meter" role="img" aria-label="${a.cur} de ${a.goal}"><i style="width:${a.cur / a.goal * 100}%"></i></div><span class="small muted">${a.cur} de ${a.goal}</span>`}</div></div>`).join('')}</div></details>`;
   }
-  function leave() { app.onclick = null; if (session) { session.stop(); session = null; } }
+  let screen = 0; // bumped on every screen change, so a game still downloading does not take over a screen opened since
+  function leave() { screen++; app.onclick = null; if (session) { session.stop(); session = null; } }
 
   function streakHTML() {
     const k = streakNow();
@@ -99,7 +100,7 @@
       <section class="band games-s" aria-labelledby="h-games"><h2 id="h-games">Jogos</h2>
         <div class="games">${[...order.filter(id => tutDone(id) || hasProg(id)), ...order.filter(id => !tutDone(id) && !hasProg(id))].map(id => {
           const g = games[id], nx = nextLv(id), fresh = !tutDone(id), old = fresh && hasProg(id);
-          return `<article class="gcard${fresh ? ' fresh' : ''}" data-acc="${g.accent}"><a href="#${id}" class="gl"><div class="cover">${(CDL.covers || {})[id] || ''}<i class="tape"></i>${fresh ? `<span class="badge-new">${old ? 'Tutorial' : 'Novo'}</span>` : ''}</div><div class="gt"><h3>${g.name}</h3><p>${g.tagline}</p></div></a>
+          return `<article class="gcard${fresh ? ' fresh' : ''}" data-acc="${g.accent}" data-id="${id}"><a href="#${id}" class="gl"><div class="cover">${(CDL.covers || {})[id] || ''}<i class="tape"></i>${fresh ? `<span class="badge-new">${old ? 'Tutorial' : 'Novo'}</span>` : ''}</div><div class="gt"><h3>${g.name}</h3><p>${g.tagline}</p></div></a>
           <div class="row-btns">${fresh ? `<button type="button" class="btn pri" data-learn="${id}">${old ? 'Fazer o tutorial' : 'Aprender a jogar'}</button><span class="small muted">≈ 2 min</span>`
             : `${nx ? `<button type="button" class="btn pri" data-next="${id}">Jogar · ${nx[2]}</button>` : ''}<a class="btn" href="#${id}">${nx ? 'Abrir' : 'Abrir o jogo'}</a>`}</div></article>`;
         }).join('')}</div>
@@ -228,6 +229,20 @@
     const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => { delete loaded[src]; rej(new Error(src)); }; document.head.appendChild(el);
   }));
   const needs = g => (g.need || []).reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve());
+  // a game's code (catalogue `src`) loads the first time the player opens it; the home screen only has the catalogue
+  const chain = list => (list || []).reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve());
+  const loadGame = id => chain(games[id].src).then(() => { if (!games[id].play) throw new Error(id); });
+  const lazy = fn => (id, ...a) => {
+    if (games[id].play) return fn(id, ...a);
+    leave(); const my = screen; setAcc(games[id]);
+    app.innerHTML = `<div class="band"><p class="muted">Abrindo ${games[id].name}…</p></div>`;
+    loadGame(id).then(() => { if (my === screen) fn(id, ...a); },
+      () => { if (my === screen) app.innerHTML = `<div class="band"><p>Não consegui carregar o jogo. Verifique a conexão. <a href="#inicio">Voltar ao início</a></p></div>`; });
+  };
+  hub = lazy(hub); firstRun = lazy(firstRun); lesson = lazy(lesson); start = lazy(start);
+  // pointing at or focusing a game on the home screen starts downloading it, so it usually opens at once
+  const warm = e => { const el = e.target.closest && e.target.closest('.gcard[data-id], [data-daily]'); const id = el && (el.dataset.id || el.dataset.daily); if (id && games[id] && !games[id].play) loadGame(id).catch(() => { }); };
+  document.addEventListener('pointerover', warm, { passive: true }); document.addEventListener('focusin', warm);
   let startRun = 0; // a newer start() cancels an older one still waiting for its data
   function start(id, mode, t, l, seed, from, vs, opt = {}) {
     if (!opt.tut && !tutDone(id)) return firstRun(id, { mode, t, l, seed, from, vs });

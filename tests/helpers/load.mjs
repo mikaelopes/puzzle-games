@@ -19,8 +19,11 @@ export function loadCDL() {
     if (src === 'js/app.js') continue; // UI: needs a DOM
     vm.runInContext(fs.readFileSync(root + src, 'utf8'), ctx, { filename: src });
   }
-  // data files games load on demand (the app fetches them before the first puzzle)
-  for (const g of Object.values(ctx.CDL.games)) for (const src of g.need || []) vm.runInContext(fs.readFileSync(root + src, 'utf8'), ctx, { filename: src });
+  // each game's own scripts (listed in the catalogue, loaded when the game opens) and the data files it `need`s
+  const done = new Set();
+  const run = src => { if (done.has(src)) return; done.add(src); vm.runInContext(fs.readFileSync(root + src, 'utf8'), ctx, { filename: src }); };
+  for (const id of ctx.CDL.order) for (const src of ctx.CDL.games[id].src || []) run(src);
+  for (const g of Object.values(ctx.CDL.games)) for (const src of g.need || []) run(src);
   return ctx.CDL;
 }
 

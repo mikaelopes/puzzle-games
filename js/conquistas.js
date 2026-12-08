@@ -40,7 +40,7 @@
     { id: 'explorador', icon: '🧭', name: 'Explorador', desc: 'Resolva pelo menos um nível em 7 jogos diferentes.', test: (P, o) => [o.filter(id => lvs(P, id).length).length, 7] },
     { id: 'colecionador', icon: '🗂️', name: 'Caderno completo', desc: 'Resolva pelo menos um nível em todos os jogos.', test: (P, o) => [o.filter(id => lvs(P, id).length).length, o.length] },
     { id: 'estudioso', icon: '📚', name: 'Estudioso', desc: 'Conclua 10 lições.', test: (P, o) => [sum(o.map(id => Object.keys((P[id] && P[id].ls) || {}).length)), 10] },
-    { id: 'professor', icon: '🎓', name: 'Professor', desc: 'Conclua todas as lições de todos os jogos.', test: (P, o, G) => [sum(o.map(id => Object.keys((P[id] && P[id].ls) || {}).length)), sum(o.map(id => G[id].lessons.length))] },
+    { id: 'professor', icon: '🎓', name: 'Professor', desc: 'Conclua todas as lições de todos os jogos.', test: (P, o, G) => [sum(o.map(id => Object.keys((P[id] && P[id].ls) || {}).length)), sum(o.map(id => G[id].nLessons))] },
     { id: 'estrelas100', icon: '⭐', name: 'Cem estrelas', desc: 'Junte 100 estrelas na trilha.', test: (P, o) => [sum(allLv(P, o).map(x => x.s)), 100] },
     { id: 'estrelas500', icon: '🌟', name: 'Constelação', desc: 'Junte 500 estrelas na trilha.', test: (P, o) => [sum(allLv(P, o).map(x => x.s)), 500] },
     { id: 'semajuda', icon: '🧠', name: 'Sem ajuda', desc: 'Resolva 25 níveis sem usar dicas.', test: (P, o) => [allLv(P, o).filter(x => x.s === 3).length, 25] },

@@ -10,6 +10,7 @@
     "test:account": "firebase emulators:exec --only auth,firestore --project demo-puzzle-games \"node tests/account.emulator.e2e.cjs\"",
     "test:e2e": "playwright test",
     "qa:dashboard": "node tests/qa/dashboard.mjs",
+    "catalog": "node tools/catalog.mjs",
     "golden:update": "UPDATE_GOLDEN=1 node --test tests/property/golden.test.mjs"
   },
   "devDependencies": {

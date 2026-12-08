@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import { GAMES, unlock } from './helpers.mjs';
 
 export const BUDGET = {
-  homeKB: 600, // everything the home screen downloads (uncompressed; GitHub Pages serves it gzipped). Raised from 450 when the catalogue grew to 21 games
+  homeKB: 250, // everything the home screen downloads (uncompressed; GitHub Pages serves it gzipped). Lowered from 600 when the games started loading on demand (js/catalogo.js)
   homeReadyMs: 1500, // navigation start until the game cards are on screen
   levelReadyMs: 2500 // click on a hardest-tier level until the board is playable (puzzles are generated in the browser)
 };
@@ -34,6 +34,8 @@ test.describe('performance budgets', () => {
     expect(files.map(f => f.url).filter(u => u.includes('palavras.js'))).toEqual([]);
     // the handwriting font (Caveat) is only used inside the games, so the home screen never fetches it
     expect(files.map(f => f.url).filter(u => /fonts\.gstatic\.com\/s\/caveat/i.test(u))).toEqual([]);
+    // nor the code of any game: the catalogue (js/catalogo.js) is enough to draw the cards, a game loads when opened
+    expect(files.map(f => f.url).filter(u => /js\/(sudoku|caminho|letras|oculta|filtro|oculta-words|letras-words)\.js/.test(u))).toEqual([]);
     // signed out, the Firebase SDK is never downloaded
     expect(files.map(f => f.url).filter(u => u.includes('firebasejs'))).toEqual([]);
   });
