@@ -98,8 +98,14 @@
   // ---------- board ----------
   const TREE = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 4 11h3l-4 5h14l-4-5h3z" fill="currentColor"/><rect x="9" y="15" width="2" height="4" fill="currentColor"/></svg>';
   const TENT = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 2 17h16z" fill="currentColor"/><path d="M10 9l-3 8h6z" fill="var(--paper)"/></svg>';
+  // the rows (r0, r1…) and columns (c0, c1…) holding more tents than their number
+  function overLines(pz, st) {
+    const { n } = pz, out = new Set(), count = cells => cells.filter(i => st[i] === T).length;
+    for (let k = 0; k < n; k++) { if (count(U.range(n).map(x => k * n + x)) > pz.rows[k]) out.add('r' + k); if (count(U.range(n).map(y => y * n + k)) > pz.cols[k]) out.add('c' + k); }
+    return out;
+  }
   function boardHTML(pz, st, opt = {}) {
-    const { n } = pz, tree = new Set(pz.trees), hl = new Set(opt.hl || []), bad = new Set(opt.bad || []);
+    const { n } = pz, tree = new Set(pz.trees), hl = new Set(opt.hl || []), bad = new Set(opt.bad || []), over = opt.over || overLines(pz, st);
     let h = `<div class="bk-board" role="group" aria-label="Campo" style="--n:${n}">`;
     const count = cells => cells.filter(i => st[i] === T).length;
     for (let y = 0; y < n; y++) {
@@ -110,9 +116,9 @@
         h += `<button type="button" class="${cls.join(' ')}" data-i="${i}" aria-label="linha ${y + 1} coluna ${x + 1}: ${st[i] === G ? 'grama' : st[i] === T ? 'barraca' : 'vazia'}">${st[i] === T ? TENT : st[i] === G ? '<span>·</span>' : ''}</button>`;
       }
       const c = count(U.range(n).map(x => y * n + x));
-      h += `<span role="img" class="bk-k${c === pz.rows[y] ? ' ok' : c > pz.rows[y] ? ' over' : ''}" aria-label="linha ${y + 1}: ${pz.rows[y]} barracas">${pz.rows[y]}</span>`;
+      h += `<span role="img" class="bk-k${c === pz.rows[y] ? ' ok' : over.has('r' + y) ? ' over' : ''}" aria-label="linha ${y + 1}: ${pz.rows[y]} barracas">${pz.rows[y]}</span>`;
     }
-    for (let x = 0; x < n; x++) { const c = count(U.range(n).map(y => y * n + x)); h += `<span role="img" class="bk-k${c === pz.cols[x] ? ' ok' : c > pz.cols[x] ? ' over' : ''}" aria-label="coluna ${x + 1}: ${pz.cols[x]} barracas">${pz.cols[x]}</span>`; }
+    for (let x = 0; x < n; x++) { const c = count(U.range(n).map(y => y * n + x)); h += `<span role="img" class="bk-k${c === pz.cols[x] ? ' ok' : over.has('c' + x) ? ' over' : ''}" aria-label="coluna ${x + 1}: ${pz.cols[x]} barracas">${pz.cols[x]}</span>`; }
     return h + '<span></span></div>';
   }
 
@@ -136,7 +142,9 @@
     el.board.innerHTML = '<div class="bk-wrap"></div>';
     el.side.innerHTML = '<p class="muted small">Toque: grama, barraca, limpar. Cada árvore tem uma barraca ao lado; os números dizem quantas há em cada linha e coluna.</p>';
     const wrap = el.board.firstChild;
-    const render = () => { wrap.innerHTML = boardHTML(pz, st, { hl, bad }); };
+    // a row or column over its number turns red only once the board settles (CDL.settled)
+    const red = CDL.settled(() => render());
+    const render = (now = false) => { wrap.innerHTML = boardHTML(pz, st, { hl, bad, over: red.marks(overLines(pz, st), now) }); };
     function check() { if (U.range(N).every(i => tree.has(i) || (st[i] === T) === isTent.has(i))) { for (let i = 0; i < N; i++) if (!st[i] && !tree.has(i)) st[i] = G; render(); ctx.solved(); } }
     wrap.addEventListener('click', e => {
       const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i;
@@ -159,8 +167,8 @@
       restart() { st = new Uint8Array(N); hist = []; hl = bad = null; render(); },
       // cells that contradict the solution: the app watches it to offer help after a run of mistakes
       wrong: () => U.range(N).filter(i => st[i] && !tree.has(i) && (st[i] === T) !== isTent.has(i)).length,
-      getState: () => Array.from(st), setState(s) { if (Array.isArray(s) && s.length === N) { st = Uint8Array.from(s); render(); } },
-      destroy() { }
+      getState: () => Array.from(st), setState(s) { if (Array.isArray(s) && s.length === N) { st = Uint8Array.from(s); render(true); } },
+      destroy() { red.stop(); }
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><path d="M26 12 12 36h7l-9 13h32l-9-13h7z"/><rect x="24" y="48" width="4" height="10"/><path d="M62 40 44 76h36z" opacity=".9"/></g><path d="M62 56l-6 20h12z" fill="var(--paper,#fff)"/></svg>';

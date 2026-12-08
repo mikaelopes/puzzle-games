@@ -125,10 +125,16 @@
   const RC = ['#ffc9c9', '#ffd8a8', '#ffec99', '#c0eb75', '#96f2d7', '#a5d8ff', '#bac8ff', '#e5dbff', '#fcc2d7', '#d3f9d8'];
   const RCD = ['#6b2c2c', '#6b4320', '#5c5216', '#3d5416', '#1d5446', '#1d4566', '#2d3a70', '#4a3a6e', '#6b2a48', '#1f5230'];
   const crown = '<svg viewBox="0 0 100 100" class="qn" aria-hidden="true"><path d="M18 74 L12 30 L34 48 L50 20 L66 48 L88 30 L82 74 Z" /><rect x="18" y="78" width="64" height="9" rx="3"/></svg>';
+  // queens that attack each other
+  function clashes(pz, m) {
+    const { n, reg } = pz, qs = U.range(n * n).filter(i => m[i] === 2), bad = new Set();
+    qs.forEach(a => qs.forEach(b => { if (a < b && (attacks(n, a, b) || reg[a] === reg[b])) { bad.add(a); bad.add(b); } }));
+    return bad;
+  }
   function boardHTML(pz, st) {
     const { n, reg } = pz; let h = `<div class="qn-board" style="--n:${n}">`;
     const qs = U.range(n * n).filter(i => st.m[i] === 2);
-    const bad = new Set(); qs.forEach(a => qs.forEach(b => { if (a < b && (attacks(n, a, b) || reg[a] === reg[b])) { bad.add(a); bad.add(b); } }));
+    const bad = st.bad || clashes(pz, st.m);
     for (let i = 0; i < n * n; i++) {
       const r = (i / n) | 0, c = i % n, cls = ['qc'];
       if (!r || reg[i - n] !== reg[i]) cls.push('bt'); if (r === n - 1 || reg[i + n] !== reg[i]) cls.push('bb');
@@ -162,7 +168,9 @@
     el.board.innerHTML = '<div class="qn-wrap"></div>';
     el.side.innerHTML = '<p class="muted small">Toque: × → rainha → vazio. Casas atacadas ficam hachuradas.</p><div class="row-btns"><button type="button" class="btn" data-a="clearx">Limpar ×</button></div><p class="qn-live" aria-live="polite"></p>';
     const wrap = el.board.firstChild, live = el.side.querySelector('.qn-live');
-    function render() { wrap.innerHTML = boardHTML(pz, { m, hl, el: elim }); live.textContent = `${m.filter(v => v === 2).length} de ${n} rainhas`; }
+    // clashing queens turn red only once the board settles (CDL.settled)
+    const red = CDL.settled(() => render());
+    function render(now = false) { wrap.innerHTML = boardHTML(pz, { m, hl, el: elim, bad: red.marks(clashes(pz, m), now) }); live.textContent = `${m.filter(v => v === 2).length} de ${n} rainhas`; }
     wrap.addEventListener('click', e => {
       const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i;
       hist.push(m.slice()); m[i] = (m[i] + 1) % 3; hl = elim = null; render(); ctx.save(); check();
@@ -193,7 +201,7 @@
       restart() { m = Array(N).fill(0); hist = []; hl = elim = null; render(); },
       // cells that contradict the solution: the app watches it to offer help after a run of mistakes
       wrong: () => U.range(N).filter(i => (m[i] === 2 && !pz.sol.includes(i)) || (m[i] === 1 && pz.sol.includes(i))).length,
-      getState: () => m, setState(s) { if (Array.isArray(s) && s.length === N) { m = s; render(); } }, destroy() { }
+      getState: () => m, setState(s) { if (Array.isArray(s) && s.length === N) { m = s; render(true); } }, destroy() { red.stop(); }
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M3 45h42V3M45 45v42M45 62h42" fill="none" stroke="currentColor" stroke-width="3"/><rect x="3" y="3" width="42" height="42" fill="var(--hl)" opacity=".5"/><g fill="currentColor"><path d="M14 36 L11 15 L20 23 L24 11 L28 23 L37 15 L34 36Z"/><path d="M58 80 L55 66 L62 71 L66 62 L70 71 L77 66 L74 80Z" opacity=".6"/></g></svg>';

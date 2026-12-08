@@ -46,7 +46,15 @@ service cloud.firestore {
         && request.time < timestamp.value(k + 'T00:00:00Z') + duration.value(180, 'h');
     }
     function gameKey(k) { return k is string && k.matches('^[a-z]{2,20}$'); }
-    function validNick(v) { return v is string && v.size() >= 2 && v.size() <= 20; }
+    // Nickname: 2 to 20 Latin letters or digits, single space, dot, hyphen or underscore between them (no lookalike
+    // letters from other alphabets, invisible or direction-changing characters, or markup), and none of the worst
+    // words or staff names. js/filter.js (CDL.words.nickBlocked) is the full check; this is the backstop for writes
+    // that skip the page, so every word here must also be blocked there (tests/unit.mjs checks that).
+    function validNick(v) {
+      return v is string && v.size() >= 2 && v.size() <= 20
+        && v.matches('[\\p{Latin}0-9]([ ._-]?[\\p{Latin}0-9])+')
+        && !v.lower().replace('[ ._-]', '').matches('.*(caralh|buceta|viado|arrombad|nigger|faggot|nazista|hitler|estuprador|pedofil|admin|moderador|anthropic|cadernodelogica).*');
+    }
     // { nick, pts: total points, n: games, g: {game: points}, last: the game played last, at }; entries written
     // before `last` existed have none, and may still be renamed
     function validWeek(d) {

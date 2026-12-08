@@ -376,3 +376,34 @@ test('Sol e Lua: rule breaks turn red only after the pause, and fixed cells clea
   for (const i of row.ids) { await page.click(`.sl-wrap [data-i="${i}"]`); await page.click(`.sl-wrap [data-i="${i}"]`); }
   expect(await page.locator('.sl-wrap .bad').count()).toBe(0);
 });
+
+// the same pause for Rainhas (queens that attack each other) and Barracas (a row with too many tents)
+for (const [id, label] of [['rainhas', 'clashing queens'], ['barracas', 'a row over its number']]) {
+  test(`${id}: ${label} turn red only after the pause`, async ({ page }) => {
+    await unlock(page, id);
+    await page.goto(`./#${id}`); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('#hint');
+    const settle = await page.evaluate(() => CDL.RULES.mistakes.settle * 1000);
+    let cells, red;
+    if (id === 'rainhas') {
+      cells = ['.qc[data-i="0"]', '.qc[data-i="1"]']; red = '.qc.bad'; // two queens side by side
+    } else {
+      // the row with the fewest tents asked for, and one more tent than that
+      const pick = await page.evaluate(() => {
+        const keys = [...document.querySelectorAll('.bk-board .bk-k')], n = Math.round(Math.sqrt(document.querySelectorAll('.bk-board .bc').length));
+        let best = null;
+        for (let y = 0; y < n; y++) {
+          const want = +keys[y].textContent, free = [...document.querySelectorAll('.bk-board button.bc')].map(b => +b.dataset.i).filter(i => (i / n | 0) === y);
+          if (free.length > want && (!best || want < best.want)) best = { want, free };
+        }
+        return best.free.slice(0, best.want + 1);
+      });
+      cells = pick.map(i => `.bk-board [data-i="${i}"]`); red = '.bk-k.over';
+    }
+    for (const c of cells) { await page.click(c); await page.click(c); } // two taps: the piece
+    await expect(page.locator(red)).toHaveCount(0);
+    await page.waitForTimeout(settle + 400);
+    expect(await page.locator(red).count()).toBeGreaterThan(0);
+    // taking one away clears the red at once
+    await page.click(cells[0]); await expect(page.locator(red)).toHaveCount(0);
+  });
+}

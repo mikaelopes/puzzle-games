@@ -142,16 +142,11 @@
     el.board.innerHTML = '<div class="sl-wrap"></div>';
     el.side.innerHTML = '<p class="muted small">Toque para alternar: sol → lua → vazio. Erros de regra ficam em vermelho.</p><p class="sl-live" aria-live="polite"></p>';
     const wrap = el.board.firstChild, live = el.side.querySelector('.sl-live');
-    // rule breaks turn red only once the board settles (the same pause after which a wrong cell counts as a mistake),
-    // so tapping through sun on the way to moon does not flash red; a red cell that is fixed clears at once
-    let shown = new Set(), settleT = 0;
-    const SETTLE = CDL.RULES.mistakes.settle * 1000;
+    // rule breaks turn red only once the board settles (CDL.settled), so tapping through sun on the way to moon does
+    // not flash red
+    const red = CDL.settled(() => render());
     function render(now = false) {
-      const bad = errors(pz, g);
-      clearTimeout(settleT);
-      if (!now) { shown = new Set([...shown].filter(i => bad.has(i))); if ([...bad].some(i => !shown.has(i))) settleT = setTimeout(() => render(true), SETTLE); }
-      else shown = bad;
-      wrap.innerHTML = boardHTML(pz, g, { hl, bad: shown }); live.textContent = `${g.filter(Boolean).length} de ${N} casas`;
+      wrap.innerHTML = boardHTML(pz, g, { hl, bad: red.marks(errors(pz, g), now) }); live.textContent = `${g.filter(Boolean).length} de ${N} casas`;
     }
     wrap.addEventListener('click', e => {
       const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; if (pz.given[i]) return;
@@ -173,7 +168,7 @@
       restart() { g = pz.given.slice(); hist = []; hl = null; render(); },
       // cells that contradict the solution: the app watches it to offer help after a run of mistakes
       wrong: () => U.range(N).filter(i => g[i] && g[i] !== pz.sol[i]).length,
-      getState: () => g, setState(s) { if (Array.isArray(s) && s.length === N) { g = s; render(true); } }, destroy() { clearTimeout(settleT); }
+      getState: () => g, setState(s) { if (Array.isArray(s) && s.length === N) { g = s; render(true); } }, destroy() { red.stop(); }
     };
   }
   const thumb = `<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M45 3v84M3 45h84" stroke="currentColor" stroke-width="2"/><g fill="currentColor" stroke="currentColor"><circle cx="24" cy="24" r="8"/><g stroke-width="3" stroke-linecap="round"><path d="M24 8v4M24 36v4M8 24h4M36 24h4"/></g><path d="M71 52a13 13 0 1 0 8 20a11 11 0 0 1-8-20z" stroke="none"/></g><text x="45" y="30" font-size="14" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">×</text></svg>`;

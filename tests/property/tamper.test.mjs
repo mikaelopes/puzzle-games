@@ -11,7 +11,7 @@ import { loadCDL, canon } from '../helpers/load.mjs';
 
 const CDL = loadCDL(), { merge, mergeProg } = CDL.cloudMerge, { U, Store } = CDL;
 vm.runInNewContext(fs.readFileSync(new URL('../../js/ranking.js', import.meta.url), 'utf8'), { CDL, window: {} });
-const { weekKey, dayKey, dayScore, nickProblem } = CDL.ranking._test;
+const { weekKey, dayKey, dayScore, nickProblem, cleanNick, shownNick } = CDL.ranking._test;
 const RUNS = Number(process.env.FC_RUNS || 300);
 const J = x => JSON.parse(JSON.stringify(x)), localStorage = CDL._env.localStorage;
 
@@ -111,9 +111,44 @@ describe('storage (Store)', () => {
 describe('ranking helpers', () => {
   // equivalence classes and boundaries of a nickname
   test('nickname: 2 to 20 allowed characters', () => {
-    for (const ok of ['Ab', 'x'.repeat(20), 'Ana Lógica', 'joão_2', 'A.B-C', 'Ñandú']) assert.equal(nickProblem(ok), '', ok);
-    for (const bad of ['', 'A', 'x'.repeat(21), '<script>', 'a"b', "a'b", 'a&b', 'a/b', 'a\nb', '😀😀', ' '.repeat(3) + '‮', 'a\u0000b'])
+    assert.ok(CDL.words && CDL.words.nickBlocked, 'js/filter.js is loaded');
+    for (const ok of ['Ab', 'x'.repeat(20), 'Ana Lógica', 'joão_2', 'A.B-C', 'Ñandú', 'Rafa99', 'Viaduto']) assert.equal(nickProblem(ok), '', ok);
+    for (const bad of ['', 'A', 'x'.repeat(21), '<script>', 'a"b', "a'b", 'a&b', 'a/b', 'a\nb', '😀😀', ' '.repeat(3) + '‮', 'a\u0000b',
+      ' Ana', 'Ana ', 'A  B', 'A..B', '_Ana', 'Ana-', 'a​b', 'ab‮', 'аdmin', 'Анна', '名字', 'Ａｎａ', 'á́́b'])
       assert.notEqual(nickProblem(bad), '', JSON.stringify(bad));
+  });
+  test('nickname: insults, slurs and staff names are refused, however they are spelled', () => {
+    const bad = ['puta', 'PUTA', 'put4', 'p.u.t.a', 'p_u_t_a', 'filhodaputa', 'Caralho', 'c4r4lh0', 'karalho', 'porrrra', 'v1ado',
+      'viadinho', 'Hitler88', 'Nazista', 'nigger', 'Arrombado', 'Buceta', 'fdp', 'admin', 'Admin 2', 'Suporte Oficial', 'Moderador'];
+    for (const v of bad) assert.notEqual(nickProblem(v), '', v);
+    assert.match(nickProblem('admin'), /reservado/);
+    assert.match(nickProblem('puta'), /outro apelido/);
+    // names that merely contain a bad stem, and neutral words about who someone is, stay allowed
+    for (const v of ['Computador', 'Deputado', 'Disputa', 'Temporada', 'Viaduto', 'Babacar', 'Cunha', 'Gay Gamer', 'Lésbica Lógica',
+      'Trans Ana', 'Therapist', 'Rafa99', 'Marcos', 'Ana Paula', 'Cássio', 'Pietra'])
+      assert.equal(nickProblem(v), '', v);
+  });
+  test('nickname: the form tidies spacing and Unicode form before checking', () => {
+    assert.equal(cleanNick('  Ana \t  Lógica '), 'Ana Lógica');
+    assert.equal(cleanNick('João'), 'João'); // decomposed ã becomes one character
+    assert.equal(nickProblem(cleanNick('João')), '');
+    assert.notEqual(nickProblem('João'), '', 'a decomposed name is not stored as is');
+  });
+  test('nickname: the list hides names that would not pass now', () => {
+    assert.equal(shownNick('Ana'), 'Ana');
+    for (const v of ['puta', 'admin', '<b>x</b>', 'аdmin', 42, undefined]) assert.equal(shownNick(v), 'Jogador', String(v));
+  });
+  test('every nickname the ranking writes into the page goes through U.esc', () => {
+    const src = fs.readFileSync(new URL('../../js/ranking.js', import.meta.url), 'utf8');
+    const spots = [...src.matchAll(/\$\{([^{}]*nick[^{}]*)\}/gi)].map(m => m[1]);
+    assert.ok(spots.length >= 3);
+    for (const e of spots) assert.match(e, /U\.esc\(/, e);
+  });
+  test('nickname: every word the server refuses is also refused by the page', () => {
+    const rules = fs.readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
+    const words = rules.match(/matches\('\.\*\(([a-z|]+)\)\.\*'\)/)[1].split('|');
+    assert.ok(words.length >= 8);
+    for (const w of words) assert.notEqual(CDL.words.nickBlocked(w), '', w);
   });
   test('fuzz: an accepted nickname never contains HTML or control characters', () => {
     fc.assert(fc.property(fc.string({ maxLength: 24, unit: 'binary' }), s => nickProblem(s) !== '' || !/[<>&"'`\u0000-\u001f\u007f-\u009f‪-‮]/.test(s)), { numRuns: RUNS * 3 });

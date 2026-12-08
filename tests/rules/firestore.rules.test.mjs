@@ -171,6 +171,22 @@ describe('ranking', () => {
     // a rename cannot carry points with it
     await assertFails(setDoc(doc(ana(), W + 'ana'), week({ nick: 'Ana', pts: 31, g: { sudoku: 31 } })));
   });
+  test('the nickname must be Latin letters and digits, and not an insult or a staff name', async () => {
+    await seedAt(W + 'ana', { nick: 'Ana', pts: 30, n: 1, g: { sudoku: 30 }, at: Timestamp.now() });
+    const rename = nick => updateDoc(doc(ana(), W + 'ana'), { nick, at: serverTimestamp() });
+    for (const ok of ['Ñandú', 'joão_2', 'A.B-C', 'Viaduto', 'Computador', 'Ana Lógica'])
+      await assertSucceeds(rename(ok));
+    const bad = [
+      '<b>x</b>', 'a"b', "a'b", 'x\u0000y', 'ab‮', 'a​b', 'Ana\n', ' Ana', 'Ana ', 'A  B', 'A..B', '_Ana', 'Ana-',
+      'аdmin', 'Анна', 'ab😀', '名字', // Cyrillic lookalike, Cyrillic, emoji, Han
+      'Admin', 'ADMIN 1', 'Moderador', 'Caralho', 'c.a.r.a.l.h.o', 'Buceta', 'Hitler88', 'Nazista', 'viado'
+    ];
+    for (const nick of bad) {
+      await assertFails(rename(nick));
+      await assertFails(setDoc(doc(bia(), W + 'bia'), week({ nick })));
+      await assertFails(setDoc(doc(bia(), D + 'bia'), day({ nick })));
+    }
+  });
   test('extra fields and a client-chosen time are rejected', async () => {
     await assertFails(setDoc(doc(ana(), W + 'ana'), { ...week(), admin: true }));
     await assertFails(setDoc(doc(ana(), W + 'ana'), week({ at: old })));

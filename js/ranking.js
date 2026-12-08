@@ -14,12 +14,25 @@
   const me = () => Store.get('rank', null); // { nick } once joined; synced with the account like the rest of the progress
   // the weeks and days this device wrote to, so leaving can delete them
   const remember = (k, v) => { const L = Store.get('rkw', []); if (!L.includes(k + '/' + v)) Store.set('rkw', [...L, k + '/' + v].slice(-60)); };
-  const NICK = /^[\p{L}\p{N} ._-]{2,20}$/u;
+  // A nickname is public, so it is checked for shape and for content. Shape: 2 to 20 Latin letters (accents
+  // included), digits, space, dot, hyphen or underscore, starting and ending with a letter or digit, no two
+  // separators in a row. That rules out lookalike letters from other alphabets (a Cyrillic "а" in "admin"),
+  // invisible and direction-changing characters, combining marks piled on letters, and markup. Content: no insult,
+  // slur or name passing for the staff (CDL.words.nickBlocked, which sees through put4, p.u.t.a and words run
+  // together). firestore.rules checks the shape and the worst words again, for writes that skip this page.
+  const NICK = /^[\p{Script=Latin}\p{Nd}](?:[\p{Script=Latin}\p{Nd}]|[ ._-](?=[\p{Script=Latin}\p{Nd}])){1,19}$/u;
+  const cleanNick = v => String(v).normalize('NFC').trim().replace(/\s+/g, ' ');
   function nickProblem(v) {
-    if (!NICK.test(v)) return 'Use de 2 a 20 letras, números, espaço, ponto, hífen ou sublinhado.';
-    if (CDL.words && v.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[ ._-]+/).some(w => CDL.words.offensive(w))) return 'Escolha outro apelido.';
+    if (typeof v !== 'string' || v !== cleanNick(v) || !NICK.test(v) || /[^\x20-\x7eÀ-ɏ]/.test(v))
+      return 'Use de 2 a 20 letras, números, espaço, ponto, hífen ou sublinhado, começando e terminando com letra ou número.';
+    if (!CDL.words || !CDL.words.nickBlocked) return 'Não consegui conferir o apelido agora. Tente de novo.';
+    const b = CDL.words.nickBlocked(v);
+    if (b === 'reserved') return 'Esse apelido é reservado. Escolha outro.';
+    if (b) return 'Escolha outro apelido.';
     return '';
   }
+  // what the list shows for a name: one that would not pass the checks (written before them, or around them) is hidden
+  const shownNick = v => (CDL.words && !nickProblem(v) ? v : 'Jogador');
 
   // ---------- writing ----------
   let wait = Promise.resolve();
@@ -84,7 +97,7 @@
     app.onchange = e => { if (e.target.id === 'rk-g') { ui.game = e.target.value; list(); } };
     app.onsubmit = e => {
       if (e.target.id !== 'rk-f') return; e.preventDefault();
-      const v = e.target.nick.value.trim().replace(/\s+/g, ' '), msg = e.target.querySelector('.rk-msg'), bad = nickProblem(v);
+      const v = cleanNick(e.target.nick.value), msg = e.target.querySelector('.rk-msg'), bad = nickProblem(v);
       if (bad) { msg.textContent = bad; return; }
       const was = me(); Store.set('rank', { nick: v });
       (was ? rename(v) : Promise.resolve()).catch(() => { }).then(() => show(app));
@@ -96,8 +109,10 @@
     const el = document.getElementById('rk-join'), R = me();
     if (!can) { el.innerHTML = '<p>O ranking precisa de contas, que não estão ativas nesta versão do site.</p>'; return; }
     if (!CDL.cloud.user) { el.innerHTML = `<p>Para aparecer no ranking, entre na sua conta e escolha um apelido. Sem participar, você ainda pode ver quem está na frente.</p><div class="row-btns"><button type="button" class="btn pri" data-rk="in">Entrar para participar</button></div>`; return; }
-    const form = `<form id="rk-f" class="rk-f"${R ? ' hidden' : ''}><label>Apelido<input name="nick" maxlength="20" autocomplete="nickname" value="${R ? U.esc(R.nick) : ''}" required></label><button type="submit" class="btn pri">${R ? 'Salvar apelido' : 'Participar'}</button><p class="small rk-msg warn" aria-live="polite"></p></form>`;
-    el.innerHTML = R ? `<p>Você participa como <b>${U.esc(R.nick)}</b>. Suas vitórias somam pontos sozinhas.</p><div class="row-btns"><button type="button" class="btn" data-rk="nick">Mudar apelido</button><button type="button" class="btn ghost" data-rk="leave">Sair do ranking</button></div>${form}`
+    // a nickname chosen before the current checks may no longer pass them (and the server refuses it): ask for a new one
+    const fix = R && nickProblem(R.nick);
+    const form = `<form id="rk-f" class="rk-f"${R && !fix ? ' hidden' : ''}><label>Apelido<input name="nick" maxlength="20" autocomplete="nickname" value="${R ? U.esc(R.nick) : ''}" required></label><button type="submit" class="btn pri">${R ? 'Salvar apelido' : 'Participar'}</button><p class="small rk-msg warn" aria-live="polite"></p></form>`;
+    el.innerHTML = R ? `<p>Você participa como <b>${U.esc(R.nick)}</b>. ${fix ? 'Esse apelido não vale mais: escolha outro para continuar somando pontos.' : 'Suas vitórias somam pontos sozinhas.'}</p><div class="row-btns"><button type="button" class="btn" data-rk="nick">Mudar apelido</button><button type="button" class="btn ghost" data-rk="leave">Sair do ranking</button></div>${form}`
       : `<p>Escolha um apelido para participar. Só o apelido e os pontos aparecem para os outros jogadores, nunca seu nome ou e-mail. Você pode sair quando quiser, e seus dados do ranking são apagados.</p>${form}`;
   }
   async function list() {
@@ -110,10 +125,10 @@
       const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const val = r => day ? `${'★'.repeat(3 - Math.floor(r.g[g] / 100000))}${'☆'.repeat(Math.floor(r.g[g] / 100000))} · ${fmt(r.g[g] % 100000)}` : g ? `${r.g[g]} pts` : `${r.pts} pts · ${r.n} ${r.n === 1 ? 'partida' : 'partidas'}`;
       if (!document.getElementById('rk-list')) return;
-      box.innerHTML = rows.length ? `<ol class="rk-list">${rows.map((r, i) => `<li class="${r.id === uid ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="nk">${U.esc(r.nick)}${r.id === uid ? ' <small>(você)</small>' : ''}</span><b>${val(r)}</b></li>`).join('')}</ol>`
+      box.innerHTML = rows.length ? `<ol class="rk-list">${rows.map((r, i) => `<li class="${r.id === uid ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="nk">${U.esc(shownNick(r.nick))}${r.id === uid ? ' <small>(você)</small>' : ''}</span><b>${val(r)}</b></li>`).join('')}</ol>`
         : `<p class="muted">${day ? `Ninguém do ranking fez o desafio de ${games[g].name} hoje ainda.` : 'Ninguém pontuou nesta semana ainda.'} Que tal ser o primeiro?</p>`;
     } catch (e) { if (document.getElementById('rk-list')) box.innerHTML = '<p>Não consegui carregar o ranking. Verifique a internet e tente de novo.</p>'; }
   }
 
-  CDL.ranking = { report, show, _test: { weekKey, dayKey, dayScore, nickProblem } };
+  CDL.ranking = { report, show, _test: { weekKey, dayKey, dayScore, nickProblem, cleanNick, shownNick } };
 })();

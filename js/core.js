@@ -49,6 +49,23 @@
     // fills in the rest when it loads
     catalog(list) { for (const m of list) { games[m.id] = m; order.push(m.id); } },
     register(g) { if (!games[g.id]) order.push(g.id); games[g.id] = Object.assign(games[g.id] || {}, g, { nLessons: g.lessons.length }); },
-    U: { esc, rng, hashStr, int, pick, shuffle, weighted, range }
+    U: { esc, rng, hashStr, int, pick, shuffle, weighted, range },
+    // Marks of broken rules (cells or lines in red) that wait for the board to settle: a new mark shows only after
+    // RULES.mistakes.settle seconds without a move, so tapping through a symbol on the way to another never flashes
+    // red, while a mark the player fixed clears at once. marks(bad) returns the set to draw now; redraw() is called
+    // when the waiting marks are due. Used by Sol e Lua, Rainhas and Barracas.
+    settled(redraw) {
+      let shown = new Set(), t = 0;
+      return {
+        marks(bad, now = false) {
+          clearTimeout(t); bad = new Set(bad);
+          if (now) return (shown = bad);
+          shown = new Set([...shown].filter(k => bad.has(k)));
+          if ([...bad].some(k => !shown.has(k))) t = setTimeout(() => { shown = bad; redraw(); }, CDL.RULES.mistakes.settle * 1000);
+          return shown;
+        },
+        stop() { clearTimeout(t); }
+      };
+    }
   };
 })();
