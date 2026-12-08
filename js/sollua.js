@@ -161,6 +161,8 @@
     return {
       hint, undo() { if (hist.length) { g = hist.pop(); hl = null; render(); ctx.save(); } },
       restart() { g = pz.given.slice(); hist = []; hl = null; render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => U.range(N).filter(i => g[i] && g[i] !== pz.sol[i]).length,
       getState: () => g, setState(s) { if (Array.isArray(s) && s.length === N) { g = s; render(); } }, destroy() { }
     };
   }

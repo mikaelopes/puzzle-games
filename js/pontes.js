@@ -170,6 +170,8 @@
       hint,
       undo() { if (hist.length) { cur = hist.pop(); hl = bad = null; hiIsl = -1; render(); ctx.save(); } },
       restart() { cur = E.map(() => 0); hist = []; sel = -1; hl = bad = null; hiIsl = -1; render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => cur.filter((v, j) => v > pz.sol[j]).length,
       getState: () => cur, setState(s) { if (Array.isArray(s) && s.length === E.length) { cur = s; render(); } },
       destroy() { }
     };

@@ -155,6 +155,8 @@
     return {
       hint, undo() { if (hist.length) { g = hist.pop(); hl = new Set(); hlL = -1; render(); ctx.save(); } },
       restart() { g = Array(N).fill(0); hist = []; hl = new Set(); hlL = -1; render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => U.range(N).filter(i => (g[i] === 1 && !sol[i]) || (g[i] === 2 && sol[i])).length,
       getState: () => g, setState(s) { if (Array.isArray(s) && s.length === N) { g = s; render(); } }, destroy() { }
     };
   }

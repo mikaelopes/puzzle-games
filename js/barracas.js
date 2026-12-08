@@ -157,6 +157,8 @@
       hint,
       undo() { if (hist.length) { st = hist.pop(); hl = bad = null; render(); ctx.save(); } },
       restart() { st = new Uint8Array(N); hist = []; hl = bad = null; render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => U.range(N).filter(i => st[i] && !tree.has(i) && (st[i] === T) !== isTent.has(i)).length,
       getState: () => Array.from(st), setState(s) { if (Array.isArray(s) && s.length === N) { st = Uint8Array.from(s); render(); } },
       destroy() { }
     };

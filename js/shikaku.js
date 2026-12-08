@@ -279,6 +279,8 @@
     return {
       hint, undo() { if (hist.length) { rects = hist.pop(); hintFx = null; render(); ctx.save(); } },
       restart() { rects = []; hist = []; hintFx = null; render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => rects.filter(R => !pz.sol.some(S => same(S, R))).length,
       getState: () => rects, setState(s) { if (Array.isArray(s)) { rects = s; render(); } }, destroy() { }
     };
   }

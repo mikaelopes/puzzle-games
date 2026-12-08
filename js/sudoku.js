@@ -391,6 +391,8 @@
     return {
       hint, undo() { const h = hist.pop(); if (h) { vals = h.v; notes = h.n; hintFx = null; render(); ctx.save(); } },
       restart() { reset(); render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => vals.reduce((a, v, i) => a + (v && v !== pz.sol[i] ? 1 : 0), 0),
       getState: () => ({ v: vals, n: notes }), setState(s) { if (s && s.v) { vals = s.v; notes = s.n; render(); } },
       destroy() { document.removeEventListener('keydown', onKey); }
     };

@@ -190,6 +190,8 @@
     return {
       hint, undo() { if (hist.length) { m = hist.pop(); hl = elim = null; render(); ctx.save(); } },
       restart() { m = Array(N).fill(0); hist = []; hl = elim = null; render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => U.range(N).filter(i => (m[i] === 2 && !pz.sol.includes(i)) || (m[i] === 1 && pz.sol.includes(i))).length,
       getState: () => m, setState(s) { if (Array.isArray(s) && s.length === N) { m = s; render(); } }, destroy() { }
     };
   }

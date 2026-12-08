@@ -57,6 +57,12 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
   one per letter above that, +7 for all seven letters). Extra points add up across games; every 50 (`XP_PER_HINT` in `js/app.js`)
   buy a free hint, usable in any game, that does not cost a star. Earned points (`xp`, best per puzzle) and spent free
   hints (`fh`) are part of the synced progress.
+- **Help when a player is stuck:** after 60 seconds without touching the game (120 for the second time), or three
+  moves in a row that contradict the solution, the game's own hint shows up on its own, marked "Sugestão grátis": it
+  does not cost a star. At most two per puzzle, none in the tutorial practice, never on top of a hint already on
+  screen. Mistakes are counted by games that know their solution (`wrong()`: Sudoku, Ligar os pontos, Rainhas, Sol e
+  Lua, Nonograma, Kakuro, Contas, Cruzadas, Barracas, Batalha Naval, Pontes, Shikaku); the pause works in every game.
+  Thresholds: `NUDGE` in `js/app.js`.
 - **Lessons and teaching hints:** each game has short lessons; hints say where to look and which technique applies before revealing anything.
 - **Progress:** 5 tiers × 12 levels per game, stars (3 without hints), a daily challenge, autosave.
 
@@ -135,6 +141,7 @@ Every push and pull request runs the whole suite in GitHub Actions; the site is 
 | Accessibility ([axe-core](https://github.com/dequelabs/axe-core)) | `npm run test:e2e` | WCAG 2.1 A/AA on every screen, light and dark mode |
 | Engagement features | `npm run test:e2e` | Streak, sharing, achievements and challenge links, end to end |
 | First-time tutorial | `npm run test:e2e` | Home order, the tutorial in front of every way into a game until it has been seen, skipping, existing players see it once, per-game stats, axe on every step |
+| Stuck helper | `npm run test:e2e` | A minute without moves, or three wrong moves in a row, brings a free suggestion; the hint count stays at zero |
 | Sete Letras goals and free hints | `npm run test:e2e` | Any words meet the goals, bonus words earn extra points, the end screen lists every word; a rare word counts; free hints keep all 3 stars |
 | Performance budgets | `npm run test:e2e` | Home download size, what the home screen must not load, time to a playable board |
 

@@ -162,6 +162,8 @@
     render();
     return {
       hint, undo() { if (hist.length) { ent = hist.pop(); bad.clear(); render(); ctx.save(); } }, restart() { ent = Array(w * h).fill(''); hist = []; bad.clear(); revealed.clear(); render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => ent.filter((L, i) => L && L !== pz.sol[i]).length,
       getState: () => ({ e: ent, r: [...revealed] }), setState(s) { if (s && s.e) { ent = s.e; revealed = new Set(s.r); render(); } },
       destroy() { document.removeEventListener('keydown', onKey); }
     };

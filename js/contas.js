@@ -188,6 +188,8 @@
       hint,
       undo() { if (hist.length) { vals = hist.pop(); hl = null; render(); ctx.save(); } },
       restart() { vals = Array(N).fill(0); hist = []; hl = null; render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => U.range(N).filter(i => vals[i] && vals[i] !== pz.sol[i]).length,
       getState: () => vals, setState(s) { if (Array.isArray(s) && s.length === N) { vals = s; render(); } },
       destroy() { document.removeEventListener('keydown', onKey); }
     };

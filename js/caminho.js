@@ -188,6 +188,8 @@
     return {
       hint, undo() { if (hist.length) { path = hist.pop(); ghost = null; hl = null; render(); ctx.save(); } },
       restart() { path = [nums.indexOf(1)]; hist = []; ghost = null; hl = null; render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => (() => { let k = 0; while (k < path.length && path[k] === pz.path[k]) k++; return path.length - k; })(),
       getState: () => path, setState(s) { if (Array.isArray(s) && s[0] === nums.indexOf(1)) { path = s; render(); } }, destroy() { }
     };
   }

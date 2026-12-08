@@ -229,6 +229,8 @@
       hint,
       undo() { if (hist.length) { vals = hist.pop(); hl = null; render(); ctx.save(); } },
       restart() { vals = fresh(); hist = []; hl = null; render(); },
+      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
+      wrong: () => white.filter(i => vals[i] && vals[i] !== pz.sol[i]).length,
       getState: () => vals, setState(s) { if (Array.isArray(s) && s.length === n * n) { vals = s; render(); } },
       destroy() { document.removeEventListener('keydown', onKey); }
     };

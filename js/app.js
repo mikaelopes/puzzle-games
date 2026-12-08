@@ -51,6 +51,8 @@
   // Every XP_PER_HINT of them buys a free hint, in any game, that does not cost stars; spent hints are kept by id (fh)
   // so two devices spending at the same time both count.
   const XP_PER_HINT = 50;
+  // automatic suggestion: seconds without touching the game before the 1st and the 2nd, mistakes in a row, and how many
+  const NUDGE = { idle: [60, 120], streak: 3, max: 2 };
   function wallet() {
     let total = 0, spent = 0;
     for (const id in prog) { const P = prog[id] || {}; for (const v of Object.values(P.xp || {})) total += v; spent += Object.keys(P.fh || {}).length; }
@@ -249,13 +251,31 @@
         <div class="play"><div class="board"></div><aside class="side-w"><div id="say" class="say" hidden></div><div class="side"></div></aside></div>`;
       let time = saved ? saved.time : 0, as = saved ? saved.as : 0, done = false, frozen = false, saveT = 0;
       const timerEl = $('.timer'), say = $('#say');
-      const tick = setInterval(() => { if (!done && !frozen && document.visibilityState === 'visible') { time++; timerEl.textContent = fmt(time); } }, 1000);
+      // stuck helper: after a long pause, or a run of moves that contradict the solution, the game's own hint shows up
+      // on its own, free (it does not cost a star). At most NUDGE.max per puzzle, so waiting is not a way to solve it.
+      let idle = 0, nudges = 0, streak = 0, lastWrong = 0, nudgeNow = false, gameRef = null;
+      const tick = setInterval(() => {
+        if (done || frozen || document.visibilityState !== 'visible') return;
+        time++; timerEl.textContent = fmt(time);
+        if (++idle >= NUDGE.idle[Math.min(nudges, NUDGE.idle.length - 1)]) nudge('idle');
+      }, 1000);
+      const active = () => { idle = 0; };
+      document.addEventListener('pointerdown', active, true); document.addEventListener('keydown', active, true);
+      function nudge(why) {
+        idle = 0; streak = 0;
+        if (!gameRef || done || frozen || tut || nudges >= NUDGE.max || !say.hidden) return; // a hint already on screen: leave it
+        nudges++; nudgeNow = true;
+        try { gameRef.hint(); } finally { nudgeNow = false; }
+        if (say.hidden) return; // the game had nothing to suggest
+        say.insertAdjacentHTML('afterbegin', `<p class="nudge-h"><b>💡 Sugestão grátis.</b> ${why === 'idle' ? 'Parece que você parou para pensar.' : 'As últimas jogadas não batem com a solução.'} Ela não tira estrelas.</p>`);
+      }
       timerEl.textContent = fmt(time);
       const persist = () => { if (!done) Store.set(sk, { st: game.getState(), time, as }); };
       let freeNow = false;
       const ctx = {
         // a hint asked through "Dica grátis" is paid with extra points instead of stars
         assist() {
+          if (nudgeNow) return; // the automatic suggestion is free
           if (freeNow) { freeNow = false; const P = gp(id); P.fh = { ...(P.fh || {}), [`${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`]: 1 }; saveProg(); drawFree(); toast('Dica grátis usada: ela não tira estrelas.'); return; }
           as++; persist();
         },
@@ -270,7 +290,15 @@
         goal() { frozen = true; timerEl.classList.add('frozen'); persist(); },
         // used by the toolbar button and by games' own "Recomeçar" buttons (after losing, for example)
         restart() { game.restart(); time = 0; timerEl.textContent = fmt(0); ctx.say(''); persist(); },
-        save() { clearTimeout(saveT); saveT = setTimeout(persist, 300); },
+        save() {
+          clearTimeout(saveT); saveT = setTimeout(persist, 300);
+          // games that know their solution report how many cells contradict it: a move that adds one is a mistake
+          if (gameRef && gameRef.wrong && !nudgeNow) {
+            const w = gameRef.wrong();
+            if (w > lastWrong) { if (++streak >= NUDGE.streak) nudge('errors'); } else streak = 0;
+            lastWrong = w;
+          }
+        },
         say(html, actions = []) {
           if (!html) { say.hidden = true; say.innerHTML = ''; return; }
           say.hidden = false; say.innerHTML = `<div>${html}</div>${actions.length ? `<div class="row-btns">${actions.map((a, k) => `<button type="button" class="btn ${k ? '' : 'pri'}" data-x="${k}">${a.label}</button>`).join('')}</div>` : ''}`;
@@ -307,6 +335,7 @@
       };
       const game = g.play({ board: $('.board'), side: $('.side') }, pz, ctx);
       if (saved && saved.st) game.setState(saved.st);
+      gameRef = game; lastWrong = game.wrong ? game.wrong() : 0;
       $('#hint').onclick = () => game.hint();
       const freeB = $('#hintFree');
       function drawFree() { const w = wallet(); freeB.hidden = !w.free || done; freeB.textContent = `Dica grátis (${w.free})`; freeB.setAttribute('aria-label', `Dica grátis, não tira estrelas: ${w.free} disponíve${w.free === 1 ? 'l' : 'is'}`); }
@@ -328,7 +357,7 @@
       // restarting clears the board and the timer; hints already used still count for the stars
       $('#restart').onclick = () => modal('<h2>Recomeçar?</h2><p>Tudo o que você preencheu neste quebra-cabeça será apagado e o tempo volta a zero.</p>', [{ label: 'Cancelar' }, { label: 'Recomeçar', primary: true, fn: () => ctx.restart() }]);
       $('#rules').onclick = () => modal(`<h2>Regras: ${g.name}</h2>${g.lessons[0].pages[0].html}`, [{ label: 'Abrir a escola', fn: () => lesson(id, 0) }, { label: 'Fechar', primary: true }]);
-      session = { stop() { clearInterval(tick); persist(); game.destroy(); } };
+      session = { stop() { clearInterval(tick); document.removeEventListener('pointerdown', active, true); document.removeEventListener('keydown', active, true); persist(); game.destroy(); } };
       scrollTo(0, 0);
     }, 30), () => { if (run === startRun) app.innerHTML = `<div class="band"><p>Não consegui carregar o jogo. Verifique a conexão. <a href="#${id}">Voltar</a></p></div>`; });
   }

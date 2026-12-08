@@ -180,3 +180,40 @@ test('every 50 extra points buy a free hint, in any game, that does not cost sta
   const fh = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('cdl:p')).luzes.fh || {}).length);
   expect(fh).toBe(3); // the Iniciante panel takes three touches
 });
+
+// stuck helper: a long pause or a run of mistakes brings the game's own hint, free (js/app.js, NUDGE)
+const savedRun = (page, id) => page.evaluate(id => { const k = Object.keys(localStorage).find(k => k.includes(`s:${id}:`)); return k && JSON.parse(localStorage.getItem(k)); }, id);
+test('a player who stops for a minute gets a free suggestion, twice at most', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install();
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['luzes']); await page.reload();
+  await page.goto('./#luzes'); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
+  await page.clock.runFor(50_000);
+  await expect(page.locator('#say')).toBeHidden(); // not yet
+  await page.clock.runFor(11_000);
+  await expect(page.locator('#say .nudge-h')).toContainText('Sugestão grátis');
+  await expect(page.locator('#say')).toContainText('parou para pensar');
+  // the suggestion stays until the player moves on: no second one on top of it
+  await page.clock.runFor(200_000);
+  await expect(page.locator('#say .nudge-h')).toHaveCount(1);
+  await page.goto('./#inicio'); // leaving saves the game
+  expect((await savedRun(page, 'luzes')).as).toBe(0); // no hint counted: the stars are intact
+  expect(errors).toEqual([]);
+});
+
+test('three wrong moves in a row bring a free suggestion that points at the mistake', async ({ page }) => {
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['sudoku']); await page.reload();
+  await page.goto('./#sudoku'); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
+  const moves = await page.evaluate(() => {
+    const pz = CDL.games.sudoku.generate(0, CDL.U.rng(CDL.U.hashStr('sudoku:0:0')));
+    return pz.grid.map((v, i) => [v, i]).filter(([v]) => !v).slice(0, 3).map(([, i]) => [i, pz.sol[i] % 9 + 1]); // a digit that is not the answer
+  });
+  for (const [k, [i, d]] of moves.entries()) {
+    await page.click(`.sd-grid [data-i="${i}"]`); await page.keyboard.press(String(d));
+    if (k < 2) await expect(page.locator('#say')).toBeHidden();
+  }
+  await expect(page.locator('#say .nudge-h')).toContainText('não batem com a solução');
+  await expect(page.locator('#say')).toContainText('não faz parte da solução');
+  await page.goto('./#inicio');
+  expect((await savedRun(page, 'sudoku')).as).toBe(0);
+});
