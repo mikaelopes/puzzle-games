@@ -6,7 +6,7 @@
 <title>Caderno de Lógica</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a personal puzzle notebook, calm and precise, that teaches without hurry.
    IDEA: the printed exercise page: crisp ink grids with yellow highlighter on top.
@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#f6f6f3,#111216);--paper:light-dark(#ffffff,#1b1c22);--ink:light-dark(#16171c,#ecedf1);
   --mute:light-dark(#5b5e6c,#a6a9b6);--line:light-dark(#d7d8de,#363842);--hl:light-dark(#ffe066,#7a6200);
-  --bad:light-dark(#d6336c,#ff6b9a);--good:light-dark(#2b8a3e,#69db7c);--acc:light-dark(#16171c,#ecedf1)}
+  --bad:light-dark(#d6336c,#ff6b9a);--good:light-dark(#2b8a3e,#69db7c);--acc:light-dark(#16171c,#ecedf1);--hand:Caveat,"Segoe Print","Bradley Hand",cursive}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 [data-acc=sd]{--acc:light-dark(#2453c9,#86a8ff)}[data-acc=sk]{--acc:light-dark(#c93c1b,#ff8f73)}
 [data-acc=dt]{--acc:light-dark(#7136b8,#bd97ff)}[data-acc=cw]{--acc:light-dark(#0a7f73,#4fd1c0)}
@@ -69,6 +69,15 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .gcard .row-btns{margin-top:auto;padding-top:14px;align-items:center}
 .thumb{position:relative}.badge-new{position:absolute;top:-8px;left:-8px;background:var(--acc);color:var(--paper);font:800 12px/1 Archivo,sans-serif;padding:4px 7px;border-radius:999px;letter-spacing:.02em}
 .gcard.fresh{box-shadow:4px 4px 0 var(--line)}
+.gcard{padding:12px 12px 16px}.gcard .gl{flex-direction:column;align-items:stretch;gap:12px}.gcard .gt{padding:0 6px}.gcard .row-btns{padding:12px 6px 0}
+.cover{position:relative;height:118px;border:2px solid var(--ink);border-radius:11px;background:color-mix(in srgb,var(--acc) 13%,var(--paper));overflow:visible}
+.cover .cv{position:absolute;inset:0;width:100%;height:100%;border-radius:9px}
+.cover .tape{position:absolute;top:-10px;right:22px;width:62px;height:20px;background:color-mix(in srgb,var(--hl) 75%,transparent);transform:rotate(4deg);border-radius:2px}
+.cover .badge-new{top:-10px;left:-8px}.gcard:hover .cover .cv{transform:scale(1.02)}.cover .cv{transition:transform .2s}
+.cv text{font-family:Archivo,system-ui,sans-serif;font-weight:800}
+.cv .a{fill:var(--acc)}.cv .l{fill:color-mix(in srgb,var(--acc) 40%,var(--paper))}.cv .a2{fill:color-mix(in srgb,var(--acc) 65%,var(--paper))}.cv .k{fill:var(--ink)}.cv .k2{fill:color-mix(in srgb,var(--ink) 25%,var(--paper))}.cv .w{fill:var(--paper)}.cv .hl{fill:var(--hl);opacity:.8}
+.cv .o{stroke:var(--ink);stroke-width:2;stroke-linejoin:round}.cv .n{fill:none}.cv .a-s{stroke:var(--acc);stroke-linecap:round;stroke-linejoin:round}.cv .w-s{stroke:var(--paper);stroke-linecap:round}
+@media (prefers-reduced-motion:reduce){.cover .cv{transition:none}}
 .games-s{padding-top:8px}.games-s>h2,.daily h2{margin:0 0 14px}
 .hero.band{padding-bottom:12px}.hero .acct{margin-top:10px}
 .daily-h{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:flex-start;margin-bottom:8px}.daily-h h2{margin:0}.daily-h .streak{margin:0;max-width:440px}
@@ -471,6 +480,17 @@ details.ach-band summary h2{margin:0}.ach-more{color:var(--acc);font-weight:700;
 .toast.on{transform:translate(-50%,0)}
 .share-txt{width:100%;font:15px/1.4 ui-monospace,monospace;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);resize:none}
 /* modal */
+/* "Caderno" style: the player's own entries in handwriting, highlighter selection, tape on the board, stamped stars */
+.sd-grid .c:not(.given):not(.hl-p) .v{font:700 1.22em/1 var(--hand)}
+.sd-grid .sel{background:linear-gradient(transparent 14%,var(--hl) 14% 86%,transparent 86%)}
+.kc:not(.giv){font:700 calc(var(--cs) * .66)/1 var(--hand)}
+.ctc{font:700 calc(var(--cs) * .6)/1 var(--hand)}
+.cc{font-family:var(--hand);font-size:calc(min(94vw,calc(var(--w) * 44px),560px) / var(--w) * .66)}.cc sup{font-family:Archivo,sans-serif}
+.zp-line polyline{stroke:color-mix(in srgb,var(--acc) 85%,transparent)}
+.board{position:relative}.board::before{content:"";position:absolute;top:-9px;left:30px;width:86px;height:22px;background:color-mix(in srgb,var(--hl) 70%,transparent);transform:rotate(-3deg);z-index:6;pointer-events:none;border-radius:2px}
+.sheet>.stars{display:flex;width:max-content;margin:6px auto 10px;padding:12px 16px;gap:4px;font-size:30px;border:3px double var(--acc);border-radius:999px;transform:rotate(-6deg);outline:2px dashed color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:4px}
+.sheet>.stars i.on{color:var(--acc)}
+@media(prefers-reduced-motion:no-preference){.sheet>.stars{animation:stamp .35s .15s cubic-bezier(.3,1.6,.6,1) both}@keyframes stamp{from{transform:rotate(-6deg) scale(1.8);opacity:0}}}
 .modal{position:fixed;inset:0;background:rgba(10,10,15,.5);display:grid;place-items:center;padding:16px;z-index:50}
 .sheet{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:16px;padding:22px;max-width:440px;width:100%;box-shadow:6px 6px 0 var(--acc);max-height:90vh;overflow:auto}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:pop .25s ease-out}@keyframes pop{from{transform:translateY(12px) scale(.97);opacity:0}}}
@@ -508,6 +528,7 @@ details.ach-band summary h2{margin:0}.ach-more{color:var(--acc);font-weight:700;
 <script src="js/letras-words.js"></script>
 <script src="js/letras.js"></script>
 <script src="js/conquistas.js"></script>
+<script src="js/capas.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

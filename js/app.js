@@ -99,7 +99,7 @@
       <section class="band games-s" aria-labelledby="h-games"><h2 id="h-games">Jogos</h2>
         <div class="games">${[...order.filter(id => tutDone(id) || hasProg(id)), ...order.filter(id => !tutDone(id) && !hasProg(id))].map(id => {
           const g = games[id], nx = nextLv(id), fresh = !tutDone(id), old = fresh && hasProg(id);
-          return `<article class="gcard${fresh ? ' fresh' : ''}" data-acc="${g.accent}"><a href="#${id}" class="gl"><div class="thumb">${g.thumb}${fresh ? `<span class="badge-new">${old ? 'Tutorial' : 'Novo'}</span>` : ''}</div><div><h3>${g.name}</h3><p>${g.tagline}</p></div></a>
+          return `<article class="gcard${fresh ? ' fresh' : ''}" data-acc="${g.accent}"><a href="#${id}" class="gl"><div class="cover">${(CDL.covers || {})[id] || ''}<i class="tape"></i>${fresh ? `<span class="badge-new">${old ? 'Tutorial' : 'Novo'}</span>` : ''}</div><div class="gt"><h3>${g.name}</h3><p>${g.tagline}</p></div></a>
           <div class="row-btns">${fresh ? `<button type="button" class="btn pri" data-learn="${id}">${old ? 'Fazer o tutorial' : 'Aprender a jogar'}</button><span class="small muted">≈ 2 min</span>`
             : `${nx ? `<button type="button" class="btn pri" data-next="${id}">Jogar · ${nx[2]}</button>` : ''}<a class="btn" href="#${id}">${nx ? 'Abrir' : 'Abrir o jogo'}</a>`}</div></article>`;
         }).join('')}</div>

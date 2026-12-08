@@ -101,6 +101,13 @@ No dependencies and no build step: open `index.html` or serve the folder (`pytho
 - `js/core.js`: seeded RNG, helpers, `Store` (all persistence goes through it) and the game registry.
 - `js/<game>.js`: one file per game, registering `{id, name, tagline, accent, thumb, tiers, lessons, generate(tier, rng), play(el, puzzle, ctx)}`.
 - `js/app.js`: screens, routing, timer, hints panel, win dialog.
+- `js/capas.js`: the illustrated covers on the home cards (`CDL.covers`), small inline SVGs coloured by CSS variables so they follow each game's accent and dark mode.
+
+## Visual style ("Caderno ilustrado")
+
+- Home cards show an illustrated cover with a strip of tape. The covers use only the Archivo font, so the home screen never downloads the handwriting font (checked by the performance suite).
+- Inside the games, what the player writes uses the Caveat handwriting font (`--hand`): Sudoku digits, Kakuro, Contas and crossword letters. Printed clues and given numbers stay in Archivo.
+- The selected Sudoku cell is marked like a highlighter, each board has a strip of tape, the Ligar os pontos line is slightly translucent like a marker, and the win dialog shows the stars as a stamp.
 - `js/cloud.js`: sign-in and progress sync (see below).
 
 Game ids and `localStorage` keys (`cdl:*`) are part of saved data and URLs, so they stay as they are even though they are Portuguese words.

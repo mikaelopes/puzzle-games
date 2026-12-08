@@ -32,6 +32,8 @@ test.describe('performance budgets', () => {
     expect(files.map(f => f.url).filter(u => u.includes('letras-ok'))).toEqual([]);
     // nor the crossword bank (~50 KB), loaded when the crosswords open
     expect(files.map(f => f.url).filter(u => u.includes('palavras.js'))).toEqual([]);
+    // the handwriting font (Caveat) is only used inside the games, so the home screen never fetches it
+    expect(files.map(f => f.url).filter(u => /fonts\.gstatic\.com\/s\/caveat/i.test(u))).toEqual([]);
     // signed out, the Firebase SDK is never downloaded
     expect(files.map(f => f.url).filter(u => u.includes('firebasejs'))).toEqual([]);
   });
