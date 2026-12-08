@@ -82,59 +82,127 @@ describe('other collections', () => {
 });
 
 describe('ranking', () => {
-  const W = 'rk/2026-12-07/p/', D = 'rd/2026-12-08/p/';
-  const week = (o = {}) => ({ nick: 'Ana', pts: 30, n: 1, g: { sudoku: 30 }, at: serverTimestamp(), ...o });
+  // the current week (its Monday) and day, as the client computes them; the rules take writes only there
+  const iso = d => d.toISOString().slice(0, 10), DAY = 864e5, now = new Date();
+  const monday = d => { const x = new Date(d); x.setUTCHours(12, 0, 0, 0); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return iso(x); };
+  const WK = monday(now), TD = iso(now);
+  const W = `rk/${WK}/p/`, D = `rd/${TD}/p/`;
+  // `last`: the game this write adds; by default the last key of g, as the client writes it
+  const lastOf = o => Object.keys(o.g || {}).at(-1) || 'sudoku';
+  const week = (o = {}) => ({ nick: 'Ana', pts: 30, n: 1, g: { sudoku: 30 }, last: lastOf(o), at: serverTimestamp(), ...o });
+  const day = (o = {}) => ({ nick: 'Ana', g: { sudoku: 95 }, last: lastOf(o), at: serverTimestamp(), ...o });
   const old = Timestamp.fromDate(new Date(Date.now() - 60000));
   const seedAt = (path, data) => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), path), data));
+  const cai = () => env.authenticatedContext('cai').firestore();
   test('anyone can read the ranking, even signed out', async () => {
     await seedAt(W + 'ana', { nick: 'Ana', pts: 30, n: 1, g: {}, at: old });
-    await assertSucceeds(getDocs(collection(anon(), 'rk/2026-12-07/p')));
+    await assertSucceeds(getDocs(collection(anon(), `rk/${WK}/p`)));
     await assertSucceeds(getDoc(doc(anon(), D + 'ana')));
   });
-  test('a player joins with one game worth at most 100 points', async () => {
-    await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week()));
-    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 101 })));
+  // boundary values of the first game: 1 and 100 points pass, 0 and 101 do not
+  test('a player joins with one game worth 1 to 100 points', async () => {
+    await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week({ pts: 100, g: { sudoku: 100 } })));
+    await assertSucceeds(setDoc(doc(cai(), W + 'cai'), week({ nick: 'Cai', pts: 1, g: { sudoku: 1 } })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 101, g: { sudoku: 101 } })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 0, g: { sudoku: 0 } })));
     await assertFails(setDoc(doc(bia(), W + 'bia'), week({ g: { sudoku: 30, kakuro: 1 } })));
     await assertFails(setDoc(doc(bia(), W + 'bia'), week({ n: 5 })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ n: 0 })));
+  });
+  test('tampering: the game score must equal the points, and be a game id', async () => {
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 30, g: { sudoku: 99999 } })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 30, g: { sudoku: '30' } })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 30.5, g: { sudoku: 30.5 } })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 30, g: { '<img src=x>': 30 } })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ pts: 30, g: { Sudoku: 30 } })));
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ nick: 7 })));
   });
   test('nobody writes another player\'s entry, and signed-out visitors write nothing', async () => {
     await assertFails(setDoc(doc(ana(), W + 'bia'), week()));
     await assertFails(setDoc(doc(anon(), W + 'ana'), week()));
+    await seedAt(W + 'bia', { nick: 'Bia', pts: 30, n: 1, g: { sudoku: 30 }, at: old });
+    await assertFails(updateDoc(doc(ana(), W + 'bia'), { nick: 'Hacker', at: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(ana(), W + 'bia')));
   });
   test('each game adds one to n and at most 100 points, one game at a time, not faster than every 10 seconds', async () => {
     await seedAt(W + 'ana', { nick: 'Ana', pts: 30, n: 1, g: { sudoku: 30 }, at: old });
-    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 200, n: 2 })));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 200, n: 2, g: { sudoku: 200 } })));
     await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 70, n: 2, g: { sudoku: 50, kakuro: 20 } })));
-    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 60, n: 3 })));
-    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 10, n: 2 })));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 60, n: 3, g: { sudoku: 60 } })));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 10, n: 2, g: { sudoku: 10 } })));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 30, n: 2 }))); // a game worth nothing
     await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week({ pts: 70, n: 2, g: { sudoku: 70 } })));
-    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 100, n: 3 }))); // too soon after the last one
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 100, n: 3, g: { sudoku: 100 } }))); // too soon after the last one
+  });
+  test('tampering: the points of a game go to that game only, and no game\'s score is lowered or removed', async () => {
+    await seedAt(W + 'ana', { nick: 'Ana', pts: 50, n: 2, g: { sudoku: 30, kakuro: 20 }, at: old });
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 80, n: 3, g: { sudoku: 90, kakuro: 20 } }))); // +60 on the game, +30 total
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 80, n: 3, g: { sudoku: 30, kakuro: 20, minado: 99 } })));
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 80, n: 3, g: { sudoku: 60 } }))); // kakuro removed
+    await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week({ pts: 80, n: 3, g: { sudoku: 30, kakuro: 20, minado: 30 } })));
   });
   test('at most 300 games a week', async () => {
-    await seedAt(W + 'ana', { nick: 'Ana', pts: 9000, n: 300, g: { sudoku: 9000 }, at: old });
-    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ pts: 9030, n: 301, g: { sudoku: 9030 } })));
+    await seedAt(W + 'ana', { nick: 'Ana', pts: 9000, n: 299, g: { sudoku: 9000 }, at: old });
+    await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week({ pts: 9030, n: 300, g: { sudoku: 9030 } })));
+    await seedAt(W + 'bia', { nick: 'Bia', pts: 9000, n: 300, g: { sudoku: 9000 }, at: old });
+    await assertFails(setDoc(doc(bia(), W + 'bia'), week({ nick: 'Bia', pts: 9030, n: 301, g: { sudoku: 9030 } })));
+  });
+  test('tampering: only the current week takes games, and the key must be its Monday', async () => {
+    const next = monday(new Date(Date.now() + 7 * DAY)), last = monday(new Date(Date.now() - 7 * DAY));
+    await assertFails(setDoc(doc(ana(), `rk/${next}/p/ana`), week()));
+    await assertFails(setDoc(doc(ana(), `rk/${last}/p/ana`), week()));
+    await assertFails(setDoc(doc(ana(), `rk/${iso(new Date(Date.parse(WK) + DAY))}/p/ana`), week())); // a Tuesday
+    await assertFails(setDoc(doc(ana(), 'rk/2026-13-45/p/ana'), week()));
+    await seedAt(`rk/${last}/p/bia`, { nick: 'Bia', pts: 30, n: 1, g: { sudoku: 30 }, at: old });
+    await assertFails(setDoc(doc(bia(), `rk/${last}/p/bia`), week({ nick: 'Bia', pts: 70, n: 2, g: { sudoku: 70 } })));
+    // a past entry may still be renamed (the player changed nickname)
+    await assertSucceeds(updateDoc(doc(bia(), `rk/${last}/p/bia`), { nick: 'Bia B', at: serverTimestamp() }));
   });
   test('the nickname can change on its own, within 2 to 20 characters', async () => {
     await seedAt(W + 'ana', { nick: 'Ana', pts: 30, n: 1, g: { sudoku: 30 }, at: Timestamp.now() });
-    await assertSucceeds(setDoc(doc(ana(), W + 'ana'), week({ nick: 'Ana Lógica' })));
-    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ nick: 'A' })));
+    // as js/ranking.js renames: only the nickname and the time
+    const rename = nick => updateDoc(doc(ana(), W + 'ana'), { nick, at: serverTimestamp() });
+    await assertSucceeds(rename('Ana Lógica'));
+    await assertSucceeds(rename('x'.repeat(20)));
+    await assertSucceeds(rename('xy'));
+    await assertFails(rename('A'));
+    await assertFails(rename(42));
     await assertFails(setDoc(doc(bia(), W + 'bia'), week({ nick: 'x'.repeat(21) })));
+    // a rename cannot carry points with it
+    await assertFails(setDoc(doc(ana(), W + 'ana'), week({ nick: 'Ana', pts: 31, g: { sudoku: 31 } })));
   });
   test('extra fields and a client-chosen time are rejected', async () => {
     await assertFails(setDoc(doc(ana(), W + 'ana'), { ...week(), admin: true }));
     await assertFails(setDoc(doc(ana(), W + 'ana'), week({ at: old })));
     await assertFails(setDoc(doc(ana(), 'rk/semana/p/ana'), week()));
+    await assertFails(setDoc(doc(ana(), D + 'ana'), { ...day(), pts: 1 }));
   });
   test('daily challenge: one game at a time, own entry only, and leaving deletes it', async () => {
-    await assertSucceeds(setDoc(doc(ana(), D + 'ana'), { nick: 'Ana', g: { sudoku: 95 }, at: serverTimestamp() }));
-    await assertFails(setDoc(doc(bia(), D + 'bia'), { nick: 'Bia', g: { sudoku: 1, kakuro: 1 }, at: serverTimestamp() }));
-    await assertFails(setDoc(doc(bia(), D + 'ana'), { nick: 'Bia', g: { sudoku: 1 }, at: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(ana(), D + 'ana'), day()));
+    await assertFails(setDoc(doc(bia(), D + 'bia'), day({ nick: 'Bia', g: { sudoku: 1, kakuro: 1 } })));
+    await assertFails(setDoc(doc(bia(), D + 'ana'), day({ nick: 'Bia', g: { sudoku: 1 } })));
     await assertFails(deleteDoc(doc(bia(), D + 'ana')));
     // only the first try of each game counts: a score already there never changes
     await seedAt(D + 'cai', { nick: 'Cai', g: { sudoku: 200 }, at: old });
-    const cai = () => env.authenticatedContext('cai').firestore();
-    await assertFails(setDoc(doc(cai(), D + 'cai'), { nick: 'Cai', g: { sudoku: 50 }, at: serverTimestamp() }));
-    await assertSucceeds(setDoc(doc(cai(), D + 'cai'), { nick: 'Cai', g: { sudoku: 200, kakuro: 80 }, at: serverTimestamp() }));
+    await assertFails(setDoc(doc(cai(), D + 'cai'), day({ nick: 'Cai', g: { sudoku: 50 } })));
+    await assertFails(setDoc(doc(cai(), D + 'cai'), day({ nick: 'Cai', g: {} })));
+    await assertSucceeds(setDoc(doc(cai(), D + 'cai'), day({ nick: 'Cai', g: { sudoku: 200, kakuro: 80 } })));
     await assertSucceeds(deleteDoc(doc(ana(), D + 'ana')));
+  });
+  // boundary values of a daily score: 0 (3 stars, no time) to 299999 (1 star, the longest time counted)
+  test('tampering: a daily score is a whole number from 0 to 299999, for a game id', async () => {
+    await assertSucceeds(setDoc(doc(ana(), D + 'ana'), day({ g: { sudoku: 0 } })));
+    await assertSucceeds(setDoc(doc(cai(), D + 'cai'), day({ nick: 'Cai', g: { sudoku: 299999 } })));
+    for (const g of [{ sudoku: -1 }, { sudoku: 300000 }, { sudoku: 12.5 }, { sudoku: '1' }, { '__proto__x': 1 }, { 'a b': 1 }])
+      await assertFails(setDoc(doc(bia(), D + 'bia'), day({ nick: 'Bia', g })));
+    await seedAt(D + 'dan', { nick: 'Dan', g: { sudoku: 200 }, at: old });
+    const dan = () => env.authenticatedContext('dan').firestore();
+    await assertFails(setDoc(doc(dan(), D + 'dan'), day({ nick: 'Dan', g: { sudoku: 200, kakuro: -5 } })));
+  });
+  test('tampering: only today\'s daily challenge takes scores', async () => {
+    for (const k of [iso(new Date(Date.now() + 2 * DAY)), iso(new Date(Date.now() - 2 * DAY)), '2026-02-30x', 'hoje'])
+      await assertFails(setDoc(doc(ana(), `rd/${k}/p/ana`), day()));
+    // the player's local date may be a day ahead or behind UTC
+    await assertSucceeds(setDoc(doc(ana(), `rd/${iso(new Date(Date.now() + 10 * 36e5))}/p/ana`), day()));
   });
 });

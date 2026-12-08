@@ -13,36 +13,66 @@
   // Keys come out sorted, so the same data always serialises to the same string whichever device merged it
   // (cloud.js compares strings to decide whether to write; unsorted output made two devices rewrite forever).
   const sorted = o => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  // Progress comes from this device, from the account and, in the worst case, from someone editing either by hand: every
+  // field is checked on the way in, so a broken or hostile value is dropped instead of crashing the sync or the app,
+  // and no key can reach an object's prototype.
+  const BAD = new Set(['__proto__', 'constructor', 'prototype']);
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const okKey = k => typeof k === 'string' && k.length > 0 && k.length <= 64 && !BAD.has(k);
+  const num = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+  // the entries of a map whose values pass `ok`, mapped by `f`
+  const clean = (m, ok, f = v => v) => Object.fromEntries(Object.entries(obj(m)).filter(([k, v]) => okKey(k) && ok(v)).map(([k, v]) => [k, f(v)]));
+  const level = v => v && typeof v === 'object' && num(v.s, 1, 3) && Number.isInteger(v.s) && num(v.t, 0, 1e9);
+  const levelOut = v => { const o = { s: v.s, t: v.t }; for (const f of ['d', 'k', 'h']) if (num(v[f], 0, 1e6)) o[f] = v[f]; return o; };
+  const one = () => 1;
+  function cleanGame(P) {
+    P = obj(P);
+    return {
+      lv: clean(P.lv, level, levelOut), ls: clean(P.ls, v => !!v, one), dy: clean(P.dy, v => !!v, one),
+      tu: P.tu === 1 || P.tu === 2 ? P.tu : 0,
+      // extra points earned (never negative); hints spent (each at least one)
+      xp: clean(P.xp, v => num(v, 0, 1e9)), fh: clean(P.fh, v => v != null, v => num(v, 1, 100) ? v : 1),
+      wd: clean(P.wd, v => num(v, 0, 1e6)), ez: clean(P.ez, v => !!v, one), sn: clean(P.sn, v => !!v, one),
+      rp: clean(P.rp, v => num(v, 0, 1e6) && Number.isInteger(v))
+    };
+  }
   function mergeProg(a, b) {
-    const out = {};
-    for (const id of [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].sort()) {
-      const x = (a || {})[id] || {}, y = (b || {})[id] || {}, lv = { ...(x.lv || {}) };
-      for (const [k, v] of Object.entries(y.lv || {})) { const p = lv[k]; if (!p || v.s > p.s || (v.s === p.s && v.t < p.t)) lv[k] = v; }
-      out[id] = { lv: sorted(lv), ls: sorted({ ...(x.ls || {}), ...(y.ls || {}) }), dy: sorted({ ...(x.dy || {}), ...(y.dy || {}) }) };
+    const out = {}; a = obj(a); b = obj(b);
+    for (const id of [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => /^[a-z]{2,20}$/.test(k) && !BAD.has(k)).sort()) {
+      const x = cleanGame(a[id]), y = cleanGame(b[id]), lv = { ...x.lv };
+      for (const [k, v] of Object.entries(y.lv)) { const p = lv[k]; if (!p || v.s > p.s || (v.s === p.s && v.t < p.t)) lv[k] = v; }
+      out[id] = { lv: sorted(lv), ls: sorted({ ...x.ls, ...y.ls }), dy: sorted({ ...x.dy, ...y.dy }) };
       // first-time tutorial: 1 done, 2 skipped; either counts, and having done it beats having skipped it
-      const tu = (x.tu === 1 || y.tu === 1) ? 1 : Math.max(x.tu || 0, y.tu || 0); if (tu) out[id].tu = tu;
+      const tu = (x.tu === 1 || y.tu === 1) ? 1 : Math.max(x.tu, y.tu); if (tu) out[id].tu = tu;
       // extra points: the best total of each puzzle; free hints spent: the union of their ids
-      const xp = { ...(x.xp || {}) }; for (const [k, v] of Object.entries(y.xp || {})) xp[k] = Math.max(xp[k] || 0, v);
+      const xp = { ...x.xp }; for (const [k, v] of Object.entries(y.xp)) xp[k] = Math.max(xp[k] || 0, v);
       if (Object.keys(xp).length) out[id].xp = sorted(xp);
-      const fh = { ...(x.fh || {}), ...(y.fh || {}) }; if (Object.keys(fh).length) out[id].fh = sorted(fh);
+      const fh = { ...x.fh, ...y.fh }; if (Object.keys(fh).length) out[id].fh = sorted(fh);
       // wins by day (daily goal and weekly event): the best stars of each day and level
-      const wd = { ...(x.wd || {}) }; for (const [k, v] of Object.entries(y.wd || {})) wd[k] = Math.max(wd[k] || 0, v);
+      const wd = { ...x.wd }; for (const [k, v] of Object.entries(y.wd)) wd[k] = Math.max(wd[k] || 0, v);
       if (Object.keys(wd).length) out[id].wd = sorted(wd);
       // lighter phases chosen, boards seen in a friend's challenge: unions; replays of a level: the highest count
-      for (const f of ['ez', 'sn']) { const u = { ...(x[f] || {}), ...(y[f] || {}) }; if (Object.keys(u).length) out[id][f] = sorted(u); }
-      const rp = { ...(x.rp || {}) }; for (const [k, v] of Object.entries(y.rp || {})) rp[k] = Math.max(rp[k] || 0, v);
+      for (const f of ['ez', 'sn']) { const u = { ...x[f], ...y[f] }; if (Object.keys(u).length) out[id][f] = sorted(u); }
+      const rp = { ...x.rp }; for (const [k, v] of Object.entries(y.rp)) rp[k] = Math.max(rp[k] || 0, v);
       if (Object.keys(rp).length) out[id].rp = sorted(rp);
     }
     return out;
   }
   // everything else (games in progress, last game, preferences): the newest version wins, deletions included
+  // the account document and this device's copy, checked like progress: string values, numeric times, no prototype keys
+  // a key whose value is not a string is ignored altogether: its time must not pass for a deletion of the good copy
+  const side = S => {
+    S = obj(S); const d = clean(S.d, v => typeof v === 'string'), bad = new Set(Object.keys(obj(S.d)).filter(k => !(k in d)));
+    return { d, t: clean(Object.fromEntries(Object.entries(obj(S.t)).filter(([k]) => !bad.has(k))), v => num(v, 0, 1e15)) };
+  };
+  const parse = s => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
   function merge(L, R, now = Date.now()) {
-    L = L || { d: {}, t: {} }; R = R || { d: {}, t: {} };
+    L = side(L); R = side(R);
     const d = {}, t = {};
     for (const k of new Set([...Object.keys(L.d), ...Object.keys(R.d), ...Object.keys(L.t || {}), ...Object.keys(R.t || {})])) {
       const lt = (L.t || {})[k] || 0, rt = (R.t || {})[k] || 0;
       if (k === 'p') {
-        const pa = L.d.p ? JSON.parse(L.d.p) : null, pb = R.d.p ? JSON.parse(R.d.p) : null;
+        const pa = parse(L.d.p), pb = parse(R.d.p);
         if (pa || pb) d.p = JSON.stringify(mergeProg(pa, pb)); t.p = Math.max(lt, rt); continue;
       }
       // same time on both sides: break the tie by content, never by side, so every device picks the same winner

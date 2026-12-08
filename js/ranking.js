@@ -2,8 +2,8 @@
 // Joining needs an account; reading does not. Nothing but the chosen nickname and the points is published, and leaving
 // deletes the player's entries.
 // Data (rules and limits in firestore.rules):
-//   rk/{monday}/p/{uid}: { nick, pts, n: games, g: {game: pts}, at }   weekly, restarts every Monday
-//   rd/{day}/p/{uid}:    { nick, g: {game: score}, at }                  daily challenge, score = missing stars, then seconds
+//   rk/{monday}/p/{uid}: { nick, pts, n: games, g: {game: pts}, last: game, at }   weekly, restarts every Monday
+//   rd/{day}/p/{uid}:    { nick, g: {game: score}, last: game, at }      daily challenge, score = missing stars, then seconds
 (() => {
   const { Store, U, games, order } = CDL;
   const pad = n => String(n).padStart(2, '0');
@@ -32,7 +32,7 @@
     const wk = weekKey(), ref = m.doc(fb.db, 'rk', wk, 'p', uid);
     await m.runTransaction(fb.db, async tx => {
       const snap = await tx.get(ref), o = snap.exists() ? snap.data() : { pts: 0, n: 0, g: {} };
-      tx.set(ref, { nick: R.nick, pts: o.pts + add, n: o.n + 1, g: { ...o.g, [id]: (o.g[id] || 0) + add }, at: m.serverTimestamp() });
+      tx.set(ref, { nick: R.nick, pts: o.pts + add, n: o.n + 1, g: { ...o.g, [id]: (o.g[id] || 0) + add }, last: id, at: m.serverTimestamp() });
     });
     remember('rk', wk);
     if (!daily) return;
@@ -40,7 +40,7 @@
     await m.runTransaction(fb.db, async tx => {
       const snap = await tx.get(dref), o = snap.exists() ? snap.data() : { g: {} };
       if (o.g[id] != null) return; // only the first try of the day counts
-      tx.set(dref, { nick: R.nick, g: { ...o.g, [id]: sc }, at: m.serverTimestamp() });
+      tx.set(dref, { nick: R.nick, g: { ...o.g, [id]: sc }, last: id, at: m.serverTimestamp() });
     });
     remember('rd', dk);
   }

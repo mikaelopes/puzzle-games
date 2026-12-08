@@ -9,43 +9,69 @@ service cloud.firestore {
     }
 
     // Opt-in ranking (js/ranking.js). Anyone may read it; each player writes only their own entry, with a nickname
-    // they chose. Each solved puzzle adds one game (n + 1) worth at most 50 points, no faster than one every 10 seconds;
-    // changing the nickname alone is also allowed. Weekly: rk/{monday}/p/{uid}; daily challenge: rd/{day}/p/{uid}.
+    // they chose. Each solved puzzle (named in `last`) adds one game (n + 1) worth at most 100 points to the total and
+    // to that game's score, no faster than one every 10 seconds; changing the nickname alone is also allowed. Only the current week
+    // and day take writes. Weekly: rk/{monday}/p/{uid}; daily challenge: rd/{day}/p/{uid}.
     match /rk/{week}/p/{uid} {
       allow read: if true;
       allow delete: if isOwner(uid);
-      allow create: if isOwner(uid) && isDay(week) && validWeek(request.resource.data)
-        && request.resource.data.n == 1 && request.resource.data.pts <= 100 && request.resource.data.g.size() == 1;
+      allow create: if isOwner(uid) && thisWeek(week) && validWeek(request.resource.data)
+        && request.resource.data.n == 1 && request.resource.data.pts > 0 && request.resource.data.pts <= 100
+        && request.resource.data.g.keys().hasOnly([request.resource.data.last])
+        && request.resource.data.g[request.resource.data.last] == request.resource.data.pts;
       allow update: if isOwner(uid) && validWeek(request.resource.data) && (
-        (request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 300
-          && request.resource.data.pts >= resource.data.pts && request.resource.data.pts <= resource.data.pts + 100
-          && request.resource.data.g.diff(resource.data.g).affectedKeys().size() <= 1
-          && request.time > resource.data.at + duration.value(10, 's'))
+        (thisWeek(week) && weekGame(resource.data, request.resource.data))
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nick', 'at']));
     }
     match /rd/{day}/p/{uid} {
       allow read: if true;
       allow delete: if isOwner(uid);
-      allow create: if isOwner(uid) && isDay(day) && validDay(request.resource.data) && request.resource.data.g.size() == 1;
+      allow create: if isOwner(uid) && today(day) && validDay(request.resource.data)
+        && request.resource.data.g.keys().hasOnly([request.resource.data.last]) && dayEntry(request.resource.data.g, request.resource.data.last);
       allow update: if isOwner(uid) && validDay(request.resource.data) && (
-        (request.resource.data.g.size() == resource.data.g.size() + 1
-          && request.resource.data.g.diff(resource.data.g).changedKeys().size() == 0
-          && request.resource.data.g.diff(resource.data.g).removedKeys().size() == 0
-          && request.time > resource.data.at + duration.value(10, 's'))
+        (today(day) && dayGame(resource.data, request.resource.data))
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nick', 'at']));
     }
 
     function isDay(k) { return k.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
-    function validNick(v) { return v is string && v.size() >= 2 && v.size() <= 20; }
-    // { nick, pts: total points, n: games, g: {game: points}, at }
-    function validWeek(d) {
-      return d.keys().hasOnly(['nick', 'pts', 'n', 'g', 'at']) && d.keys().hasAll(['nick', 'pts', 'n', 'g', 'at'])
-        && validNick(d.nick) && d.pts is int && d.pts >= 0 && d.n is int && d.g is map && d.g.size() <= 30 && d.at == request.time;
+    // the player's local date: it may run up to 14 hours ahead of UTC and 12 behind
+    function today(k) {
+      return isDay(k) && request.time > timestamp.value(k + 'T00:00:00Z') - duration.value(14, 'h')
+        && request.time < timestamp.value(k + 'T00:00:00Z') + duration.value(36, 'h');
     }
-    // { nick, g: {game: score (lower is better: missing stars, then seconds)}, at }
+    // a Monday, and the week it starts is the player's current one
+    function thisWeek(k) {
+      return isDay(k) && timestamp.value(k + 'T00:00:00Z').dayOfWeek() == 1
+        && request.time > timestamp.value(k + 'T00:00:00Z') - duration.value(14, 'h')
+        && request.time < timestamp.value(k + 'T00:00:00Z') + duration.value(180, 'h');
+    }
+    function gameKey(k) { return k is string && k.matches('^[a-z]{2,20}$'); }
+    function validNick(v) { return v is string && v.size() >= 2 && v.size() <= 20; }
+    // { nick, pts: total points, n: games, g: {game: points}, last: the game played last, at }; entries written
+    // before `last` existed have none, and may still be renamed
+    function validWeek(d) {
+      return d.keys().hasOnly(['nick', 'pts', 'n', 'g', 'last', 'at']) && d.keys().hasAll(['nick', 'pts', 'n', 'g', 'at'])
+        && validNick(d.nick) && (!('last' in d) || gameKey(d.last)) && d.pts is int && d.pts >= 0 && d.n is int && d.g is map && d.g.size() <= 30 && d.at == request.time;
+    }
+    // one more game: n + 1, the points it adds (1 to 100) go to the total and to that one game's score
+    function weekGame(o, d) {
+      return d.n == o.n + 1 && d.n <= 300 && d.pts > o.pts && d.pts <= o.pts + 100
+        && d.g.diff(o.g).affectedKeys().hasOnly([d.last]) && d.g.diff(o.g).removedKeys().size() == 0
+        && d.g[d.last] == o.g.get(d.last, 0) + (d.pts - o.pts)
+        && request.time > o.at + duration.value(10, 's');
+    }
+    // { nick, g: {game: score}, last, at }; score = missing stars * 100000 + seconds (at most 99999), lower is better
     function validDay(d) {
-      return d.keys().hasOnly(['nick', 'g', 'at']) && d.keys().hasAll(['nick', 'g', 'at'])
-        && validNick(d.nick) && d.g is map && d.g.size() <= 30 && d.at == request.time;
+      return d.keys().hasOnly(['nick', 'g', 'last', 'at']) && d.keys().hasAll(['nick', 'g', 'at'])
+        && validNick(d.nick) && (!('last' in d) || gameKey(d.last)) && d.g is map && d.g.size() <= 30 && d.at == request.time;
+    }
+    function dayEntry(g, k) { return gameKey(k) && g[k] is int && g[k] >= 0 && g[k] <= 299999; }
+    // one more game, whose score is new; the scores already there never change
+    function dayGame(o, d) {
+      return d.g.diff(o.g).addedKeys().hasOnly([d.last]) && d.g.diff(o.g).addedKeys().size() == 1
+        && d.g.diff(o.g).changedKeys().size() == 0 && d.g.diff(o.g).removedKeys().size() == 0
+        && dayEntry(d.g, d.last)
+        && request.time > o.at + duration.value(10, 's');
     }
 
     function isOwner(uid) {

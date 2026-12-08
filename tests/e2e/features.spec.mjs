@@ -351,3 +351,28 @@ test('Sol e Lua: cycling through a cell is not a mistake, leaving a wrong symbol
   await cell.click(); await page.waitForTimeout(settle + 600); // moon, left alone: one of the two was wrong
   expect(await m()).toBe(1);
 });
+
+// rule breaks turn red only after the board settles, so the tap cycle (sun → moon) never flashes red
+test('Sol e Lua: rule breaks turn red only after the pause, and fixed cells clear at once', async ({ page }) => {
+  await unlock(page, 'sollua');
+  await page.goto('./#sollua'); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('.sl-wrap [data-i]');
+  const settle = await page.evaluate(() => CDL.RULES.mistakes.settle * 1000);
+  // the row where suns can certainly break the "at most half" rule: given suns plus empty cells
+  const row = await page.evaluate(() => {
+    const cells = [...document.querySelectorAll('.sl-wrap [data-i]')], n = Math.round(Math.sqrt(cells.length));
+    let best = null;
+    for (let r = 0; r < n; r++) {
+      const c = cells.slice(r * n, r * n + n), empty = c.filter(b => /vazia$/.test(b.getAttribute('aria-label'))), suns = c.filter(b => /: sol$/.test(b.getAttribute('aria-label')));
+      if (!best || empty.length + suns.length > best.score) best = { score: empty.length + suns.length, ids: empty.map(b => +b.dataset.i), n };
+    }
+    return best;
+  });
+  expect(row.score).toBeGreaterThan(row.n / 2);
+  for (const i of row.ids) await page.click(`.sl-wrap [data-i="${i}"]`); // all suns, quickly
+  await expect(page.locator('.sl-wrap .bad')).toHaveCount(0);
+  await page.waitForTimeout(settle + 400);
+  expect(await page.locator('.sl-wrap .bad').count()).toBeGreaterThan(0);
+  // emptying the row again clears the red at once, without waiting
+  for (const i of row.ids) { await page.click(`.sl-wrap [data-i="${i}"]`); await page.click(`.sl-wrap [data-i="${i}"]`); }
+  expect(await page.locator('.sl-wrap .bad').count()).toBe(0);
+});

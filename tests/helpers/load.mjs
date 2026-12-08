@@ -24,6 +24,8 @@ export function loadCDL() {
   const run = src => { if (done.has(src)) return; done.add(src); vm.runInContext(fs.readFileSync(root + src, 'utf8'), ctx, { filename: src }); };
   for (const id of ctx.CDL.order) for (const src of ctx.CDL.games[id].src || []) run(src);
   for (const g of Object.values(ctx.CDL.games)) for (const src of g.need || []) run(src);
+  // the VM's globals (its in-memory localStorage, for instance), for tests that need to reach them
+  Object.defineProperty(ctx.CDL, '_env', { value: ctx });
   return ctx.CDL;
 }
 

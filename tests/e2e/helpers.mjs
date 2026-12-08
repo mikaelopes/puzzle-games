@@ -21,8 +21,9 @@ export async function unlock(page, id) {
 }
 // play the open puzzle to the end the way a player leaning on hints would: press "Dica", accept the suggestion
 export async function solveWithHints(page, id) {
-  // the bot leans on hints, which cost 💡 in the challenge modes: give it plenty (kept in the "_" record, not a game)
-  await page.evaluate(() => { const p = CDL.Store.get('p', {}); p._ = { lv: {}, ls: {}, dy: {}, ...(p._ || {}), xp: { ...((p._ || {}).xp || {}), bot: 1e6 } }; CDL.Store.set('p', p); if (CDL.refresh) CDL.refresh(); });
+  // the bot leans on hints, which cost 💡 in the challenge modes: give it plenty (kept in a "bot" record, not a game;
+  // the id must look like a game id, or the progress check drops it)
+  await page.evaluate(() => { const p = CDL.Store.get('p', {}); p.bot = { lv: {}, ls: {}, dy: {}, ...(p.bot || {}), xp: { ...((p.bot || {}).xp || {}), bot: 1e6 } }; CDL.Store.set('p', p); if (CDL.refresh) CDL.refresh(); });
   // the toolbar is disabled the moment the puzzle is solved; the win dialog follows shortly after
   for (let step = 0; step < 400 && !(await page.isDisabled('#hint')); step++) {
     const choices = await page.$$eval('#say .btn', bs => bs.map(b => b.textContent));

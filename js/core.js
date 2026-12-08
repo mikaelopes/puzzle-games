@@ -41,7 +41,8 @@
     onChange(f) { listeners.push(f); }
   };
 
-  const games = {}, order = [];
+  // no prototype: an address such as #constructor or #__proto__ must not look like a game
+  const games = Object.create(null), order = [];
   window.CDL = {
     games, order, Store,
     // the catalogue (js/catalog.js) lists every game up front, with just what the home screen shows; a game's own script

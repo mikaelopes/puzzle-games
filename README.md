@@ -84,10 +84,18 @@ and set GitHub Pages to deploy from GitHub Actions.
 
 | Command | What it covers |
 |---|---|
-| `npm test` | Unit, property-based ([fast-check](https://fast-check.dev)) and golden-level tests in Node |
+| `npm test` | Unit, property-based ([fast-check](https://fast-check.dev)), anti-tampering, mutation and golden-level tests in Node |
 | `npm run test:rules` | `firestore.rules` on the Firestore emulator |
 | `npm run test:account` | Sign-in, sync and ranking with the real Firebase SDK against the emulators |
-| `npm run test:e2e` | [Playwright](https://playwright.dev) on desktop and phone: a bot solves every game with hints, accessibility ([axe-core](https://github.com/dequelabs/axe-core)), features and performance budgets |
+| `npm run test:e2e` | [Playwright](https://playwright.dev) on desktop and phone: a bot solves every game with hints, accessibility ([axe-core](https://github.com/dequelabs/axe-core)), features, tampering and performance budgets |
+
+Techniques used:
+- **Decision tables and boundary values:** stars and ranking points (`tests/property/rules.test.mjs`), Firestore limits, seeds at the ends of the range.
+- **Properties:** with fast-check (merge, streaks, generators, rules).
+- **Mutation testing:** of the star and ranking formulas; every mutant must be caught.
+- **Metamorphic tests:** changing a rule changes its texts.
+- **Cross-file consistency:** the client and `firestore.rules` share limits.
+- **Anti-tampering** (`tests/property/tamper.test.mjs`, `tests/e2e/tamper.spec.mjs`, the rules tests): hostile or corrupted progress and account data (fuzzed), prototype keys, forged ranking scores and dates, forged challenge links and "Continuar", hostile addresses, and stored markup.
 
 Rules and account tests need Java 21. Changing a generator on purpose: bump the game's `ver` and run
 `npm run golden:update`. `npm run qa:dashboard` builds the report published at

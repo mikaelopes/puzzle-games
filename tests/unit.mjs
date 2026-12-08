@@ -10,7 +10,9 @@ const CDL = loadCDL();
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
 
 // ---------- progress merge ----------
-const { merge, mergeProg } = CDL.cloudMerge;
+// results cross the VM boundary as plain data, so they compare by value with objects made here
+const J = x => JSON.parse(JSON.stringify(x));
+const merge = (...a) => J(CDL.cloudMerge.merge(...a)), mergeProg = (...a) => J(CDL.cloudMerge.mergeProg(...a));
 ok('best result of each level wins', () => {
   const a = { sudoku: { lv: { '0-0': { s: 2, t: 50 }, '0-1': { s: 3, t: 90 } }, ls: { a: 1 }, dy: { '2026-01-01': 1 } } };
   const b = { sudoku: { lv: { '0-0': { s: 3, t: 70 }, '0-1': { s: 3, t: 80 } }, ls: { b: 1 }, dy: {} }, rainhas: { lv: { '1-0': { s: 1, t: 5 } }, ls: {}, dy: {} } };

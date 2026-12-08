@@ -160,3 +160,18 @@ describe('game contracts', () => {
     });
   }
 });
+
+// boundary values of the seed: the extremes of the 32-bit range the app's hashes produce, in every tier
+const EDGE = [0, 2 ** 32 - 1];
+describe('boundary seeds', () => {
+  for (const id of order) {
+    test(`${id}: every tier builds a valid puzzle from the smallest and largest seeds`, () => {
+      for (let t = 0; t < games[id].tiers.length; t++) for (const s of EDGE) {
+        const pz = gen(id, t, s);
+        assert.ok(pz && typeof pz === 'object', `tier ${t}, seed ${s}`);
+        assert.equal(canon(pz), canon(gen(id, t, s)), 'reproducible');
+        if (contracts[id]) contracts[id](pz, games[id]);
+      }
+    });
+  }
+});

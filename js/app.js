@@ -9,7 +9,9 @@
   const NUM = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove', 'vinte', 'vinte e um', 'vinte e dois', 'vinte e três', 'vinte e quatro', 'vinte e cinco'];
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  let prog = Store.get('p', {});
+  // progress as stored, checked field by field (js/cloud.js): a value broken or edited by hand is dropped, never fatal
+  const loadProg = () => CDL.cloudMerge.mergeProg(Store.get('p', {}), {});
+  let prog = loadProg();
   const gp = id => (prog[id] = prog[id] || { lv: {}, ls: {}, dy: {} });
   const saveProg = () => Store.set('p', prog);
   // levels of a difficulty: endless; LEVELS is only how many the game page shows at a time
@@ -185,7 +187,7 @@
           <p class="brand">Caderno de Lógica</p>
           <h1>Quebra-cabeças de lógica, grátis e sem anúncios.</h1>
           <p class="lead">${cap(NUM[order.length] || String(order.length))} jogos com níveis infinitos. Na primeira vez em cada jogo, um tutorial rápido ensina a jogar e a vencer.</p>
-          ${lg ? `<button type="button" class="btn pri big" id="cont">Continuar: ${lg.name} · ${last.label}</button>` : ''}
+          ${lg ? `<button type="button" class="btn pri big" id="cont">Continuar: ${lg.name} · ${U.esc(last.label)}</button>` : ''}
           <div class="acct" id="acct"></div>
         </div>
         ${order.some(id => tutDone(id)) ? todayHTML() : ''}
@@ -364,6 +366,12 @@
   let startRun = 0; // a newer start() cancels an older one still waiting for its data
   function start(id, mode, t, l, seed, from, vs, opt = {}) {
     if (!opt.tut && !tutDone(id)) return firstRun(id, { mode, t, l, seed, from, vs });
+    // only what the player could open from the screens: a phase or level edited into "Continuar" (or any other way
+    // in) is not a shortcut past the locks
+    const I = Number.isInteger, tiers = games[id].tiers.length;
+    const reach = { journey: () => I(l) && l >= 0 && l <= jNext(id), track: () => I(t) && t >= 0 && t < tiers && I(l) && l >= 0 && !!lvlOpen(id, t, l),
+      daily: () => true, free: () => I(t) && t >= 0 && t < tiers };
+    if (!opt.tut && !(reach[mode] && reach[mode]())) return hub(id);
     const fromHome = from === 'home', tut = opt.tut, g = games[id];
     // a new chapter opens with GATE stars in the previous one; replays (new puzzles each time) can raise them
     if (mode === 'journey' && !gateOpen(id, l)) {
@@ -389,13 +397,15 @@
       let pz;
       try { pz = g.generate(t, U.rng(s)); } catch (e) { app.innerHTML = `<div class="band"><p>Não consegui gerar este quebra-cabeça. <a href="#${id}">Voltar</a></p></div>`; return; }
       if (!tut) Store.set('last', { g: id, mode, t, l, seed, label });
-      const saved = Store.get(sk, null);
+      const saved0 = Store.get(sk, null), saved = saved0 && typeof saved0 === 'object' && !Array.isArray(saved0) ? saved0 : null;
       app.innerHTML = `<div class="play-top"><a href="${fromHome ? '#inicio' : '#' + id}" class="back" aria-label="Voltar para ${fromHome ? 'o início' : g.name}">←<span class="bn">&nbsp;${fromHome ? 'Início' : g.name}</span></a><div class="pt"><b>${label}</b>${k ? '<span class="small muted"> · 3★ só sem erros</span>' : ''}</div><span class="timer" aria-live="off">0:00</span></div>
         <div class="tools"><button type="button" class="btn pri" id="hint">Dica</button><button type="button" class="btn" id="undo">Desfazer</button><button type="button" class="btn" id="restart">Recomeçar</button><button type="button" class="btn ghost" id="rules">Regras</button>${tut ? '<button type="button" class="btn ghost" id="skipTut">Pular treino</button>' : ''}</div>
         ${tut ? '<div class="coach-w"><div class="coach" id="coach" role="note"><span>Travou? Toque em <b>Dica</b>: ela mostra onde olhar e explica o porquê.</span><button type="button" class="coach-x" aria-label="Fechar aviso">×</button></div></div>' : ''}
         <div class="play"><div class="board"></div><aside class="side-w"><div id="say" class="say" hidden></div><div class="side"></div></aside></div>`;
       // as: help points (what hints, checks and answers weigh); m: mistakes; rs: restarts; sp: the answer was shown
-      let time = saved ? saved.time : 0, as = saved ? saved.as : 0, m = saved ? saved.m || 0 : 0, rs = saved ? saved.rs || 0 : 0, sp = saved ? !!saved.sp : false;
+      // a saved game edited by hand or broken: each number falls back to 0 rather than showing NaN or giving credit
+      const n0 = v => Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+      let time = n0(saved && saved.time), as = n0(saved && saved.as), m = n0(saved && saved.m), rs = n0(saved && saved.rs), sp = !!(saved && saved.sp);
       let done = false, frozen = false, saveT = 0;
       // relax: free play with no stars, points or ranking, hints as many as wanted. practice: first-tier levels, where
       // hints are free and nothing is earned. challenge: the modes that earn rewards
@@ -548,7 +558,8 @@
         }
       };
       const game = g.play({ board: $('.board'), side: $('.side') }, pz, ctx);
-      if (saved && saved.st) game.setState(saved.st);
+      // a saved board the game cannot read starts over instead of breaking the level
+      if (saved && saved.st) try { game.setState(saved.st); } catch (e) { Store.del(sk); game.restart(); }
       gameRef = game; lastWrong = game.wrong ? game.wrong() : 0;
       const hintB = $('#hint');
       function drawHint() {
@@ -627,7 +638,7 @@
   }
   // the account brought progress from another device: reload it and redraw (without interrupting an open game, a
   // lesson or the tutorial)
-  CDL.refresh = force => { prog = Store.get('p', {}); newAch(true); if (!(session || hold) || force) route(); };
+  CDL.refresh = force => { prog = loadProg(); newAch(true); if (!(session || hold) || force) route(); };
   addEventListener('hashchange', route);
   // links to the current address (e.g. back from a game to its page) do not fire hashchange
   document.addEventListener('click', e => {
