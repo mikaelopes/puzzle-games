@@ -116,7 +116,7 @@
   }
   const LESSONS = [
     { id: 'regras', title: 'As regras', tier: 0, pages: [
-      { html: '<p>Cada seta sai do tabuleiro <b>na direção da ponta</b>, levando o corpo junto. Toque numa seta para soltá-la.</p><p>Ela só consegue sair se não houver <b>nenhuma outra seta</b> na linha reta entre a ponta e a borda. Se estiver bloqueada, ela bate e você perde uma vida.</p><p>Esvazie o tabuleiro sem perder todas as vidas. Sem erros e sem dicas, 3 estrelas.</p>' }
+      { html: '<p>Cada seta sai do tabuleiro <b>na direção da ponta</b>, levando o corpo junto. Toque numa seta para soltá-la.</p><p>Ela só consegue sair se não houver <b>nenhuma outra seta</b> na linha reta entre a ponta e a borda. Se estiver bloqueada, ela bate e você perde uma vida.</p><p>Esvazie o tabuleiro sem perder todas as vidas. Cada batida conta como erro. ' + CDL.ruleText.starsShort() + '</p>' }
     ] },
     { id: 'borda', title: 'Olhe a linha da ponta', tier: 1, pages: [
       { html: '<p>Antes de tocar, siga com os olhos a linha reta que sai da ponta da seta até a borda. Se ela cruza o corpo de qualquer outra seta, ainda não é a hora.</p><p>As setas na borda apontando para fora estão sempre livres: comece por elas.</p><p>O corpo não importa para a própria seta, só a linha à frente da ponta.</p>' }

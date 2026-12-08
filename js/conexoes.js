@@ -104,7 +104,7 @@
   }
   const LESSONS = [
     { id: 'regras', title: 'As regras', tier: 0, pages: [
-      { html: '<p>São 16 palavras. Elas formam <b>4 grupos de 4</b>, cada grupo ligado por alguma coisa em comum.</p><p>Toque em 4 palavras e em <b>Enviar</b>. Acertando, o grupo sai do tabuleiro com o nome da ligação. Errando, você perde uma das 4 tentativas.</p><p>Se aparecer "quase", 3 das 4 estavam certas.</p><p>Sem erros e sem dicas, 3 estrelas.</p>' }
+      { html: '<p>São 16 palavras. Elas formam <b>4 grupos de 4</b>, cada grupo ligado por alguma coisa em comum.</p><p>Toque em 4 palavras e em <b>Enviar</b>. Acertando, o grupo sai do tabuleiro com o nome da ligação. Errando, você perde uma das 4 tentativas.</p><p>Se aparecer "quase", 3 das 4 estavam certas.</p><p>Cada tentativa errada conta como erro. ' + CDL.ruleText.starsShort() + '</p>' }
     ] },
     { id: 'iscas', title: 'Cuidado com as iscas', tier: 2, pages: [
       { html: '<p>O jogo quase sempre coloca uma palavra que <b>parece</b> de um grupo mas é de outro. Se você achou 5 frutas, uma delas está em outro grupo.</p><p>Antes de enviar, pergunte: alguma dessas palavras serve num grupo que ainda não sei? Comece pelo grupo em que você tem <b>exatamente</b> 4 candidatas.</p><p>Expressões também contam: "pé de ___" junta VALSA, VENTO e CHINELO, que não têm nada a ver uma com a outra.</p>' }

@@ -228,7 +228,7 @@
     // the last few empty cells, when the sums decide all of them (offered as a free fill by js/app.js)
     function auto() {
       const empty = white.filter(i => !vals[i]);
-      if (!empty.length || empty.length > 10 || white.some(i => vals[i] && vals[i] !== pz.sol[i])) return null;
+      if (!empty.length || empty.length > CDL.RULES.auto.max || white.some(i => vals[i] && vals[i] !== pz.sol[i])) return null;
       const cand = startCand(pz, white.filter(i => vals[i]).map(i => [i, vals[i]])); propagate(pz, cand);
       return empty.every(i => cand[i] && !(cand[i] & (cand[i] - 1))) ? empty.map(i => [i, Math.log2(cand[i])]) : null;
     }

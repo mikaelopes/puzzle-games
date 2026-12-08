@@ -128,7 +128,7 @@
     const sec = show(pz.secret);
     const clue = [T.theme ? `Tema: <b>${pz.theme}</b>` : 'Tema: <b>?</b>', T.len ? `${norm(sec).length} letras` : '', T.first ? `começa com <b>${sec[0]}</b>` : ''].filter(Boolean).join(' · ');
     el.board.innerHTML = `<div class="qf-wrap"><p class="qf-clue">${clue}</p><form class="qf-form" autocomplete="off"><input class="qf-in" type="text" placeholder="Digite um palpite" aria-label="Palpite" autocapitalize="characters" spellcheck="false"><button class="btn pri" type="submit">Chutar</button></form><div class="qf-last" aria-live="polite"></div><ol class="qf-list"></ol></div>`;
-    el.side.innerHTML = `<p class="muted small">A palavra secreta é a posição 1. Quanto menor o número, mais perto você está. O jogo conhece ${WORDS.length} palavras.</p><p class="qf-n"></p><button type="button" class="btn" data-a="giveup">Desistir e ver a palavra</button>`;
+    el.side.innerHTML = `<p class="muted small">A palavra secreta é a posição 1. Quanto menor o número, mais perto você está. O jogo conhece ${WORDS.length} palavras.</p><p class="qf-n"></p><button type="button" class="btn" data-a="giveup">Desistir e ver a palavra (vale ${CDL.RULES.stars.loseMax}★)</button>`;
     const form = el.board.querySelector('form'), inp = el.board.querySelector('.qf-in'), list = el.board.querySelector('.qf-list'), lastEl = el.board.querySelector('.qf-last'), nEl = el.side.querySelector('.qf-n');
     const row = (w, cls = '') => { const rk = R[w], h = heat(rk), pct = Math.max(4, 100 - (rk - 1) / WORDS.length * 100); return `<li class="qf-r ${h.c}${cls}"><span class="qf-w">${show(w)}</span><span class="qf-bar"><i style="width:${pct}%"></i></span><span class="qf-k">${rk}</span></li>`; };
     function render() {

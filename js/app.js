@@ -37,7 +37,9 @@
   // "Mestre+k": the same puzzles with stricter stars and no free suggestion. A hard phase (lost, restarted twice, or
   // many mistakes), or two phases with few stars, make the next one a step easier ("Ajustada"); a player out of hints
   // can also swap a phase for a lighter one (ez). A phase's result keeps the tier (d) and level (k) it was played at.
-  const CH = 12, WAVE = [-1, 0, 0, 0, 1, 0, -1, 0, 0, 1, 0, 1], GATE = 24;
+  // all the numbers of the rules live in js/regras.js (CDL.RULES), which also writes their explanations (CDL.ruleText)
+  const RU = CDL.RULES, RT = CDL.ruleText;
+  const CH = RU.journey.ch, WAVE = RU.journey.wave, GATE = RU.journey.gate;
   const jRec = (id, n) => n >= 0 && gp(id).lv[`j-${n}`];
   const jNext = id => { let n = 0; while (jRec(id, n)) n++; return n; };
   function jInfo(id, n) {
@@ -55,7 +57,6 @@
   const chStars = (id, c) => U.range(CH).reduce((a, i) => a + ((jRec(id, c * CH + i) || {}).s || 0), 0);
   const gateOpen = (id, n) => n < CH || n % CH || chStars(id, n / CH - 1) >= GATE;
   // ranking points of one win (js/ranking.js): 10 per star, 15 per difficulty step, 10 per Mestre+ level (100 at most)
-  CDL.rankPts = (s, t, k = 0) => Math.min(100, 10 * s + 15 * t + 10 * k);
   const KIND = { peak: ['🔥', 'Desafio'], rest: ['🍃', 'Respiro'], easy: ['🤝', 'Ajustada'] };
 
   function setAcc(g) { document.body.dataset.acc = g ? g.accent : ''; }
@@ -83,14 +84,13 @@
   // (one more for 3 stars), the first three daily challenges of a day, the daily goal, chests, event steps and rare words.
   // What help costs, and how much it weighs on the stars: a clue or a check 1, showing the answer of a step 1 more,
   // a whole answer (a word, the secret) 3.
-  const XP_PER_HINT = 50, HINT_START = 10, CAP = 60, WIN_XP = [0, 50, 50, 100], DAILY_XP = 100, CHEST = 250, PERFECT = 150;
-  const COST = { pista: 1, check: 1, revelar: 1, resposta: 3 };
+  const XP_PER_HINT = RU.hints.per, HINT_START = RU.hints.start, CAP = RU.hints.cap, WIN_XP = RU.earn.win, DAILY_XP = RU.earn.daily, CHEST = RU.earn.chest, PERFECT = RU.earn.perfect;
+  const COST = RU.cost;
   // stars: 3 with no help and at most LIM mistakes; 2 with at most 2 help points and 2·LIM+1 mistakes; 1 otherwise.
   // Mestre+ levels are stricter: fewer mistakes for 3 stars.
-  const LIM = 2;
-  const starsFor = (as, m, k = 0) => as === 0 && m <= Math.max(0, LIM - k) ? 3 : as <= 2 && m <= 2 * LIM + 1 ? 2 : 1;
+  const LIM = RU.stars.lim, starsFor = CDL.starsFor;
   // automatic suggestion: after this many seconds without touching the game; at most this many per puzzle and mode
-  const NUDGE = { idle: 60, streak: 3, max: { journey: 1, track: 1, daily: 0, free: 3 } };
+  const NUDGE = RU.nudge;
   function wallet() {
     let total = 0, spent = 0;
     for (const id in prog) { const P = prog[id] || {}; for (const v of Object.values(P.xp || {})) total += v; for (const v of Object.values(P.fh || {})) spent += v || 1; }
@@ -103,10 +103,10 @@
   // Both count new wins in the journey and the daily challenge, logged per game in wd as "day|level key" ->
   // stars + 10 x (tier + Mestre+ level), so replaying the same phase the same day counts once. Rewards are extra points
   // kept in the "_" record (not a game) under ids, so they are paid once whichever device notices first.
-  const RING = 3, RING_XP = 150, EV_XP = [150, 250, 500];
+  const RING = RU.ring, RING_XP = RU.earn.ring, EV_XP = RU.earn.event;
   const EVENTS = [
     { id: 'num', icon: '🔢', name: 'Semana dos Números', desc: 'Vença com 2 ou 3 estrelas em Sudoku, Kakuro, Contas, Nonograma, Campo Minado e Shikaku.', games: ['sudoku', 'kakuro', 'contas', 'nonograma', 'minado', 'shikaku'], min: 2, steps: [3, 6, 10] },
-    { id: 'sem', icon: '🧠', name: 'Semana Sem Dica', desc: 'Vença com 3 estrelas: sem dicas e quase sem erros, em qualquer jogo.', games: null, min: 3, steps: [3, 6, 10] },
+    { id: 'sem', icon: '🧠', name: 'Semana Sem Dica', desc: `Vença com ${CDL.ruleText.starsShort().replace(/^3 estrelas: /, '3 estrelas (').replace(/\.$/, ')')}, em qualquer jogo.`, games: null, min: 3, steps: [3, 6, 10] },
     { id: 'pal', icon: '🔤', name: 'Semana das Palavras', desc: 'Vença com 2 ou 3 estrelas em Cruzadas, Palavra Oculta, Sete Letras, Criptograma, Conexões e Quente ou Frio.', games: ['cruzadas', 'oculta', 'letras', 'criptograma', 'conexoes', 'quentefrio'], min: 2, steps: [3, 6, 10] },
     { id: 'mes', icon: '🏔️', name: 'Semana do Topo', desc: 'Vença fases Difícil ou mais pesadas, em qualquer jogo.', games: null, tier: 3, steps: [2, 4, 7] },
     { id: 'cam', icon: '🧵', name: 'Semana dos Caminhos', desc: 'Vença com 2 ou 3 estrelas em Ligar os pontos, Setas, Pontes, Interruptores, Rainhas e Sol e Lua.', games: ['caminho', 'setas', 'pontes', 'luzes', 'rainhas', 'sollua'], min: 2, steps: [3, 6, 10] },
@@ -144,7 +144,7 @@
     const n = ringNow(), E = eventNow(), v = evValue(E), top = E.steps[E.steps.length - 1], w = wallet();
     const left = 7 - weekDays().indexOf(today());
     return `<aside class="today" aria-label="Hoje">
-      <div class="tcard ring-c">${ringSVG(n)}<div><b>Meta do dia</b><span class="small muted">${n >= RING ? 'Cumprida! Volte amanhã para outra.' : `Vença ${RING} fases novas da jornada ou desafios do dia. Prêmio: ${RING_XP / XP_PER_HINT} 💡.`}</span></div></div>
+      <div class="tcard ring-c">${ringSVG(n)}<div><b>Meta do dia</b><span class="small muted">${n >= RING ? 'Cumprida! Volte amanhã para outra.' : RT.ring()}</span></div></div>
       <div class="tcard ev-c"><div class="ev-h"><span class="ev-i" aria-hidden="true">${E.icon}</span><div><b>${E.name}</b><span class="small muted">${E.desc} ${left === 1 ? 'Último dia!' : `Faltam ${left} dias.`}</span></div></div>
         <div class="ev-bar" role="img" aria-label="${v} de ${top}"><i style="width:${Math.min(100, v / top * 100)}%"></i>${E.steps.map((s, i) => `<span class="ev-m${v >= s ? ' on' : ''}" style="left:${s / top * 100}%">${v >= s ? '✓' : `+${EV_XP[i] / XP_PER_HINT}💡`}</span>`).join('')}</div><span class="small">${v} de ${top}</span></div>
       <div class="tcard bal-c"><b class="bal">💡 ${w.free}</b><span class="small muted">dicas disponíveis. Ganhe mais com fases novas (3★ vale mais), desafios do dia, baús e metas. Máximo de ${CAP}.</span></div></aside>`;
@@ -204,8 +204,9 @@
       <section class="band how">
         <h2>Como o app ensina</h2>
         <div class="steps"><div><b>Escola</b><p>Cada jogo tem lições curtas. As de Sudoku e Shikaku mostram exemplos tirados de jogos reais, gerados na hora.</p></div>
-        <div><b>Jornada</b><p>Fases sem fim em cada jogo. A dificuldade sobe a cada capítulo, com desafios e respiros, e se ajusta quando uma fase pesa.</p></div>
-        <div><b>Dicas que ensinam</b><p>A dica aponta onde olhar e qual técnica usar; mostrar a resposta custa mais. Sem ajuda e quase sem erros, 3 estrelas.</p></div></div>
+        <div><b>Jornada</b><p>${RT.journey()}</p></div>
+        <div><b>Dicas que ensinam</b><p>A dica aponta onde olhar e qual técnica usar. ${RT.help()}</p></div></div>
+        <p><a href="#regras">Todas as regras: estrelas, dicas, prêmios e ranking</a></p>
         <p class="small muted">Sem conta, o progresso fica salvo só neste navegador. Com conta, ele acompanha você em qualquer aparelho.</p>
       </section>`;
     const c = $('#cont'); if (c) c.onclick = () => start(last.g, last.mode, last.t, last.l, last.seed);
@@ -227,14 +228,14 @@
       <section class="band"><h2>Escola <span class="muted small">${Object.keys(P.ls).length} de ${g.lessons.length} lições</span></h2><p class="muted">Comece pelas regras. Cada lição termina com um botão para praticar.</p>
         <div class="lessons">${g.lessons.map((L, k) => `<button type="button" class="lcard${P.ls[L.id] ? ' done' : ''}" data-ls="${k}"><span class="n">${k + 1}</span><span>${L.title}<small>${g.tiers[L.tier].name}</small></span>${P.ls[L.id] ? '<span class="ok">✓</span>' : ''}</button>`).join('')}</div></section>
       ${tutDone(id) || hasProg(id) ? jBoxHTML(id, false) : ''}
-      <section class="band"><h2>Por dificuldade</h2><p class="muted">Níveis sem fim em cada dificuldade, para treinar o que quiser. No ${g.tiers[0].name}, as dicas são grátis e não há prêmios; dos outros, a primeira vitória de cada nível rende 💡.</p>
+      <section class="band"><h2>Por dificuldade</h2><p class="muted">Níveis sem fim em cada dificuldade, para treinar o que quiser. ${RT.practice(g.tiers[RU.practiceTier].name)}</p>
         ${g.tiers.map((T, t) => {
           const open = tierOpen(id, t), L = g.lessons.find(x => x.id === T.lesson), p0 = Math.floor(firstOpen(id, t) / LEVELS) * LEVELS, nd = doneIn(id, t);
           return `<div class="tier${open ? '' : ' locked'}"><div class="tier-h"><h3>${T.name} <span class="muted small">${nd} ${nd === 1 ? 'resolvido' : 'resolvidos'}${p0 ? ` · níveis ${p0 + 1} a ${p0 + LEVELS}` : ''}</span></h3><p class="small muted">${T.desc}${L ? ` Lição: <a href="#" data-lsid="${L.id}">${L.title}</a>.` : ''}${open ? '' : ` Resolva ${UNLOCK} níveis de ${g.tiers[t - 1].name} para abrir.`}</p></div>
           <div class="levels">${U.range(LEVELS).map(i => p0 + i).map(l => { const r = P.lv[`${t}-${l}`], o = lvlOpen(id, t, l); return `<button type="button" class="lv${r ? ' done' : ''}" data-t="${t}" data-l="${l}" ${o ? '' : 'disabled'} aria-label="Nível ${l + 1}${r ? ', ' + r.s + ' estrelas' : ''}">${l + 1}${r ? stars(r.s) : ''}</button>`; }).join('')}</div></div>`;
         }).join('')}
       </section>
-      <section class="band"><h2>Modo relax</h2><p class="muted">Um quebra-cabeça novo a cada vez, na dificuldade que quiser, com dicas à vontade. Sem estrelas, pontos ou ranking: só para relaxar ou treinar.</p>
+      <section class="band"><h2>Modo relax</h2><p class="muted">${RT.relax()}</p>
         <div class="row-btns">${g.tiers.map((T, t) => `<button type="button" class="btn" data-free="${t}"${relaxOpen(id, t) ? '' : ` disabled title="Abre com ${UNLOCK} níveis de ${g.tiers[Math.max(0, t - 1)].name} ou na jornada"`}>${T.name}</button>`).join('')}</div>
       </section>`;
     app.onclick = e => {
@@ -281,7 +282,7 @@
     const path = (list, from, to) => list.slice(from, to + 1).map(([x, yy], i, L) => i ? `C${L[i - 1][0]} ${L[i - 1][1] + 43} ${x} ${yy - 43} ${x} ${yy}` : `M${x} ${yy}`).join(' ');
     const ci = Math.max(0, cur - a);
     return `<section class="band jbox" aria-labelledby="h-jor"><h2 id="h-jor">Jornada <span class="muted small">fase ${cur + 1} · capítulo ${Math.floor(cur / CH) + 1}</span></h2>
-      <p class="muted">Fases sem fim. A dificuldade sobe a cada capítulo, com 🔥 desafios e 🍃 respiros, e passa do Mestre (Mestre+1, +2…). Se uma fase pesar, a próxima vem mais leve 🤝. Cada capítulo fecha com um baú 🎁 de ${CHEST / XP_PER_HINT} 💡 e abre o próximo com ${GATE} das ${CH * 3} estrelas.</p>
+      <p class="muted">${RT.journey()}</p>
       <div class="row-btns"><button type="button" class="btn pri big" data-j="${cur}">Jogar a fase ${cur + 1}</button>${a > 0 ? '<button type="button" class="btn ghost" data-jall>Ver fases anteriores</button>' : ''}</div>
       <div class="jmap" style="height:${y - 30}px"><svg viewBox="0 0 100 ${y - 30}" preserveAspectRatio="none" aria-hidden="true"><path d="${path(pts, ci, pts.length - 1)}" class="jp-todo"/><path d="${path(pts, 0, ci)}" class="jp-done"/></svg>${html}</div></section>`;
   }
@@ -300,7 +301,7 @@
     const draw = () => {
       const body = step === 0 ? `${L0.html}<div class="lfig"></div>`
         : `<div class="win-box"><span class="trophy" aria-hidden="true">🏆</span><p>${g.win || g.tagline}</p></div>
-          <p><b>Estrelas:</b> ★★★ sem ajuda e com até 2 erros · ★★ com pouca ajuda · ★ venceu. Cada dica custa 💡; você começa com ${HINT_START} e ganha mais vencendo fases novas.</p>
+          <p><b>Estrelas:</b> ${RT.stars()}.</p><p><b>Dicas:</b> ${RT.help()} ${RT.wallet()} <a href="#regras">Todas as regras</a>.</p>
           <p>Agora vem uma <b>partida de treino</b>, a mais fácil. Se travar, toque em <b>Dica</b>: ela mostra onde olhar e explica o porquê.</p>${after ? `<p class="small muted">Depois do treino, vamos para ${after}.</p>` : ''}`;
       app.innerHTML = `<div class="band lesson tut"><a href="#${id}" class="back">← ${g.name}</a><p class="brand" aria-live="polite">Tutorial · passo ${step + 1} de 3</p><h1 tabindex="-1">${step ? 'Como vencer' : `Como jogar ${g.name}`}</h1>
         <div class="dots" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>
@@ -422,9 +423,9 @@
       }
       // out of hints and stuck (4 minutes, two restarts, or the answer shown): offer a lighter version of the phase
       function rescue() {
-        if (!J || !paid || J.swap || offered || done || !say.hidden || wallet().free > 0 || !(time >= 240 || rs >= 2 || sp)) return;
+        if (!J || !paid || J.swap || offered || done || !say.hidden || wallet().free > 0 || !(time >= RU.journey.swapAfter || rs >= RU.journey.swapRestarts || sp)) return;
         offered = true;
-        ctx.say(`<p><b>Fase pesada?</b> Você está sem dicas. Dá para trocar por uma versão mais leve desta fase (vale até 2★).</p>`,
+        ctx.say(`<p><b>Fase pesada?</b> Você está sem dicas. Dá para trocar por uma versão mais leve desta fase (vale até ${RU.stars.swapMax}★).</p>`,
           [{ label: 'Trocar por fase mais leve', fn: () => { const P = gp(id); P.ez = { ...(P.ez || {}), [`j-${l}`]: 1 }; saveProg(); Store.del(sk); start(id, 'journey', 0, l, undefined, from); } }, { label: 'Continuar tentando', fn: () => ctx.say('') }]);
       }
       timerEl.textContent = fmt(time);
@@ -486,16 +487,16 @@
         solved(info = '') {
           if (done) return; done = true; clearInterval(tick);
           ['#hint', '#undo', '#restart'].forEach(q => { const b = $(q); if (b) b.disabled = true; });
-          let st = starsFor(as, m, k); if (J && J.swap) st = Math.min(st, 2);
-          const P = gp(id), hard = rs >= 2 || sp || m > 2 * LIM + 1;
+          let st = starsFor(as, m, k); if (J && J.swap) st = Math.min(st, RU.stars.swapMax);
+          const P = gp(id), hard = rs >= RU.journey.swapRestarts || sp || m > RU.stars.err2;
           const first = !tut && !vs && (mode === 'daily' ? !P.dy[today()] : (J || mode === 'track') && !P.lv[key]);
           const pay = (xk, v) => { const had = (P.xp || {})[xk] || 0; if (v <= had) return 0; const x = Math.min(v - had, room()); P.xp = { ...(P.xp || {}), [xk]: had + x }; return x; };
           // win log for the daily goal and the weekly event, and the 💡 points of a new win (more stars pay the difference)
           let gain = 0, got = [];
           if (challenge && (first || rc)) {
             if (first && (J || mode === 'daily')) { const wk = `${today()}|${key}`; P.wd = { ...(P.wd || {}), [wk]: Math.max(st + 10 * (t + k), (P.wd || {})[wk] || 0) }; }
-            gain = pay(`w-${key}`, WIN_XP[st] + (k ? XP_PER_HINT : 0));
-            if (mode === 'daily' && first && order.filter(x => x !== id && gp(x).dy[today()]).length < 3) gain += pay(`dd-${today()}`, DAILY_XP);
+            gain = pay(`w-${key}`, WIN_XP[st] + (k ? RU.earn.plus : 0));
+            if (mode === 'daily' && first && order.filter(x => x !== id && gp(x).dy[today()]).length < RU.earn.dailyCount) gain += pay(`dd-${today()}`, DAILY_XP);
           }
           if (mode === 'track' || J) {
             const prev = P.lv[key];
@@ -521,13 +522,13 @@
           }
           const next = J ? ['journey', 0, l + 1] : mode === 'track' ? ['track', t, l + 1] : null, nJ = J && jInfo(id, l + 1);
           const kk = mode === 'daily' ? streakNow() : null;
-          const shareText = [`Caderno de Lógica · ${g.name}`, `${label} · ${fmt(time)} · ${'★'.repeat(st)}${'☆'.repeat(3 - st)} · ${as ? `${as} ajuda${as > 1 ? 's' : ''}` : 'sem dicas'}`,
+          const shareText = [`Caderno de Lógica · ${g.name}`, `${label} · ${fmt(time)} · ${'★'.repeat(st)}${'☆'.repeat(3 - st)} · ${as ? `${as} ajuda${as > 1 ? 's' : ''}` : 'sem ajuda'}`,
             kk && kk.current > 1 ? `🔥 ${kk.current} dias seguidos` : '', `Consegue bater? ${SITE}#vs/${id}/${t}/${s}/${time}/${st}`].filter(Boolean).join('\n');
           // better result: more stars, then less time
           const beat = vs && (st > vs.s || (st === vs.s && time < vs.time)), tie = vs && st === vs.s && time === vs.time;
           const vsHTML = vs ? `<p class="vs-res">Você: <b>${fmt(time)}</b> ${stars(st)}<br>Amigo: <b>${fmt(vs.time)}</b> ${stars(vs.s)}</p><p class="vs-verdict"><b>${tie ? 'Empate!' : beat ? 'Você venceu o desafio!' : 'Seu amigo venceu desta vez.'}</b> Compartilhe para devolver o desafio.</p>` : '';
           const w = wallet(), earn = paid && !vs ? `<p class="small">💡 ${gain ? `+${gain} pontos de dica (a cada ${XP_PER_HINT}, uma dica). ` : first || rc ? '' : 'Repetição sem prêmio. '}Você tem <b>${w.free} ${w.free === 1 ? 'dica' : 'dicas'}</b>${w.free < CAP ? `; faltam ${w.next} pontos para a próxima` : ' (o máximo)'}.</p>` : '';
-          const why = st === 3 ? '' : `<p class="small muted">${J && J.swap ? 'Fase trocada por uma mais leve: vale até 2 estrelas. ' : ''}3 estrelas: sem ajuda e com até ${Math.max(0, LIM - k)} ${LIM - k === 1 ? 'erro' : 'erros'}.</p>`;
+          const why = st === 3 ? '' : `<p class="small muted">${J && J.swap ? `Fase trocada por uma mais leve: vale até ${RU.stars.swapMax} estrelas. ` : ''}${sp ? RT.lose() + ' ' : ''}${RT.stars(k)}.</p>`;
           const gotHTML = got.map(x => `<p class="ach-new">${x}</p>`).join('');
           const back = () => { const to = fromHome ? '#inicio' : '#' + id; location.hash === to ? route() : (location.hash = to.slice(1)); };
           if (relax) return setTimeout(() => modal(`<h2>Resolvido!</h2><p>Tempo: <b>${fmt(time)}</b></p><p class="small muted">Modo relax: sem estrelas, pontos ou ranking.</p>${info}`,
@@ -546,7 +547,7 @@
         const n = wallet().free; hintB.textContent = `Dica · 💡${n}`; hintB.title = `Uma pista custa 1 💡; mostrar a resposta, mais 1. Você tem ${n}.`; hintB.classList.toggle('empty', !n);
       }
       function noHints() {
-        modal(`<h2>Sem dicas 💡</h2><p>Você ganha dicas com fases novas da jornada (3★ vale mais), os três primeiros desafios do dia, os baús, a meta do dia e as etapas do evento da semana.</p><p class="small muted">Se você parar por um tempo, uma pista grátis aparece sozinha. Na jornada, uma fase pesada pode ser trocada por uma mais leve. No modo relax e no primeiro nível, as dicas são à vontade.</p>`, [{ label: 'Continuar tentando', primary: true }]);
+        modal(`<h2>Sem dicas 💡</h2><p>${RT.earn()}</p><p class="small muted">${RT.nudge()} ${RT.swap()} No modo relax e no ${g.tiers[RU.practiceTier].name}, as dicas são à vontade.</p>`, [{ label: 'Continuar tentando', primary: true }]);
       }
       hintB.onclick = () => { if (!ctx.can('pista')) return; game.hint(); };
       drawHint();
@@ -565,7 +566,7 @@
       $('#undo').onclick = () => game.undo();
       // restarting clears the board (and the timer, except in the daily challenge); help already used still counts
       $('#restart').onclick = () => modal(`<h2>Recomeçar?</h2><p>Tudo o que você preencheu neste quebra-cabeça será apagado${mode === 'daily' ? '. No desafio do dia, o tempo continua contando' : ' e o tempo volta a zero'}. Ajudas e erros continuam contando.</p>`, [{ label: 'Cancelar' }, { label: 'Recomeçar', primary: true, fn: () => ctx.restart() }]);
-      $('#rules').onclick = () => modal(`<h2>Regras: ${g.name}</h2>${g.lessons[0].pages[0].html}`, [{ label: 'Abrir a escola', fn: () => lesson(id, 0) }, { label: 'Fechar', primary: true }]);
+      $('#rules').onclick = () => modal(`<h2>Regras: ${g.name}</h2>${g.lessons[0].pages[0].html}<h3>Estrelas e dicas</h3><p class="small">${RT.stars(k)}. ${paid ? RT.help() : relax ? RT.relax() : ''}</p>`, [{ label: 'Abrir a escola', fn: () => lesson(id, 0) }, { label: 'Fechar', primary: true }]);
       session = { stop() { clearInterval(tick); document.removeEventListener('pointerdown', active, true); document.removeEventListener('keydown', active, true); persist(); game.destroy(); } };
       scrollTo(0, 0);
     }, 30), () => { if (run === startRun) app.innerHTML = `<div class="band"><p>Não consegui carregar o jogo. Verifique a conexão. <a href="#${id}">Voltar</a></p></div>`; });
@@ -590,6 +591,7 @@
       return challenge(vs[1], +vs[2], +vs[3] >>> 0, { time: +vs[4], s: +vs[5] });
     }
     const rk = h.match(/^ranking(?:\/([a-z]+))?$/); if (rk) return rankScreen(rk[1]);
+    if (h === 'regras') return rulesScreen();
     if (games[h]) hub(h); else home();
   }
   // what a challenge link's board is for the player: a daily challenge still to come ('future'), or the key of one of
@@ -600,6 +602,13 @@
     for (let n = jNext(id), top = n + 120; n < top; n++) if (U.hashStr(`${id}:j:${n}`) === seed) return `j-${n}`;
     for (let t = 0; t < g.tiers.length; t++) for (let l = 0, top = firstOpen(id, t) + 120; l < top; l++) if (!P.lv[`${t}-${l}`] && U.hashStr(`${id}:${t}:${l}`) === seed) return `${t}-${l}`;
     return '';
+  }
+  // every rule of play, written from js/regras.js
+  function rulesScreen() {
+    leave(); setAcc(null);
+    app.innerHTML = `<div class="band rules-p"><a href="#inicio" class="back">← Início</a><h1>Regras do Caderno</h1><p class="muted">As mesmas em todos os jogos. As regras de cada jogo estão na escola dele.</p>
+      ${RT.all().map(([t, x]) => `<section><h2>${t}</h2><p>${x}</p></section>`).join('')}</div>`;
+    scrollTo(0, 0);
   }
   function rankScreen(gid) {
     leave(); setAcc(null); const my = screen;

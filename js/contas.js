@@ -187,7 +187,7 @@
     // the last few empty cells, when the cages and lines decide all of them (offered as a free fill by js/app.js)
     function auto() {
       const empty = U.range(N).filter(i => !vals[i]);
-      if (!empty.length || empty.length > 10 || vals.some((v, i) => v && v !== pz.sol[i])) return null;
+      if (!empty.length || empty.length > CDL.RULES.auto.max || vals.some((v, i) => v && v !== pz.sol[i])) return null;
       const cand = fullCand(n); vals.forEach((v, i) => { if (v) cand[i] = 1 << v; }); propagate(pz, cand, () => false);
       return empty.every(i => cand[i] && !(cand[i] & (cand[i] - 1))) ? empty.map(i => [i, Math.log2(cand[i])]) : null;
     }

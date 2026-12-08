@@ -18,6 +18,16 @@ for (const scheme of ['light', 'dark']) {
       await page.goto('./#inicio'); await page.waitForSelector('.gcard');
       await audit(page, 'home');
     });
+    test('rules page, written from js/regras.js', async ({ page }) => {
+      const errors = watchErrors(page);
+      await page.goto('./#regras'); await page.waitForSelector('.rules-p h2');
+      const R = await page.evaluate(() => CDL.RULES);
+      await expect(page.locator('.rules-p')).toContainText(`até ${R.hints.cap}`);
+      await expect(page.locator('.rules-p')).toContainText(`${R.journey.gate} das ${R.journey.ch * 3} estrelas`);
+      await expect(page.locator('.rules-p')).not.toContainText(/undefined|NaN/);
+      await audit(page, 'rules');
+      expect(errors).toEqual([]);
+    });
     for (const id of GAMES) {
       test(`${id}: game page, lesson and play screen`, async ({ page }) => {
         const errors = watchErrors(page);

@@ -394,7 +394,7 @@
     function auto() {
       if (vals.some((v, i) => v && v !== pz.sol[i])) return null;
       const g = vals.slice(), out = [];
-      if (g.filter(v => !v).length > 10) return null;
+      if (g.filter(v => !v).length > CDL.RULES.auto.max) return null;
       for (let changed = true; changed;) {
         changed = false; const c = initCands(g);
         g.forEach((v, i) => { if (!v && c[i] && !(c[i] & (c[i] - 1))) { g[i] = Math.log2(c[i]) + 1; out.push([i, g[i]]); changed = true; } });

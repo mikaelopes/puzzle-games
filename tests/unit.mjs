@@ -64,6 +64,29 @@ ok('js/catalogo.js matches the games (run npm run catalog)', () => {
   assert.equal(fs.readFileSync(new URL('../js/catalogo.js', import.meta.url), 'utf8'), build());
 });
 
+// ---------- the rules live in js/regras.js; the texts that explain them are written from it ----------
+const { readme } = await import('../tools/catalog.mjs');
+ok('README rules section matches js/regras.js (run npm run catalog)', () => {
+  assert.equal(fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8'), readme());
+});
+ok('the rule book quotes the numbers of the rules', () => {
+  const R = CDL.RULES, T = CDL.ruleText, all = T.all().map(([a, b]) => a + ' ' + b).join(' ');
+  assert.ok(T.all().every(([a, b]) => a && b && !/undefined|NaN/.test(b)));
+  for (const x of [R.hints.start, R.hints.cap, R.cost.resposta, R.nudge.idle, R.journey.gate, R.journey.ch, R.ring, R.auto.max, R.rank.max, R.stars.swapMax])
+    assert.ok(all.includes(String(x)), `rule book mentions ${x}`);
+  assert.equal(CDL.starsFor(0, R.stars.lim), 3); assert.equal(CDL.starsFor(0, R.stars.lim + 1), 2);
+  assert.equal(CDL.starsFor(R.stars.help2 + 1, 0), 1); assert.equal(CDL.rankPts(3, 4, 9), R.rank.max);
+});
+// texts must not promise rules that no longer exist: free hints in challenges, hints that keep the stars...
+ok('no text describes old rules', () => {
+  const stale = [/\bdica grátis/i, /não tira(m)? estrela/i, /sem erros e sem dicas/i, /dica (não|nao) custa/i, /Pedir dica/];
+  const dir = new URL('../js/', import.meta.url);
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'regras.js')) {
+    const src = fs.readFileSync(new URL(f, dir), 'utf8');
+    for (const re of stale) assert.ok(!re.test(src), `${f}: ${re}`);
+  }
+});
+
 // ---------- every game generates in every tier ----------
 for (const id of CDL.order) {
   const g = CDL.games[id];
