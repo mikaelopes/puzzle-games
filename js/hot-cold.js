@@ -154,7 +154,7 @@
     function hint() {
       if (over) return; ctx.assist();
       const best = guesses.length ? Math.min(...guesses.map(w => R[w])) : WORDS.length;
-      if (best <= 2) { return ctx.say(`<p>Você está do lado: a palavra secreta é muito parecida com <b>${show(order[1])}</b>, a número 2.</p>`, [{ label: 'Mostrar a palavra', kind: 'resposta', fn: () => { inp.value = sec; form.requestSubmit(); } }]); }
+      if (best <= 2) { return ctx.say(`<p>Você está do lado: a palavra secreta é muito parecida com <b>${show(order[1])}</b>, a número 2.</p>`, [{ label: 'Mostrar a palavra', kind: 'answer', fn: () => { inp.value = sec; form.requestSubmit(); } }]); }
       // a word halfway between the best guess and the answer
       const target = Math.max(2, Math.floor(best / 2)); const w = order.slice(1, target + 1).reverse().find(x => !guesses.includes(x)) || order[1];
       const sub = V[pz.secret].sb;

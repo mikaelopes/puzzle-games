@@ -37,7 +37,7 @@
   // "Mestre+k": the same puzzles with stricter stars and no free suggestion. A hard phase (lost, restarted twice, or
   // many mistakes), or two phases with few stars, make the next one a step easier ("Ajustada"); a player out of hints
   // can also swap a phase for a lighter one (ez). A phase's result keeps the tier (d) and level (k) it was played at.
-  // all the numbers of the rules live in js/regras.js (CDL.RULES), which also writes their explanations (CDL.ruleText)
+  // all the numbers of the rules live in js/rules.js (CDL.RULES), which also writes their explanations (CDL.ruleText)
   const RU = CDL.RULES, RT = CDL.ruleText;
   const CH = RU.journey.ch, WAVE = RU.journey.wave, GATE = RU.journey.gate;
   const jRec = (id, n) => n >= 0 && gp(id).lv[`j-${n}`];
@@ -407,6 +407,16 @@
       // still costs. Once per puzzle at most (none in the daily challenge or in Mestre+), so waiting does not solve it.
       const nMax = tut || k ? 0 : NUDGE.max[mode] ?? 1;
       let idle = 0, nudges = 0, streak = 0, lastWrong = 0, nudgeNow = false, gameRef = null, offered = false, autoOff = false;
+      let tallyT = 0;
+      const tally = () => {
+        clearTimeout(tallyT);
+        if (gameRef && gameRef.wrong && !nudgeNow) {
+          const w = gameRef.wrong();
+          if (w > lastWrong) { if (!relax) m += w - lastWrong; if ((streak += w - lastWrong) >= NUDGE.streak && say.hidden && !done) { streak = 0; ctx.say('<p>Confira suas últimas jogadas: algo não bate.</p>'); } } else if (w < lastWrong) streak = 0;
+          lastWrong = w;
+        }
+        persist();
+      };
       const tick = setInterval(() => {
         if (done || frozen || document.visibilityState !== 'visible') return;
         time++; timerEl.textContent = fmt(time);
@@ -436,13 +446,13 @@
       const ctx = {
         // help: a clue or check (1), showing the answer of a step (1 more), a whole answer (3). It weighs on the stars,
         // and costs as many 💡 outside relax and practice. The automatic suggestion's clue is free.
-        assist(kind = 'pista') {
-          if (relax || (nudgeNow && kind === 'pista')) return;
+        assist(kind = 'clue') {
+          if (relax || (nudgeNow && kind === 'clue')) return;
           const c = COST[kind] || 1; as += c; persist();
           if (paid) { const P = gp(id); P.fh = { ...(P.fh || {}), [`${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`]: c }; saveProg(); drawHint(); }
         },
         // whether the player can pay for this help; if not, says how to earn more
-        can(kind = 'pista') { if (!paid || wallet().free >= (COST[kind] || 1)) return true; noHints(); return false; },
+        can(kind = 'clue') { if (!paid || wallet().free >= (COST[kind] || 1)) return true; noHints(); return false; },
         // a move the game knows is wrong (a mine, a wrong group, an arrow that hits): weighs on the stars, costs no 💡
         mistake(n = 1) { if (relax) return; m += n; persist(); },
         // the word games report this puzzle's extra points; the best total per puzzle is kept (journey and daily only)
@@ -462,12 +472,9 @@
         restart() { game.restart(); rs++; if (mode !== 'daily') { time = 0; timerEl.textContent = fmt(0); } ctx.say(''); persist(); rescue(); },
         save() {
           clearTimeout(saveT); saveT = setTimeout(persist, 300);
-          // games that know their solution report how many cells contradict it: a move that adds some is a mistake
-          if (gameRef && gameRef.wrong && !nudgeNow) {
-            const w = gameRef.wrong();
-            if (w > lastWrong) { if (!relax) m++; if (++streak >= NUDGE.streak && say.hidden && !done) { streak = 0; ctx.say('<p>Confira suas últimas jogadas: algo não bate.</p>'); } } else if (w < lastWrong) streak = 0;
-            lastWrong = w;
-          }
+          // games that know their solution report how many cells contradict it. A move that adds some is a mistake once
+          // the board settles, so tapping through a wrong symbol on the way to the right one (sun, then moon) is not
+          clearTimeout(tallyT); if (gameRef && gameRef.wrong && !nudgeNow) tallyT = setTimeout(tally, RU.mistakes.settle * 1000);
           // the rest is forced: offer to fill it, for free (once per puzzle; the button stays until used or dismissed)
           if (gameRef && gameRef.auto && !autoOff && !done && say.hidden && !nudgeNow) {
             const list = gameRef.auto();
@@ -476,10 +483,10 @@
         },
         say(html, actions = []) {
           if (!html) { say.hidden = true; say.innerHTML = ''; return; }
-          say.hidden = false; say.innerHTML = `<div>${html}</div>${actions.length ? `<div class="row-btns">${actions.map((a, k) => `<button type="button" class="btn ${k ? '' : 'pri'}" data-x="${k}">${a.label}${paid && (a.kind || REVEAL.test(a.label)) ? ` · 💡${COST[a.kind || 'revelar']}` : ''}</button>`).join('')}</div>` : ''}`;
+          say.hidden = false; say.innerHTML = `<div>${html}</div>${actions.length ? `<div class="row-btns">${actions.map((a, k) => `<button type="button" class="btn ${k ? '' : 'pri'}" data-x="${k}">${a.label}${paid && (a.kind || REVEAL.test(a.label)) ? ` · 💡${COST[a.kind || 'reveal']}` : ''}</button>`).join('')}</div>` : ''}`;
           // a button that applies the answer of a hint costs its own 💡
           say.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
-            const a = actions[+b.dataset.x], kind = a.kind || (REVEAL.test(a.label) ? 'revelar' : null);
+            const a = actions[+b.dataset.x], kind = a.kind || (REVEAL.test(a.label) ? 'reveal' : null);
             if (kind) { if (!ctx.can(kind)) return; ctx.assist(kind); }
             a.fn();
           });
@@ -546,12 +553,12 @@
       const hintB = $('#hint');
       function drawHint() {
         if (!paid) { hintB.textContent = 'Dica'; hintB.title = tut ? '' : relax ? 'Dicas à vontade no modo relax' : 'Dicas grátis no primeiro nível'; return; }
-        const n = wallet().free; hintB.textContent = `Dica · 💡${n}`; hintB.title = `Uma pista custa 1 💡; mostrar a resposta, mais 1. Você tem ${n}.`; hintB.classList.toggle('empty', !n);
+        const n = wallet().free; hintB.textContent = `Dica · 💡${n}`; hintB.title = `Uma pista custa ${COST.clue} 💡; mostrar a resposta, mais ${COST.reveal}. Você tem ${n}.`; hintB.classList.toggle('empty', !n);
       }
       function noHints() {
         modal(`<h2>Sem dicas 💡</h2><p>${RT.earn()}</p><p class="small muted">${RT.nudge()} ${RT.swap()} No modo relax e no ${g.tiers[RU.practiceTier].name}, as dicas são à vontade.</p>`, [{ label: 'Continuar tentando', primary: true }]);
       }
-      hintB.onclick = () => { if (!ctx.can('pista')) return; game.hint(); };
+      hintB.onclick = () => { if (!ctx.can('clue')) return; game.hint(); };
       drawHint();
       if (tut) {
         const coach = $('#coach'), hb = $('#hint'); let idle = 0, shown = 1;
@@ -569,7 +576,7 @@
       // restarting clears the board (and the timer, except in the daily challenge); help already used still counts
       $('#restart').onclick = () => modal(`<h2>Recomeçar?</h2><p>Tudo o que você preencheu neste quebra-cabeça será apagado${mode === 'daily' ? '. No desafio do dia, o tempo continua contando' : ' e o tempo volta a zero'}. Ajudas e erros continuam contando.</p>`, [{ label: 'Cancelar' }, { label: 'Recomeçar', primary: true, fn: () => ctx.restart() }]);
       $('#rules').onclick = () => modal(`<h2>Regras: ${g.name}</h2>${g.lessons[0].pages[0].html}<h3>Estrelas e dicas</h3><p class="small">${RT.stars(k)}. ${paid ? RT.help() : relax ? RT.relax() : ''}</p>`, [{ label: 'Abrir a escola', fn: () => lesson(id, 0) }, { label: 'Fechar', primary: true }]);
-      session = { stop() { clearInterval(tick); document.removeEventListener('pointerdown', active, true); document.removeEventListener('keydown', active, true); persist(); game.destroy(); } };
+      session = { stop() { if (tallyT) tally(); clearInterval(tick); document.removeEventListener('pointerdown', active, true); document.removeEventListener('keydown', active, true); persist(); game.destroy(); } };
       scrollTo(0, 0);
     }, 30), () => { if (run === startRun) app.innerHTML = `<div class="band"><p>Não consegui carregar o jogo. Verifique a conexão. <a href="#${id}">Voltar</a></p></div>`; });
   }
@@ -605,7 +612,7 @@
     for (let t = 0; t < g.tiers.length; t++) for (let l = 0, top = firstOpen(id, t) + 120; l < top; l++) if (!P.lv[`${t}-${l}`] && U.hashStr(`${id}:${t}:${l}`) === seed) return `${t}-${l}`;
     return '';
   }
-  // every rule of play, written from js/regras.js
+  // every rule of play, written from js/rules.js
   function rulesScreen() {
     leave(); setAcc(null);
     app.innerHTML = `<div class="band rules-p"><a href="#inicio" class="back">← Início</a><h1>Regras do Caderno</h1><p class="muted">As mesmas em todos os jogos. As regras de cada jogo estão na escola dele.</p>
@@ -615,7 +622,7 @@
   function rankScreen(gid) {
     leave(); setAcc(null); const my = screen;
     app.innerHTML = '<div class="band"><p class="muted">Abrindo o ranking…</p></div>';
-    chain(['js/filtro.js', 'js/ranking.js']).then(() => { if (my === screen) CDL.ranking.show(app, gid); }, () => { if (my === screen) app.innerHTML = '<div class="band"><p>Não consegui abrir o ranking. Verifique a conexão. <a href="#inicio">Voltar ao início</a></p></div>'; });
+    chain(['js/filter.js', 'js/ranking.js']).then(() => { if (my === screen) CDL.ranking.show(app, gid); }, () => { if (my === screen) app.innerHTML = '<div class="band"><p>Não consegui abrir o ranking. Verifique a conexão. <a href="#inicio">Voltar ao início</a></p></div>'; });
     scrollTo(0, 0);
   }
   // the account brought progress from another device: reload it and redraw (without interrupting an open game, a

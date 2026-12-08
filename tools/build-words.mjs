@@ -4,8 +4,8 @@
 //   node tools/build-words.mjs <dir with lexico, conjugações, icf, listas/paises, listas/estados-br>
 //
 // Writes:
-//   js/letras-words.js  common words of 8+ letters (Sete Letras answers, next to Palavra Oculta's 4-7 letter list)
-//   js/letras-ok.js     every dictionary word Sete Letras can ever accept (4+ letters, at most 7 different letters),
+//   js/letters-words.js  common words of 8+ letters (Sete Letras answers, next to Palavra Oculta's 4-7 letter list)
+//   js/letters-ok.js     every dictionary word Sete Letras can ever accept (4+ letters, at most 7 different letters),
 //                       front-coded; loaded only when the game opens. Valid words outside the answers earn extra points.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -15,7 +15,7 @@ const src = process.argv[2];
 if (!src) { console.error('usage: node tools/build-words.mjs <pt-br dir>'); process.exit(1); }
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const read = f => fs.readFileSync(path.join(src, f), 'utf8').split('\n').map(s => s.trim()).filter(Boolean);
-const ctx = { CDL: {} }; vm.runInNewContext(fs.readFileSync(path.join(root, 'js/filtro.js'), 'utf8'), ctx);
+const ctx = { CDL: {} }; vm.runInNewContext(fs.readFileSync(path.join(root, 'js/filter.js'), 'utf8'), ctx);
 const { blocked, offensive, norm } = ctx.CDL.words;
 
 const lex = read('lexico'), conj = read('conjugações');
@@ -51,7 +51,7 @@ for (const w of forms) {
 const ok = [...spelled.keys()].filter(w => !offensive(w)).sort();
 let fc = '', prev = '';
 for (const w of ok) { let k = 0; while (k < 25 && k < prev.length && prev[k] === w[k]) k++; fc += String.fromCharCode(65 + k) + w.slice(k); prev = w; }
-fs.writeFileSync(path.join(root, 'js/letras-ok.js'), `// Sete Letras: every dictionary word the game accepts (built by tools/build-words.mjs from github.com/fserb/pt-br, MIT).
+fs.writeFileSync(path.join(root, 'js/letters-ok.js'), `// Sete Letras: every dictionary word the game accepts (built by tools/build-words.mjs from github.com/fserb/pt-br, MIT).
 // Front-coded: an uppercase letter starts each word and says how many letters it shares with the word before (A = 0).
 window.LETRAS_OK = ${JSON.stringify(fc)};
 `);
@@ -64,10 +64,10 @@ const NOT_ANSWERS = new Set(`alexandre bernardo carolina catarina conceicao gabr
   shopping standard workshop contacto controlo director desporto ficheiro seleccao concelho nomeadamente transando`.split(/\s+/));
 const long = [...spelled].filter(([n, w]) => n.length >= 8 && (icf.get(w) ?? 99) <= LONG_ICF && !blocked(n) && !places.has(n) && !NOT_ANSWERS.has(n)).sort(([a], [b]) => a.localeCompare(b));
 const acc = long.filter(([n, w]) => n !== w).map(([, w]) => w);
-fs.writeFileSync(path.join(root, 'js/letras-words.js'), `// Sete Letras: common words of 8+ letters (built by tools/build-words.mjs from github.com/fserb/pt-br, MIT)
+fs.writeFileSync(path.join(root, 'js/letters-words.js'), `// Sete Letras: common words of 8+ letters (built by tools/build-words.mjs from github.com/fserb/pt-br, MIT)
 window.LETRAS_WORDS = {
   long: ${JSON.stringify(long.map(([n]) => n).join(' '))},
   acc: ${JSON.stringify(acc.join(' '))}
 };
 `);
-console.log(`letras-ok: ${ok.length} words, ${fc.length} chars · letras-words: ${long.length} long words`);
+console.log(`letters-ok: ${ok.length} words, ${fc.length} chars · letters-words: ${long.length} long words`);

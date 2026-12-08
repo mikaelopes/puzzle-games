@@ -30,27 +30,28 @@
   // state: cand (Set of possible cells), queens (array)
   function groups(n, reg) {
     const G = [];
-    for (let r = 0; r < n; r++) G.push({ kind: 'linha', k: r, cells: U.range(n).map(c => r * n + c) });
-    for (let c = 0; c < n; c++) G.push({ kind: 'coluna', k: c, cells: U.range(n).map(r => r * n + c) });
-    for (let k = 0; k < n; k++) G.push({ kind: 'região', k, cells: U.range(n * n).filter(i => reg[i] === k) });
+    for (let r = 0; r < n; r++) G.push({ kind: 'row', k: r, cells: U.range(n).map(c => r * n + c) });
+    for (let c = 0; c < n; c++) G.push({ kind: 'col', k: c, cells: U.range(n).map(r => r * n + c) });
+    for (let k = 0; k < n; k++) G.push({ kind: 'region', k, cells: U.range(n * n).filter(i => reg[i] === k) });
     return G;
   }
-  const gname = g => g.kind === 'região' ? 'esta região' : `a ${g.kind} ${g.k + 1}`;
+  const AX = { row: 'linha', col: 'coluna' }; // the words for a row and a column in the hints
+  const gname = g => g.kind === 'region' ? 'esta região' : `a ${AX[g.kind]} ${g.k + 1}`;
   function place(n, st, i) { st.queens.push(i); for (const j of [...st.cand]) if (j === i || attacks(n, i, j)) st.cand.delete(j); }
   function step(n, reg, st, G) {
     const done = new Set(st.queens.map(i => reg[i]));
     const open = G.filter(g => !g.cells.some(i => st.queens.includes(i)));
     for (const g of open) { const av = g.cells.filter(i => st.cand.has(i)); if (!av.length) return { t: 'dead' }; if (av.length === 1) return { t: 'single', i: av[0], g, txt: `Só sobrou uma casa possível em ${gname(g)}.` }; }
     // k regions confined to k rows (or columns)
-    const openR = open.filter(g => g.kind === 'região');
-    for (const ax of ['linha', 'coluna']) {
-      const f = ax === 'linha' ? i => (i / n) | 0 : i => i % n;
+    const openR = open.filter(g => g.kind === 'region');
+    for (const ax of ['row', 'col']) {
+      const f = ax === 'row' ? i => (i / n) | 0 : i => i % n;
       for (let k = 1; k <= 3; k++) for (const combo of comb(openR, k)) {
         const lines = new Set(combo.flatMap(g => g.cells.filter(i => st.cand.has(i)).map(f)));
         if (lines.size !== k) continue;
         const inside = new Set(combo.flatMap(g => g.cells));
         const el = [...st.cand].filter(i => lines.has(f(i)) && !inside.has(i));
-        if (el.length) return { t: 'elim', el, cells: [...inside], txt: k === 1 ? `Esta região só tem casas livres na ${ax} ${[...lines][0] + 1}. A rainha dela vai ficar nessa ${ax}, então o resto da ${ax} pode ser riscado.` : `Estas ${k} regiões só têm casas livres em ${k} ${ax}s (${[...lines].map(x => x + 1).join(', ')}). Elas ocupam essas ${ax}s inteiras, então as outras casas dessas ${ax}s podem ser riscadas.` };
+        if (el.length) return { t: 'elim', el, cells: [...inside], txt: k === 1 ? `Esta região só tem casas livres na ${AX[ax]} ${[...lines][0] + 1}. A rainha dela vai ficar nessa ${AX[ax]}, então o resto da ${AX[ax]} pode ser riscado.` : `Estas ${k} regiões só têm casas livres em ${k} ${AX[ax]}s (${[...lines].map(x => x + 1).join(', ')}). Elas ocupam essas ${AX[ax]}s inteiras, então as outras casas dessas ${AX[ax]}s podem ser riscadas.` };
       }
       // the reverse: k rows whose free cells lie inside k regions
       const openL = open.filter(g => g.kind === ax);
@@ -59,7 +60,7 @@
         if (rs.size !== k) continue;
         const inside = new Set(combo.flatMap(g => g.cells));
         const el = [...st.cand].filter(i => rs.has(reg[i]) && !inside.has(i));
-        if (el.length) return { t: 'elim', el, cells: [...inside], txt: `As casas livres de ${k === 1 ? `a ${ax} ${combo[0].k + 1}` : `${k} ${ax}s`} ficam todas dentro de ${k === 1 ? 'uma só região' : k + ' regiões'}. A${k > 1 ? 's' : ''} rainha${k > 1 ? 's' : ''} dessa${k > 1 ? 's' : ''} região${k > 1 ? 'ões' : ''} tem que ficar ali, então o resto dela${k > 1 ? 's' : ''} pode ser riscado.` };
+        if (el.length) return { t: 'elim', el, cells: [...inside], txt: `As casas livres de ${k === 1 ? `a ${AX[ax]} ${combo[0].k + 1}` : `${k} ${AX[ax]}s`} ficam todas dentro de ${k === 1 ? 'uma só região' : k + ' regiões'}. A${k > 1 ? 's' : ''} rainha${k > 1 ? 's' : ''} dessa${k > 1 ? 's' : ''} região${k > 1 ? 'ões' : ''} tem que ficar ali, então o resto dela${k > 1 ? 's' : ''} pode ser riscado.` };
       }
     }
     // a cell that, holding a queen, would leave some group with no option

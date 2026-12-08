@@ -1,6 +1,6 @@
 // Engagement features end to end: daily streak, sharing a result, achievements, challenge links.
 import { test, expect } from '@playwright/test';
-import { watchErrors, solveWithHints, seedTut } from './helpers.mjs';
+import { watchErrors, solveWithHints, seedTut, unlock } from './helpers.mjs';
 
 const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return dayKey(d); };
@@ -305,4 +305,49 @@ test('ranking without accounts says so and loads no Firebase', async ({ page }) 
   await expect(page.locator('#rk-join')).toContainText('contas');
   expect(urls.filter(u => u.includes('firebasejs'))).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+// a level lost earlier (no lives left) opens again with the way out, not as a dead board
+test('Setas: a level lost earlier opens with "Recomeçar"', async ({ page }) => {
+  await unlock(page, 'setas');
+  const open = async () => { await page.goto('./#setas'); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('.ar-st [data-k]'); };
+  await open();
+  await page.locator('.ar-st [data-k]').first().dispatchEvent('click'); await page.waitForTimeout(700);
+  await page.goto('./#inicio'); await page.waitForSelector('.gcard'); // leaving saves the game: edit it after
+  await page.evaluate(() => { const k = Object.keys(localStorage).find(k => k.startsWith('cdl:s:setas:')); const v = JSON.parse(localStorage.getItem(k)); v.st = { g: [], l: 0 }; localStorage.setItem(k, JSON.stringify(v)); });
+  await open();
+  await expect(page.locator('#say')).toContainText('Sem vidas');
+  await page.click('#say .btn:has-text("Recomeçar")');
+  await expect(page.locator('.ar-lives .heart:not(.off)')).toHaveCount(3);
+});
+
+// pressing the next arrow while another is still leaving: the redraw when that one finishes must not swallow the tap
+test('Setas: a tap held while another arrow leaves still releases it', async ({ page }) => {
+  await unlock(page, 'setas');
+  await page.goto('./#setas'); await page.reload(); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('.ar-st [data-k]');
+  const left = async () => +(await page.locator('.ar-lives').textContent()).match(/(\d+) setas/)[1];
+  const n0 = await left();
+  const freeArrow = async () => { await page.click('#hint'); const k = await page.locator('.ar-st .arw.hl').getAttribute('data-k'); await page.click('#say .btn:has-text("Soltar")'); return k; };
+  await freeArrow(); // one arrow leaves
+  await page.click('#hint'); const k2 = await page.locator('.ar-st .arw.hl').getAttribute('data-k');
+  // the screen position of the arrow's tail cell (its bounding box centre can be off the line)
+  const svg = await page.locator(`.ar-st [data-k="${k2}"] .hit`).evaluate(el => { const p = el.points[0], m = el.getScreenCTM(); return [m.a * p.x + m.c * p.y + m.e, m.b * p.x + m.d * p.y + m.f]; });
+  // press now, lift after the first arrow has finished leaving (and the board was redrawn)
+  await page.mouse.move(svg[0], svg[1]); await page.mouse.down(); await page.waitForTimeout(1000); await page.mouse.up();
+  await expect.poll(left).toBe(n0 - 2);
+});
+
+// tapping through a wrong symbol on the way to another (sun → moon → empty) is not a mistake; a wrong symbol left on
+// the board is
+test('Sol e Lua: cycling through a cell is not a mistake, leaving a wrong symbol is', async ({ page }) => {
+  await unlock(page, 'sollua');
+  await page.goto('./#sollua'); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('.sl-wrap [data-i]');
+  const settle = await page.evaluate(() => CDL.RULES.mistakes.settle * 1000);
+  const m = () => page.evaluate(() => { const k = Object.keys(localStorage).find(k => k.startsWith('cdl:s:sollua:')); return k ? JSON.parse(localStorage.getItem(k)).m : 0; });
+  const cell = page.locator('.sl-wrap [data-i]:not(.giv)').first();
+  for (let i = 0; i < 3; i++) await cell.click(); // sun, moon, empty: one of them was wrong for a moment
+  await page.waitForTimeout(settle + 600); expect(await m()).toBe(0);
+  await cell.click(); await page.waitForTimeout(settle + 600); // sun, left alone
+  await cell.click(); await page.waitForTimeout(settle + 600); // moon, left alone: one of the two was wrong
+  expect(await m()).toBe(1);
 });

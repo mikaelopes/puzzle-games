@@ -18,7 +18,7 @@ for (const scheme of ['light', 'dark']) {
       await page.goto('./#inicio'); await page.waitForSelector('.gcard');
       await audit(page, 'home');
     });
-    test('rules page, written from js/regras.js', async ({ page }) => {
+    test('rules page, written from js/rules.js', async ({ page }) => {
       const errors = watchErrors(page);
       await page.goto('./#regras'); await page.waitForSelector('.rules-p h2');
       const R = await page.evaluate(() => CDL.RULES);

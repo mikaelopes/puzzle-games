@@ -2,7 +2,7 @@
 (() => {
   const { U } = CDL, W = window.OCULTA_WORDS;
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  // answers never include offensive or sensitive words (js/filtro.js); guesses may be any real word
+  // answers never include offensive or sensitive words (js/filter.js); guesses may be any real word
   const ANS = {}; for (const n in W.ans) ANS[n] = W.ans[n].split(' ').filter(w => !CDL.words.blocked(w));
   const ACC = {}; for (const w of W.acc.split(' ')) ACC[norm(w)] = w;
   const show = w => (ACC[w] || w).toUpperCase();
@@ -12,7 +12,7 @@
     if (okReady) return okReady;
     okReady = new Promise(res => {
       if (window.OCULTA_OK) return res();
-      const s = document.createElement('script'); s.src = 'js/oculta-ok.js'; s.onload = res; s.onerror = res; document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = 'js/secret-word-ok.js'; s.onload = res; s.onerror = res; document.head.appendChild(s);
     }).then(() => { const O = window.OCULTA_OK; if (!O) return null; const S = {}; for (const n in O) { S[n] = new Set(); for (let i = 0; i < O[n].length; i += +n) S[n].add(O[n].slice(i, i + +n)); } return S; });
     return okReady;
   }
@@ -117,7 +117,7 @@
       render(); ctx.save();
       // the last guesses count as mistakes: a win on the very last try is worth two stars at most
       if (w === ans) { const late = hist.length - (T.tries - 3); if (late > 0) ctx.mistake(late); setTimeout(() => ctx.solved(), reduce ? 0 : N * 90 + 350); }
-      else if (lost) { if (ctx.spoil) ctx.spoil(); ctx.say(`<p>Acabaram as tentativas. A palavra era <b>${show(ans)}</b>.</p>`, [{ label: 'Recomeçar', fn: () => ctx.restart() }]); }
+      else if (lost) { if (ctx.spoil) ctx.spoil(); outOfTries(); }
     }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function key(k) {
@@ -139,7 +139,7 @@
       const cands = ANS[N].filter(w => fits(w, hist));
       if (!cands.includes(ans)) cands.push(ans);
       if (cands.length <= 2 || hist.length >= T.tries - 1) {
-        return ctx.say(`<p>${cands.length === 1 ? 'Só sobrou uma palavra possível' : `Sobraram ${cands.length} palavras possíveis`} com o que você já viu. Pense em quais letras faltam testar.</p>`, [{ label: 'Mostrar a resposta', kind: 'resposta', fn: () => { cur = ''; submit(ans); } }]);
+        return ctx.say(`<p>${cands.length === 1 ? 'Só sobrou uma palavra possível' : `Sobraram ${cands.length} palavras possíveis`} com o que você já viu. Pense em quais letras faltam testar.</p>`, [{ label: 'Mostrar a resposta', kind: 'answer', fn: () => { cur = ''; submit(ans); } }]);
       }
       const pool = T.strict ? cands : ANS[N].filter(w => !hist.some(h => h.w === w));
       const g = bestGuess(cands, pool, R);
@@ -147,12 +147,14 @@
       const why = cands.includes(g) ? `<b>${show(g)}</b> pode ser a resposta e ainda separa bem as outras.` : `<b>${show(g)}</b> não pode ser a resposta, mas testa letras que separam as possibilidades.`;
       ctx.say(`<p>${known} Tente ${why}</p>`, [{ label: 'Chutar', fn: () => { cur = ''; submit(g); } }]);
     }
+    // also when a game lost earlier is opened again, so the board never sits there finished with no way out
+    const outOfTries = () => ctx.say(`<p>Acabaram as tentativas. A palavra era <b>${show(ans)}</b>.</p>`, [{ label: 'Recomeçar', fn: () => ctx.restart() }]);
     function restart() { hist = []; cur = ''; over = false; lost = false; live.textContent = ''; render(); ctx.save(); }
     render();
     return {
       hint, restart, undo() { if (cur) { cur = cur.slice(0, -1); render(); } else ctx.say('Palpites confirmados não podem ser desfeitos.'); },
       getState: () => ({ h: hist.map(h => h.w) }),
-      setState(s) { if (s && Array.isArray(s.h)) { hist = s.h.slice(0, T.tries).map(w => ({ w, r: score(w, ans) })); over = hist.some(h => h.w === ans) || hist.length >= T.tries; lost = over && !hist.some(h => h.w === ans); render(); } },
+      setState(s) { if (s && Array.isArray(s.h)) { hist = s.h.slice(0, T.tries).map(w => ({ w, r: score(w, ans) })); over = hist.some(h => h.w === ans) || hist.length >= T.tries; lost = over && !hist.some(h => h.w === ans); render(); if (lost) outOfTries(); } },
       destroy() { document.removeEventListener('keydown', onKey); }
     };
   }

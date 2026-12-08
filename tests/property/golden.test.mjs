@@ -29,7 +29,7 @@ for (const id of order) {
     const changed = Object.keys(c.levels).filter(k => c.levels[k] !== g.levels[k]);
     if (!changed.length) return;
     assert.notEqual(c.ver, g.ver, `${id}: levels ${changed.join(', ')} changed but ver is still ${c.ver}. ` +
-      `Players' saved games would load onto a different board: bump ver in js/${id}.js.`);
+      `Players' saved games would load onto a different board: bump ver in the game's file (${games[id].src.at(-1)}).`);
     assert.fail(`${id}: ver bumped to ${c.ver}; confirm the new levels with npm run golden:update`);
   });
 }

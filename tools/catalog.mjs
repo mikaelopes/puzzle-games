@@ -1,23 +1,27 @@
-// Builds js/catalogo.js: what the home screen needs to know about each game (name, tagline, accent, icon, tier names)
+// Builds js/catalog.js: what the home screen needs to know about each game (name, tagline, accent, icon, tier names)
 // and which scripts to load, in order, when the game opens. The home screen then downloads this small file instead of
 // the code of all 21 games. Run `npm run catalog` after changing a game's name, tagline, accent, icon, tiers or files;
-// It also writes the README's rules section from js/regras.js. tests/unit.mjs fails while either is out of date.
+// It also writes the README's rules section from js/rules.js. tests/unit.mjs fails while either is out of date.
 import fs from 'node:fs';
 import vm from 'node:vm';
 
 const root = new URL('../', import.meta.url).pathname;
-// the order of the home screen; each game's scripts in load order (shared word lists first)
+// the order of the home screen: each game's id (its address and the key of its saved progress, kept in pt-BR because
+// players see it in links), its file, and the shared word lists it needs first
+const W = ['js/filter.js', 'js/secret-word-words.js'];
 export const GAMES = [
-  ['sudoku'], ['shikaku'], ['detetive'], ['cruzadas'], ['caminho'], ['setas'], ['rainhas'], ['sollua'], ['nonograma'],
-  ['minado'], ['kakuro'], ['pontes'], ['naval'], ['barracas'], ['contas'], ['luzes'], ['conexoes'], ['criptograma'],
-  ['quentefrio'], ['oculta', ['js/filtro.js', 'js/oculta-words.js']], ['letras', ['js/filtro.js', 'js/oculta-words.js', 'js/letras-words.js']]
-].map(([id, pre = []]) => ({ id, src: [...pre, `js/${id}.js`] }));
+  ['sudoku'], ['shikaku'], ['detetive', 'detective'], ['cruzadas', 'crossword'], ['caminho', 'path'], ['setas', 'arrows'],
+  ['rainhas', 'queens'], ['sollua', 'sun-moon'], ['nonograma', 'nonogram'], ['minado', 'minesweeper'], ['kakuro'],
+  ['pontes', 'bridges'], ['naval', 'battleships'], ['barracas', 'tents'], ['contas', 'calcudoku'], ['luzes', 'lights'],
+  ['conexoes', 'connections'], ['criptograma', 'cryptogram'], ['quentefrio', 'hot-cold'], ['oculta', 'secret-word', W],
+  ['letras', 'letters', [...W, 'js/letters-words.js']]
+].map(([id, file = id, pre = []]) => ({ id, src: [...pre, `js/${file}.js`] }));
 
 // each game is loaded alone, on top of core.js and the rules only, which also proves its script list is complete
 export function build() {
   const list = GAMES.map(({ id, src }) => {
     const ctx = { console, localStorage: { getItem: () => null, setItem() { }, removeItem() { } } }; ctx.window = ctx; vm.createContext(ctx);
-    for (const f of ['js/core.js', 'js/regras.js', ...src]) vm.runInContext(fs.readFileSync(root + f, 'utf8'), ctx, { filename: f });
+    for (const f of ['js/core.js', 'js/rules.js', ...src]) vm.runInContext(fs.readFileSync(root + f, 'utf8'), ctx, { filename: f });
     const g = ctx.CDL.games[id];
     if (!g) throw new Error(`${id}: the game did not register`);
     return { id, src, name: g.name, tagline: g.tagline, accent: g.accent, thumb: g.thumb, tiers: g.tiers.map(t => ({ name: t.name })), nLessons: g.lessons.length };
@@ -27,15 +31,15 @@ ${list.map(m => JSON.stringify(m)).join(",\n")}
 ]);\n`;
 }
 
-// The README's "Rules of play" section, written from js/regras.js (between the rules markers), so it never drifts
+// The README's "Rules of play" section, written from js/rules.js (between the rules markers), so it never drifts
 // from the game
 export function rulesMarkdown() {
   const ctx = {}; ctx.window = ctx; vm.createContext(ctx); vm.runInContext('var CDL = {};', ctx);
-  vm.runInContext(fs.readFileSync(root + 'js/regras.js', 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(root + 'js/rules.js', 'utf8'), ctx);
   const R = ctx.CDL.RULES, h = x => x / R.hints.per, E = R.earn;
   return [
-    `- **Stars:** ★★★ with no help and at most ${R.stars.lim} mistakes (fewer at Mestre+); ★★ with at most ${R.stars.help2} help and ${R.stars.err2} mistakes; ★ for any win. Losing or giving up caps the puzzle at ${R.stars.loseMax}★.`,
-    `- **Help (💡):** a clue ${R.cost.pista}, a check ${R.cost.check}, showing a clue's answer ${R.cost.revelar} more, a whole answer ${R.cost.resposta}. Players start with ${R.hints.start} and hold at most ${R.hints.cap}.`,
+    `- **Stars:** ★★★ with no help and at most ${R.stars.lim} mistakes (fewer at Mestre+); ★★ with at most ${R.stars.help2} help and ${R.stars.err2} mistakes; ★ for any win. A wrong cell counts as a mistake once it stays for ${R.mistakes.settle} s. Losing or giving up caps the puzzle at ${R.stars.loseMax}★.`,
+    `- **Help (💡):** a clue ${R.cost.clue}, a check ${R.cost.check}, showing a clue's answer ${R.cost.reveal} more, a whole answer ${R.cost.answer}. Players start with ${R.hints.start} and hold at most ${R.hints.cap}.`,
     `- **Earning 💡** (new wins only): a phase or level ${h(E.win[1])} (${h(E.win[3])} with ★★★, +${h(E.plus)} at Mestre+), the first ${E.dailyCount} daily challenges of a day +${h(E.daily)}, a chapter chest +${h(E.chest)} (+${h(E.perfect)} if perfect), the daily goal +${h(E.ring)}, weekly event steps +${E.event.map(h).join('/+')}, one per ${R.hints.per} Sete Letras bonus points.`,
     `- **Stuck:** a free clue after ${R.nudge.idle} s without moves (once per puzzle, never in the daily challenge or Mestre+); out of hints, a journey phase can be swapped for a lighter one worth up to ${R.stars.swapMax}★.`,
     `- **Journey:** chapters of ${R.journey.ch} phases; the next chapter opens with ${R.journey.gate} of ${R.journey.ch * 3} stars. Replays bring a new puzzle. The first tier of the levels is free practice.`,
@@ -43,7 +47,7 @@ export function rulesMarkdown() {
     `- **Ranking:** first wins of journey phases and daily challenges only: ${R.rank.star} per star, ${R.rank.tier} per tier, ${R.rank.plus} per Mestre+ level (at most ${R.rank.max} a game, ${R.rank.weekGames} games a week).`
   ].join('\n');
 }
-export const MARK = ['<!-- rules: generated from js/regras.js by npm run catalog -->', '<!-- /rules -->'];
+export const MARK = ['<!-- rules: generated from js/rules.js by npm run catalog -->', '<!-- /rules -->'];
 export function readme() {
   const md = fs.readFileSync(root + 'README.md', 'utf8'), a = md.indexOf(MARK[0]), b = md.indexOf(MARK[1]);
   if (a < 0 || b < 0) throw new Error('README.md: rules markers not found');
@@ -51,6 +55,6 @@ export function readme() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  fs.writeFileSync(root + 'js/catalogo.js', build()); console.log('js/catalogo.js written');
+  fs.writeFileSync(root + 'js/catalog.js', build()); console.log('js/catalog.js written');
   fs.writeFileSync(root + 'README.md', readme()); console.log('README.md rules written');
 }

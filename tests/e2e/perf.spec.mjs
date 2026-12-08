@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import { GAMES, unlock } from './helpers.mjs';
 
 export const BUDGET = {
-  homeKB: 250, // everything the home screen downloads (uncompressed; GitHub Pages serves it gzipped). Lowered from 600 when the games started loading on demand (js/catalogo.js)
+  homeKB: 250, // everything the home screen downloads (uncompressed; GitHub Pages serves it gzipped). Lowered from 600 when the games started loading on demand (js/catalog.js)
   homeReadyMs: 1500, // navigation start until the game cards are on screen
   levelReadyMs: 2500 // click on a hardest-tier level until the board is playable (puzzles are generated in the browser)
 };
@@ -27,22 +27,24 @@ test.describe('performance budgets', () => {
     expect(kb, files.map(f => `${f.url} ${f.bytes}`).join('\n')).toBeLessThanOrEqual(BUDGET.homeKB);
     expect(ready).toBeLessThanOrEqual(BUDGET.homeReadyMs);
     // the 63k-word guess list (~390 KB) only loads when Palavra Oculta opens
-    expect(files.map(f => f.url).filter(u => u.includes('oculta-ok'))).toEqual([]);
+    expect(files.map(f => f.url).filter(u => u.includes('secret-word-ok'))).toEqual([]);
     // nor the ~210k-word dictionary of Sete Letras (~590 KB), which only loads when that game opens
-    expect(files.map(f => f.url).filter(u => u.includes('letras-ok'))).toEqual([]);
+    expect(files.map(f => f.url).filter(u => u.includes('letters-ok'))).toEqual([]);
     // nor the crossword bank (~50 KB), loaded when the crosswords open
-    expect(files.map(f => f.url).filter(u => u.includes('palavras.js'))).toEqual([]);
+    expect(files.map(f => f.url).filter(u => u.endsWith('/js/words.js'))).toEqual([]);
     // the handwriting font (Caveat) is only used inside the games, so the home screen never fetches it
     expect(files.map(f => f.url).filter(u => /fonts\.gstatic\.com\/s\/caveat/i.test(u))).toEqual([]);
-    // nor the code of any game: the catalogue (js/catalogo.js) is enough to draw the cards, a game loads when opened
-    expect(files.map(f => f.url).filter(u => /js\/(sudoku|caminho|letras|oculta|filtro|oculta-words|letras-words)\.js/.test(u))).toEqual([]);
+    // nor the code of any game: the catalogue (js/catalog.js) is enough to draw the cards, a game loads when opened
+    const code = await page.evaluate(() => [...new Set(CDL.order.flatMap(id => CDL.games[id].src))]);
+    expect(code.length).toBeGreaterThan(20);
+    expect(files.map(f => f.url).filter(u => code.some(src => u.endsWith('/' + src)))).toEqual([]);
     // signed out, the Firebase SDK is never downloaded
     expect(files.map(f => f.url).filter(u => u.includes('firebasejs'))).toEqual([]);
   });
 
   test('the guess list loads when Palavra Oculta opens', async ({ page }) => {
     await unlock(page, 'oculta');
-    const req = page.waitForRequest(r => r.url().includes('oculta-ok'));
+    const req = page.waitForRequest(r => r.url().includes('secret-word-ok'));
     await page.goto('./#oculta'); await page.reload();
     await page.click('.lv[data-t="0"][data-l="0"]');
     await req;

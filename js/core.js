@@ -44,7 +44,7 @@
   const games = {}, order = [];
   window.CDL = {
     games, order, Store,
-    // the catalogue (js/catalogo.js) lists every game up front, with just what the home screen shows; a game's own script
+    // the catalogue (js/catalog.js) lists every game up front, with just what the home screen shows; a game's own script
     // fills in the rest when it loads
     catalog(list) { for (const m of list) { games[m.id] = m; order.push(m.id); } },
     register(g) { if (!games[g.id]) order.push(g.id); games[g.id] = Object.assign(games[g.id] || {}, g, { nLessons: g.lessons.length }); },

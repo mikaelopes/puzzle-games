@@ -10,10 +10,10 @@
   ];
   const D = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // up, right, down, left
   const STYLES = ['reto', 'serpente', 'serpente', 'caracol', 'caracol', 'caracol'];
-  const mover = (w, h) => (i, k) => { const y = ((i / w) | 0) + D[k][0], x = i % w + D[k][1]; return y < 0 || x < 0 || y >= h || x >= w ? -1 : y * w + x; };
-  const ray = (w, h, i, d) => { const o = [], st = mover(w, h); let c = st(i, d); while (c >= 0) { o.push(c); c = st(c, d); } return o; };
+  const stepper = (w, h) => (i, k) => { const y = ((i / w) | 0) + D[k][0], x = i % w + D[k][1]; return y < 0 || x < 0 || y >= h || x >= w ? -1 : y * w + x; };
+  const ray = (w, h, i, d) => { const o = [], st = stepper(w, h); let c = st(i, d); while (c >= 0) { o.push(c); c = st(c, d); } return o; };
   function generate(t, r) {
-    const T = TIERS[t], { w, h } = T, N = w * h, step = mover(w, h);
+    const T = TIERS[t], { w, h } = T, N = w * h, step = stepper(w, h);
     const nbs = i => [0, 1, 2, 3].map(k => step(i, k)).filter(j => j >= 0);
     const dirOf = (from, to) => [0, 1, 2, 3].find(k => step(from, k) === to);
     let best = null;
@@ -142,8 +142,14 @@
       box.innerHTML = svg(pz, gone, { hl, bad, anim, grid, skip: moving });
       livesEl.innerHTML = `Vidas: ${'<b class="heart">♥</b>'.repeat(lives)}${'<b class="heart off">♥</b>'.repeat(Math.max(0, pz.lives - lives))} · ${pz.arrows.length - gone.size} setas restantes`;
     }
+    // a tap releases on pointerdown: the board is redrawn when another arrow finishes leaving, and a click whose
+    // target was redrawn between press and lift never fires, so a quick second tap would be lost. Keyboard and
+    // other synthetic clicks (detail 0) still go through click.
+    box.addEventListener('pointerdown', e => {
+      if (e.button) return; const g = e.target.closest('[data-k]'); if (g) release(+g.dataset.k);
+    });
     box.addEventListener('click', e => {
-      const g = e.target.closest('[data-k]'); if (g) release(+g.dataset.k);
+      if (e.detail) return; const g = e.target.closest('[data-k]'); if (g) release(+g.dataset.k);
     });
     // ---------- animation: the arrow travels along its own path (the body follows the head) ----------
     const S = 10, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -199,7 +205,7 @@
         const bl = blocker(k);
         lives--; errors++; ctx.mistake(); moving.add(k); bad = bl.q; render(); ctx.save();
         run(k, (bl.j + .08) * S, true, () => { moving.delete(k); bad = -1; render(); });
-        if (lives <= 0) { ctx.spoil(); ctx.say('<p><b>Sem vidas.</b> Use "Recomeçar" para tentar este tabuleiro de novo.</p>', [{ label: 'Recomeçar', fn: () => ctx.restart() }]); }
+        if (lives <= 0) { ctx.spoil(); outOfLives(); }
         else ctx.say('Bateu: tem outra seta na frente da ponta. −1 vida.');
       }
     }
@@ -213,11 +219,13 @@
       hl = pickK; render();
       ctx.say('A seta destacada tem a linha livre até a borda. Soltá-la abre espaço para as outras.', [{ label: 'Soltar', fn: () => { ctx.say(''); release(pickK); } }]);
     }
+    // also when a game lost earlier is opened again, so the board never sits there dead with no way out
+    const outOfLives = () => ctx.say('<p><b>Sem vidas.</b> Use "Recomeçar" para tentar este tabuleiro de novo.</p>', [{ label: 'Recomeçar', fn: () => ctx.restart() }]);
     function restart() { gone = new Set(); lives = pz.lives; hist = []; hl = -1; render(); }
     render();
     return {
       hint, undo() { if (hist.length && lives > 0 && !moving.size) { gone = hist.pop(); hl = -1; render(); ctx.save(); } }, restart,
-      getState: () => ({ g: [...gone], l: lives }), setState(s) { if (s && s.g) { gone = new Set(s.g); lives = s.l; render(); } }, destroy() { }
+      getState: () => ({ g: [...gone], l: lives }), setState(s) { if (s && s.g) { gone = new Set(s.g); lives = s.l; render(); if (lives <= 0) outOfLives(); } }, destroy() { }
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,75 15,45 40,45"/><polyline points="75,75 50,75" opacity=".45"/><polyline points="60,15 60,40" opacity=".45"/></g><g fill="currentColor"><polygon points="52,45 38,35 38,55"/><polygon points="38,75 52,65 52,85" opacity=".45"/><polygon points="60,52 50,38 70,38" opacity=".45"/></g></svg>';

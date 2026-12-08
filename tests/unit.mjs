@@ -60,19 +60,19 @@ ok('size limit drops old games in progress, never the progress', () => {
 
 // ---------- the catalogue the home screen reads is up to date with the game files ----------
 const { build } = await import('../tools/catalog.mjs');
-ok('js/catalogo.js matches the games (run npm run catalog)', () => {
-  assert.equal(fs.readFileSync(new URL('../js/catalogo.js', import.meta.url), 'utf8'), build());
+ok('js/catalog.js matches the games (run npm run catalog)', () => {
+  assert.equal(fs.readFileSync(new URL('../js/catalog.js', import.meta.url), 'utf8'), build());
 });
 
-// ---------- the rules live in js/regras.js; the texts that explain them are written from it ----------
+// ---------- the rules live in js/rules.js; the texts that explain them are written from it ----------
 const { readme } = await import('../tools/catalog.mjs');
-ok('README rules section matches js/regras.js (run npm run catalog)', () => {
+ok('README rules section matches js/rules.js (run npm run catalog)', () => {
   assert.equal(fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8'), readme());
 });
 ok('the rule book quotes the numbers of the rules', () => {
   const R = CDL.RULES, T = CDL.ruleText, all = T.all().map(([a, b]) => a + ' ' + b).join(' ');
   assert.ok(T.all().every(([a, b]) => a && b && !/undefined|NaN/.test(b)));
-  for (const x of [R.hints.start, R.hints.cap, R.cost.resposta, R.nudge.idle, R.journey.gate, R.journey.ch, R.ring, R.auto.max, R.rank.max, R.stars.swapMax])
+  for (const x of [R.hints.start, R.hints.cap, R.cost.answer, R.nudge.idle, R.journey.gate, R.journey.ch, R.ring, R.auto.max, R.rank.max, R.stars.swapMax])
     assert.ok(all.includes(String(x)), `rule book mentions ${x}`);
   assert.equal(CDL.starsFor(0, R.stars.lim), 3); assert.equal(CDL.starsFor(0, R.stars.lim + 1), 2);
   assert.equal(CDL.starsFor(R.stars.help2 + 1, 0), 1); assert.equal(CDL.rankPts(3, 4, 9), R.rank.max);
@@ -81,7 +81,7 @@ ok('the rule book quotes the numbers of the rules', () => {
 ok('no text describes old rules', () => {
   const stale = [/\bdica grátis/i, /não tira(m)? estrela/i, /sem erros e sem dicas/i, /dica (não|nao) custa/i, /Pedir dica/];
   const dir = new URL('../js/', import.meta.url);
-  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'regras.js')) {
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'rules.js')) {
     const src = fs.readFileSync(new URL(f, dir), 'utf8');
     for (const re of stale) assert.ok(!re.test(src), `${f}: ${re}`);
   }
@@ -141,7 +141,7 @@ ok('crosswords: the 12 levels of each tier mostly use different words', () => {
 });
 ok('Sete Letras dictionary: front-coded file decodes to real words, inflections included, nothing offensive', () => {
   const fs = require_('fs');
-  const F = fs.readFileSync(new URL('../js/letras-ok.js', import.meta.url), 'utf8').match(/window\.LETRAS_OK = "([^"]*)"/)[1];
+  const F = fs.readFileSync(new URL('../js/letters-ok.js', import.meta.url), 'utf8').match(/window\.LETRAS_OK = "([^"]*)"/)[1];
   const S = new Set(); let prev = '';
   for (const m of F.matchAll(/([A-Z])([a-z]*)/g)) { prev = prev.slice(0, m[1].charCodeAt(0) - 65) + m[2]; S.add(prev); }
   assert.ok(S.size > 200000, `${S.size} words`);

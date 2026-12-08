@@ -1,8 +1,8 @@
 // Sete Letras: seven letters, one of them required. Spell words with them (4+ letters, letters can repeat) to meet the
 // level's goals: one long word, some medium and some short ones, whichever they are. The answer list is made of common
-// words: Palavra Oculta's list (4-7 letters) plus common longer words (js/letras-words.js), never anything offensive or
-// sensitive (js/filtro.js), so the goals are always reachable with words most players know. Any other real word
-// (js/letras-ok.js, ~210k dictionary words and their forms) counts too. Words beyond the goals are a bonus.
+// words: Palavra Oculta's list (4-7 letters) plus common longer words (js/letters-words.js), never anything offensive or
+// sensitive (js/filter.js), so the goals are always reachable with words most players know. Any other real word
+// (js/letters-ok.js, ~210k dictionary words and their forms) counts too. Words beyond the goals are a bonus.
 (() => {
   const { U } = CDL, W = window.OCULTA_WORDS, LW = window.LETRAS_WORDS;
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -19,7 +19,7 @@
     if (okReady) return okReady;
     okReady = new Promise(res => {
       if (window.LETRAS_OK) return res();
-      const s = document.createElement('script'); s.src = 'js/letras-ok.js'; s.onload = res; s.onerror = res; document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = 'js/letters-ok.js'; s.onload = res; s.onerror = res; document.head.appendChild(s);
     }).then(() => {
       const F = window.LETRAS_OK; if (!F) return null;
       const S = new Set(); let prev = '';

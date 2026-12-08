@@ -2,7 +2,7 @@
 (() => {
   const { U } = CDL;
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
-  // the word bank (js/palavras.js, ~50 KB) is not on the home screen: the app loads it first (see `need` below)
+  // the word bank (js/words.js, ~50 KB) is not on the home screen: the app loads it first (see `need` below)
   let BANK = null;
   const bank = () => BANK || (BANK = CDL.PALAVRAS.map(([w, clue, d]) => ({ ans: norm(w), word: w, clue, d })).filter(x => x.ans.length >= 3 && x.ans.length <= 10));
   const TIERS = [
@@ -135,7 +135,7 @@
       if (li) { const d = li.parentElement.dataset.d, wd = pz.words.find(x => x.dir === d && x.num === +li.dataset.n); dir = d; cur = cellsOf(pz, wd)[0]; render(); return; }
       const a = e.target.closest('[data-a]'); if (!a) return;
       if (a.dataset.a === 'check') { if (!ctx.can('check')) return; bad = new Set(U.range(w * h).filter(i => ent[i] && ent[i] !== pz.sol[i])); ctx.assist('check'); ctx.say(bad.size ? `${bad.size} letra(s) errada(s) marcada(s).` : 'Nenhuma letra errada até aqui.'); render(); }
-      if (a.dataset.a === 'word') { const wd = wordAt(cur, dir); if (!wd || !ctx.can('resposta')) return; ctx.assist('resposta'); hist.push(ent.slice()); for (const i of cellsOf(pz, wd)) { ent[i] = pz.sol[i]; revealed.add(i); bad.delete(i); } ctx.say(`<b>${wd.word.toUpperCase()}</b>: ${U.esc(wd.clue)}.`); render(); ctx.save(); if (pz.sol.every((L, i) => L === ent[i])) ctx.solved(); }
+      if (a.dataset.a === 'word') { const wd = wordAt(cur, dir); if (!wd || !ctx.can('answer')) return; ctx.assist('answer'); hist.push(ent.slice()); for (const i of cellsOf(pz, wd)) { ent[i] = pz.sol[i]; revealed.add(i); bad.delete(i); } ctx.say(`<b>${wd.word.toUpperCase()}</b>: ${U.esc(wd.clue)}.`); render(); ctx.save(); if (pz.sol.every((L, i) => L === ent[i])) ctx.solved(); }
     });
     const onKey = e => {
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal')) return;
@@ -172,7 +172,7 @@
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="var(--paper)" stroke="currentColor" stroke-width="2.5"><rect x="4" y="34" width="16" height="16"/><rect x="20" y="34" width="16" height="16"/><rect x="36" y="34" width="16" height="16"/><rect x="52" y="34" width="16" height="16"/><rect x="68" y="34" width="16" height="16"/><rect x="36" y="2" width="16" height="16"/><rect x="36" y="18" width="16" height="16"/><rect x="36" y="50" width="16" height="16" fill="var(--hl)"/><rect x="36" y="66" width="16" height="16"/></g><g font-size="11" font-weight="800" text-anchor="middle" fill="currentColor"><text x="12" y="46">L</text><text x="28" y="46">Ó</text><text x="44" y="46">G</text><text x="60" y="46">I</text><text x="76" y="46">C</text><text x="44" y="14">J</text><text x="44" y="30">O</text><text x="44" y="62">O</text><text x="44" y="78">S</text></g></svg>';
 
   CDL.register({
-    id: 'cruzadas', ver: 2, need: ['js/palavras.js'], name: 'Palavras cruzadas', tagline: 'Dicas em português, acentos ignorados.', win: 'Você vence quando todas as palavras, na horizontal e na vertical, estão preenchidas corretamente.', accent: 'cw', thumb,
+    id: 'cruzadas', ver: 2, need: ['js/words.js'], name: 'Palavras cruzadas', tagline: 'Dicas em português, acentos ignorados.', win: 'Você vence quando todas as palavras, na horizontal e na vertical, estão preenchidas corretamente.', accent: 'cw', thumb,
     tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate }
   });
 })();

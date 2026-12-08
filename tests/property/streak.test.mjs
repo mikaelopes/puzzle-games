@@ -1,4 +1,4 @@
-// Daily streak and achievements (js/conquistas.js): known cases plus properties over random play histories.
+// Daily streak and achievements (js/achievements.js): known cases plus properties over random play histories.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';

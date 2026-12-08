@@ -7,9 +7,11 @@
     // hints (💡) are a ledger of extra points: every `per` of them is one hint
     hints: { start: 10, cap: 60, per: 50 },
     // what each kind of help costs in 💡 and weighs on the stars
-    cost: { pista: 1, check: 1, revelar: 1, resposta: 3 },
+    cost: { clue: 1, check: 1, reveal: 1, answer: 3 },
     // 3 stars: no help and at most `lim` mistakes (fewer at Mestre+); 2: at most `help2` help and `err2` mistakes
     stars: { lim: 2, help2: 2, err2: 5, swapMax: 2, loseMax: 1 },
+    // a wrong cell counts as a mistake once the board has stayed still for `settle` seconds
+    mistakes: { settle: 1.5 },
     // rewards in extra points, paid only for new wins
     earn: { win: [0, 50, 50, 100], plus: 50, daily: 100, dailyCount: 3, chest: 250, perfect: 150, ring: 150, event: [150, 250, 500] },
     // the free clue after `idle` seconds without a move, at most `max[mode]` per puzzle; `streak` wrong moves in a row
@@ -34,9 +36,9 @@
   const T = {
     stars: (k = 0) => `★★★ sem ajuda e com até ${pl(Math.max(0, R.stars.lim - k), 'erro', 'erros')} · ★★ com até ${R.stars.help2} de ajuda e ${R.stars.err2} erros · ★ venceu`,
     starsShort: () => `3 estrelas: sem ajuda e com até ${pl(R.stars.lim, 'erro', 'erros')}.`,
-    mistakes: () => 'Erro é toda jogada que o jogo sabe que está errada: um número ou uma marca que contradiz a solução, uma mina, um grupo errado, uma seta que bate, palpites além da conta.',
+    mistakes: () => `Erro é toda jogada que o jogo sabe que está errada: um número ou uma marca que contradiz a solução, uma mina, um grupo errado, uma seta que bate, palpites além da conta. Uma casa só conta quando fica errada por ${String(R.mistakes.settle).replace('.', ',')} segundo${R.mistakes.settle === 1 ? '' : 's'}: passar por um símbolo errado a caminho do certo não conta.`,
     lose: () => `Perder ou desistir mostra a resposta: aquele quebra-cabeça passa a valer no máximo ${pl(R.stars.loseMax, 'estrela', 'estrelas')}, mesmo recomeçando.`,
-    help: () => `Uma pista custa ${R.cost.pista} 💡 e uma verificação, ${R.cost.check} 💡; mostrar a resposta da pista custa mais ${R.cost.revelar}; uma resposta inteira (uma palavra, a palavra secreta), ${R.cost.resposta}. Cada 💡 gasto também pesa nas estrelas.`,
+    help: () => `Uma pista custa ${R.cost.clue} 💡 e uma verificação, ${R.cost.check} 💡; mostrar a resposta da pista custa mais ${R.cost.reveal}; uma resposta inteira (uma palavra, a palavra secreta), ${R.cost.answer}. Cada 💡 gasto também pesa nas estrelas.`,
     wallet: () => `Você começa com ${R.hints.start} 💡 e pode guardar até ${R.hints.cap}.`,
     earn: () => `Ganha mais 💡 só com vitórias novas: fase nova da jornada ou nível novo (${h(R.earn.win[1])}, ou ${h(R.earn.win[3])} com ★★★; +${h(R.earn.plus)} no Mestre+), os ${R.earn.dailyCount} primeiros desafios do dia (+${h(R.earn.daily)}), o baú de cada capítulo (+${h(R.earn.chest)}; +${h(R.earn.perfect)} se o capítulo tiver todas as estrelas), a meta do dia (+${h(R.earn.ring)}), as etapas do evento da semana (+${R.earn.event.map(h).join(', +')}) e as palavras bônus do Sete Letras (1 💡 a cada ${R.hints.per} pontos extras). Repetições e o modo relax não rendem nada.`,
     nudge: () => `Parou por ${R.nudge.idle} segundos? Uma pista grátis aparece sozinha (no máximo ${pl(R.nudge.max.journey, 'vez', 'vezes')} por fase; nunca no desafio do dia nem no Mestre+). Mostrar a resposta dela custa normalmente. ${R.nudge.streak} erros seguidos trazem só um aviso para conferir as jogadas.`,
