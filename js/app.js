@@ -164,7 +164,9 @@
         ${a.done ? '<span class="small ok">Conquistada ✓</span>' : `<div class="meter" role="img" aria-label="${a.cur} de ${a.goal}"><i style="width:${a.cur / a.goal * 100}%"></i></div><span class="small muted">${a.cur} de ${a.goal}</span>`}</div></div>`).join('')}</div></details>`;
   }
   let screen = 0; // bumped on every screen change, so a game still downloading does not take over a screen opened since
-  function leave() { screen++; app.onclick = null; if (session) { session.stop(); session = null; } }
+  // hold: a screen the router cannot redraw (a lesson, the tutorial), kept when the account brings progress
+  let hold = false;
+  function leave() { screen++; hold = false; app.onclick = null; if (session) { session.stop(); session = null; } }
 
   function streakHTML() {
     const k = streakNow();
@@ -296,7 +298,7 @@
   }
   function learn(id) { if (location.hash !== '#' + id) history.pushState(null, '', '#' + id); firstRun(id, { hub: 1 }); }
   function firstRun(id, dest) {
-    leave(); const g = games[id], L0 = g.lessons[0].pages[0]; let step = 0;
+    leave(); hold = true; const g = games[id], L0 = g.lessons[0].pages[0]; let step = 0;
     const after = dest.vs ? 'o desafio do seu amigo' : dest.mode === 'daily' ? 'o Desafio do dia' : '';
     const draw = () => {
       const body = step === 0 ? `${L0.html}<div class="lfig"></div>`
@@ -318,7 +320,7 @@
 
   // ---------- Lesson ----------
   function lesson(id, k) {
-    leave(); const g = games[id], L = g.lessons[k]; let page = 0;
+    leave(); hold = true; const g = games[id], L = g.lessons[k]; let page = 0;
     const draw = () => {
       const p = L.pages[page], last = page === L.pages.length - 1;
       app.innerHTML = `<div class="band lesson"><a href="#${id}" class="back">← ${g.name}</a><p class="brand">Lição ${k + 1} de ${g.lessons.length}</p><h1>${L.title}</h1>
@@ -616,8 +618,9 @@
     chain(['js/filtro.js', 'js/ranking.js']).then(() => { if (my === screen) CDL.ranking.show(app, gid); }, () => { if (my === screen) app.innerHTML = '<div class="band"><p>Não consegui abrir o ranking. Verifique a conexão. <a href="#inicio">Voltar ao início</a></p></div>'; });
     scrollTo(0, 0);
   }
-  // the account brought progress from another device: reload it and redraw (without interrupting an open game)
-  CDL.refresh = force => { prog = Store.get('p', {}); newAch(true); if (!session || force) route(); };
+  // the account brought progress from another device: reload it and redraw (without interrupting an open game, a
+  // lesson or the tutorial)
+  CDL.refresh = force => { prog = Store.get('p', {}); newAch(true); if (!(session || hold) || force) route(); };
   addEventListener('hashchange', route);
   // links to the current address (e.g. back from a game to its page) do not fire hashchange
   document.addEventListener('click', e => {

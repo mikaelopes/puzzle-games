@@ -2,7 +2,7 @@
 // has not seen the tutorial of yet (new and existing players alike) goes through a short tutorial (rules, how to win, a guided practice game) first.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { watchErrors, solveWithHints, seedTut } from './helpers.mjs';
+import { watchErrors, solveWithHints, seedTut, unlock } from './helpers.mjs';
 
 const fresh = async page => { await page.goto('./'); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector('.gcard'); };
 const prog = page => page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p') || '{}'));
@@ -158,3 +158,16 @@ for (const scheme of ['light', 'dark']) {
     await ctx.close();
   });
 }
+
+// progress arriving from the account (a sync after the lesson is marked done) must not throw the player out of the
+// lesson they moved on to, nor out of the tutorial
+test('a lesson stays open when the account brings progress', async ({ page }) => {
+  await unlock(page, 'sudoku');
+  await page.goto('./#sudoku'); await page.reload(); await page.click('.lcard[data-ls="0"]'); await page.waitForSelector('.lesson');
+  while (await page.locator('#next').count()) await page.click('#next');
+  await page.click('#nextL'); await expect(page.locator('.lesson .brand')).toContainText('Lição 2');
+  await page.evaluate(() => CDL.refresh());
+  await expect(page.locator('.lesson .brand')).toContainText('Lição 2');
+  await page.click('.lesson .back'); await page.waitForSelector('.lcard');
+  await page.evaluate(() => CDL.refresh()); await expect(page.locator('.lcard').first()).toBeVisible();
+});
