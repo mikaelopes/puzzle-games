@@ -76,6 +76,29 @@ ok('no answer list holds a filtered word', () => {
   assert.deepEqual([...WORDS.map(([w]) => w).filter(w => CDL.words.blocked(w))], [], 'Sete Letras');
   assert.ok(!ANS[4].includes('aids') && !ANS[4].includes('foda'));
 });
+ok('crossword bank: unique answers of 3-10 letters, clues that do not give the answer away, nothing filtered', () => {
+  const N = w => w.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+  const seen = new Map(), per = [0, 0, 0, 0];
+  for (const [w, clue, d] of CDL.PALAVRAS) {
+    const a = N(w); per[d]++;
+    assert.ok(!seen.has(a), `${w} repeats ${seen.get(a)} (same answer in the grid)`); seen.set(a, w);
+    assert.ok(a.length >= 3 && a.length <= 10, `${w}: 3 to 10 letters`);
+    assert.ok(!clue.split(/[^A-Za-zÀ-ÿ]+/).map(N).includes(a), `the clue of ${w} contains the answer`);
+    assert.ok(!CDL.words.blocked(a.toLowerCase()), `${w} is filtered`);
+    assert.ok(/^[^a-z]/.test(clue) && !/\s$/.test(clue), `${w}: clue starts with a capital letter`);
+  }
+  // enough words per level that the 12 levels of a tier rarely repeat one (users complained about repeats)
+  assert.ok(per[1] >= 450 && per[2] >= 380 && per[3] >= 250, `words per level: ${per.slice(1)}`);
+});
+ok('crosswords: the 12 levels of each tier mostly use different words', () => {
+  const g = CDL.games.cruzadas;
+  for (let t = 0; t < g.tiers.length; t++) {
+    const all = [];
+    for (let l = 0; l < 12; l++) all.push(...g.generate(t, CDL.U.rng(CDL.U.hashStr(`cruzadas:${t}:${l}`))).words.map(w => w.ans));
+    const distinct = new Set(all).size / all.length;
+    assert.ok(distinct >= 0.8, `${g.tiers[t].name}: only ${Math.round(distinct * 100)}% different words`);
+  }
+});
 ok('Sete Letras dictionary: front-coded file decodes to real words, inflections included, nothing offensive', () => {
   const fs = require_('fs');
   const F = fs.readFileSync(new URL('../js/letras-ok.js', import.meta.url), 'utf8').match(/window\.LETRAS_OK = "([^"]*)"/)[1];

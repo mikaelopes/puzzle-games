@@ -32,6 +32,11 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 
 - **Endless levels:** every puzzle is generated in the browser. Track levels use a fixed seed, so "Médio 7" is always the same puzzle.
 - **Guaranteed unique solutions:** Sudoku and Shikaku only accept a puzzle a logical solver can finish without guessing. Detetive checks uniqueness by exhaustive search. Ligar os pontos, Rainhas, Sol e Lua, Nonograma and Campo Minado also only accept logically solvable puzzles, and their hints use the same engine.
+- **Crossword clues:** ~1,100 words in three levels (~470 everyday words for Iniciante, ~390 and ~260 for the others),
+  so the 12 levels of a tier repeat few words (a unit test keeps at least 80% of them different). Every clue points to
+  one form of the answer: "(masc.)" or "(fem.)" when the gender could vary ("Da cor da neve (masc.)": BRANCO), "(pl.)"
+  for plurals, and verbs in the infinitive. Tests check unique answers of 3-10 letters, clues that do not contain the
+  answer, and no filtered word.
 - **Own data:** Conexões has 56 Portuguese categories (wordplay in the higher tiers); Quente ou Frio uses ~300 words in 8 themes, with subgroups and tags that define the "distance" between words. Palavra Oculta draws from common 4–7 letter words (Brazilian Portuguese frequency list, without plurals, names or profanity) and accepts ~63k guesses (`js/oculta-ok.js`, loaded only when the game opens).
 - **Word data and dictionary check:** Sete Letras answers are Palavra Oculta's words plus ~1,450 common words of 8+
   letters. Any other real word the player types counts too, checked against a ~210k-word dictionary (`js/letras-ok.js`, loaded
@@ -120,7 +125,7 @@ Every push and pull request runs the whole suite in GitHub Actions; the site is 
 
 | Layer | Command | What it proves |
 |---|---|---|
-| Unit | `npm run test:unit` | Merge rules on known cases; every game generates every tier in time |
+| Unit | `npm run test:unit` | Merge rules on known cases; every game generates every tier in time; word lists (filter, dictionary, crossword bank rules and variety) |
 | Property-based ([fast-check](https://fast-check.dev)) | `npm run test:property` | Invariants over thousands of random inputs (below) |
 | Golden levels | part of `test:property` | Track levels never change silently |
 | Security rules | `npm run test:rules` | `firestore.rules` on the real Firestore emulator |

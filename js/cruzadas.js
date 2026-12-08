@@ -77,7 +77,7 @@
 
   const LESSONS = [
     { id: 'regras', title: 'Como funciona', tier: 0, pages: [
-      { html: '<p>Cada palavra começa numa casa numerada e segue para a direita (<b>horizontal</b>) ou para baixo (<b>vertical</b>). As dicas estão listadas pelo número.</p><p>Onde duas palavras se cruzam, elas dividem a mesma letra.</p><p><b>Acentos e cedilha não contam:</b> CORAÇÃO vira CORACAO, e o Ç é escrito como C.</p>' },
+      { html: '<p>Cada palavra começa numa casa numerada e segue para a direita (<b>horizontal</b>) ou para baixo (<b>vertical</b>). As dicas estão listadas pelo número.</p><p>Onde duas palavras se cruzam, elas dividem a mesma letra.</p><p><b>Acentos e cedilha não contam:</b> CORAÇÃO vira CORACAO, e o Ç é escrito como C.</p><p><b>As dicas dizem a forma da resposta:</b> <b>(masc.)</b> ou <b>(fem.)</b> indica o gênero ("Da cor da neve (masc.)" é BRANCO, não BRANCA); <b>(pl.)</b> indica plural; dica que começa com verbo pede o verbo no infinitivo ("Mover-se na água" é NADAR).</p>' },
       { html: '<p><b>Como jogar aqui:</b> toque numa casa e digite. Toque de novo na mesma casa para trocar entre horizontal e vertical. Tocar numa dica leva até a palavra.</p><p>No celular use o teclado da tela. No computador, digite normalmente; Backspace apaga e as setas movem.</p>' }
     ] },
     { id: 'cruzar', title: 'Use os cruzamentos', tier: 1, pages: [
@@ -168,7 +168,7 @@
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="var(--paper)" stroke="currentColor" stroke-width="2.5"><rect x="4" y="34" width="16" height="16"/><rect x="20" y="34" width="16" height="16"/><rect x="36" y="34" width="16" height="16"/><rect x="52" y="34" width="16" height="16"/><rect x="68" y="34" width="16" height="16"/><rect x="36" y="2" width="16" height="16"/><rect x="36" y="18" width="16" height="16"/><rect x="36" y="50" width="16" height="16" fill="var(--hl)"/><rect x="36" y="66" width="16" height="16"/></g><g font-size="11" font-weight="800" text-anchor="middle" fill="currentColor"><text x="12" y="46">L</text><text x="28" y="46">Ó</text><text x="44" y="46">G</text><text x="60" y="46">I</text><text x="76" y="46">C</text><text x="44" y="14">J</text><text x="44" y="30">O</text><text x="44" y="62">O</text><text x="44" y="78">S</text></g></svg>';
 
   CDL.register({
-    id: 'cruzadas', name: 'Palavras cruzadas', tagline: 'Dicas em português, acentos ignorados.', win: 'Você vence quando todas as palavras, na horizontal e na vertical, estão preenchidas corretamente.', accent: 'cw', thumb,
+    id: 'cruzadas', ver: 2, name: 'Palavras cruzadas', tagline: 'Dicas em português, acentos ignorados.', win: 'Você vence quando todas as palavras, na horizontal e na vertical, estão preenchidas corretamente.', accent: 'cw', thumb,
     tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate }
   });
 })();
