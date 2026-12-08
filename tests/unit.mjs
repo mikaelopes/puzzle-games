@@ -2,6 +2,8 @@
 // Run with: node tests/unit.mjs
 import assert from 'node:assert/strict';
 import { loadCDL } from './helpers/load.mjs';
+import { createRequire } from 'node:module';
+const require_ = createRequire(import.meta.url);
 
 const CDL = loadCDL();
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -60,5 +62,37 @@ ok('oculta: repeated letters', () => {
   const { score } = CDL.games.oculta._test;
   assert.equal(score('arara', 'carro').join(''), '11020');
   assert.equal(score('carro', 'carro').join(''), '22222');
+});
+// ---------- word filter and the Sete Letras dictionary ----------
+ok('filter: offensive words are refused everywhere, sensitive ones only as answers', () => {
+  const { offensive, blocked } = CDL.words;
+  for (const w of ['porra', 'CARALHO', 'bucetinha', 'fodendo']) assert.ok(offensive(w) && blocked(w), w);
+  for (const w of ['aids', 'AIDS', 'câncer', 'estupro', 'suicídio', 'nazista', 'escravo']) assert.ok(blocked(w) && !offensive(w), w);
+  for (const w of ['casa', 'cubo', 'redil', 'computador', 'caminhar']) assert.ok(!blocked(w), w);
+});
+ok('no answer list holds a filtered word', () => {
+  const { ANS } = CDL.games.oculta._test, { WORDS } = CDL.games.letras._test;
+  for (const n in ANS) assert.deepEqual([...ANS[n].filter(w => CDL.words.blocked(w))], [], `Palavra Oculta ${n} letters`);
+  assert.deepEqual([...WORDS.map(([w]) => w).filter(w => CDL.words.blocked(w))], [], 'Sete Letras');
+  assert.ok(!ANS[4].includes('aids') && !ANS[4].includes('foda'));
+});
+ok('Sete Letras dictionary: front-coded file decodes to real words, inflections included, nothing offensive', () => {
+  const fs = require_('fs');
+  const F = fs.readFileSync(new URL('../js/letras-ok.js', import.meta.url), 'utf8').match(/window\.LETRAS_OK = "([^"]*)"/)[1];
+  const S = new Set(); let prev = '';
+  for (const m of F.matchAll(/([A-Z])([a-z]*)/g)) { prev = prev.slice(0, m[1].charCodeAt(0) - 65) + m[2]; S.add(prev); }
+  assert.ok(S.size > 200000, `${S.size} words`);
+  for (const w of ['redil', 'falou', 'gatos', 'bonitas', 'animais', 'conhecer', 'cancer']) assert.ok(S.has(w), w);
+  for (const w of ['porra', 'caralho', 'xyzw', 'casaa']) assert.ok(!S.has(w), w);
+  for (const w of S) assert.ok(/^[a-z]{4,}$/.test(w) && new Set(w).size <= 7, w);
+  // every answer is in the dictionary too, so a typed answer is never reported as unknown
+  for (const [w] of CDL.games.letras._test.WORDS) assert.ok(S.has(w), w);
+});
+ok('extra points keep the best total per puzzle; free hints spent are unioned', () => {
+  const e = { lv: {}, ls: {}, dy: {} };
+  const m = mergeProg({ letras: { ...e, xp: { '0-0': 12, 'd-2026-12-08': 5 }, fh: { a: 1 } } }, { letras: { ...e, xp: { '0-0': 7, 'f-9': 30 }, fh: { b: 1 } } });
+  assert.deepEqual({ ...m.letras.xp }, { '0-0': 12, 'd-2026-12-08': 5, 'f-9': 30 });
+  assert.deepEqual(Object.keys(m.letras.fh), ['a', 'b']);
+  assert.equal(mergeProg({ letras: e }, {}).letras.xp, undefined);
 });
 console.log(`\n${n} tests passed`);

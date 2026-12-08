@@ -17,8 +17,10 @@ const gameProg = fc.record({
   lv: fc.dictionary(levelKey, result, { maxKeys: 12 }),
   ls: fc.dictionary(fc.constantFrom('regras', 'tecnica', 'mestre'), fc.constant(1)),
   dy: fc.dictionary(fc.constantFrom('2026-12-01', '2026-12-02', '2026-12-03'), fc.constant(1)),
-  tu: fc.option(fc.constantFrom(1, 2), { nil: undefined }) // first-time tutorial: 1 done, 2 skipped
-}).map(({ tu, ...g }) => (tu ? { ...g, tu } : g));
+  tu: fc.option(fc.constantFrom(1, 2), { nil: undefined }), // first-time tutorial: 1 done, 2 skipped
+  xp: fc.dictionary(fc.constantFrom('0-0', '0-1', 'd-2026-12-01', 'f-123'), fc.integer({ min: 1, max: 90 }), { maxKeys: 3 }), // extra points per puzzle
+  fh: fc.dictionary(fc.constantFrom('a1', 'b2', 'c3'), fc.constant(1), { maxKeys: 2 }) // free hints spent
+}).map(({ tu, xp, fh, ...g }) => ({ ...g, ...(tu ? { tu } : {}), ...(Object.keys(xp).length ? { xp } : {}), ...(Object.keys(fh).length ? { fh } : {}) }));
 const prog = fc.dictionary(fc.constantFrom(...GAMES), gameProg, { maxKeys: 4 });
 // a device snapshot: progress plus a few other keys (games in progress, preferences) with change times
 const NOW = 1_800_000_000_000;

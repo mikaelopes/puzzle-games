@@ -105,3 +105,45 @@ test('a malformed challenge link just opens the home screen', async ({ page }) =
   await expect(page.locator('.gcard').first()).toBeVisible();
   await expect(page.locator('.modal')).toHaveCount(0);
 });
+
+test('Sete Letras: a rare but real word earns extra points; an offensive one earns nothing', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['letras']); await page.reload();
+  await page.click('[data-daily="letras"]'); await page.waitForSelector('.lt-k');
+  await page.waitForFunction(() => window.LETRAS_OK);
+  // a dictionary word these letters spell that is not one of the answers
+  const rare = await page.evaluate(() => {
+    const keys = [...document.querySelectorAll('.lt-hex .lt-k')], center = document.querySelector('.lt-k.mid').dataset.k, letters = keys.map(k => k.dataset.k);
+    const answers = new Set(CDL.games.letras._test.wordsFor(letters, center)); let prev = '';
+    for (const m of window.LETRAS_OK.matchAll(/([A-Z])([a-z]*)/g)) {
+      prev = prev.slice(0, m[1].charCodeAt(0) - 65) + m[2];
+      if (prev.includes(center) && [...prev].every(c => letters.includes(c)) && !answers.has(prev)) return prev;
+    }
+  });
+  expect(rare).toBeTruthy();
+  await page.keyboard.type(rare); await page.keyboard.press('Enter');
+  await expect(page.locator('.lt-msg')).toContainText('é rara');
+  await expect(page.locator('.lt-rare li')).toHaveCount(1);
+  await expect(page.locator('.lt-xp')).toContainText('pontos extras');
+  const p = await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).letras.xp);
+  expect(Object.values(p)[0]).toBeGreaterThan(0);
+  // the same word again does not count twice
+  await page.keyboard.type(rare); await page.keyboard.press('Enter');
+  await expect(page.locator('.lt-msg')).toContainText('já achou');
+  expect(errors).toEqual([]);
+});
+
+test('every 50 extra points buy a free hint, in any game, that does not cost stars', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ letras: { lv: {}, ls: {}, dy: {}, tu: 1, xp: { 'f-1': 230 } }, luzes: { lv: {}, ls: {}, dy: {}, tu: 1 } })); });
+  await page.goto('./#luzes'); await page.reload();
+  await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
+  await expect(page.locator('#hintFree')).toHaveText('Dica grátis (4)');
+  for (let k = 0; k < 10 && !(await page.isDisabled('#hint')); k++) {
+    await page.click('#hintFree'); await page.locator('#say .btn').first().click();
+  }
+  await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
+  await expect(page.locator('.modal .stars')).toHaveAttribute('aria-label', '3 de 3 estrelas');
+  const fh = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('cdl:p')).luzes.fh || {}).length);
+  expect(fh).toBe(3); // the Iniciante panel takes three touches
+});

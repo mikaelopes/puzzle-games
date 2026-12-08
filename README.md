@@ -32,7 +32,20 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 
 - **Endless levels:** every puzzle is generated in the browser. Track levels use a fixed seed, so "Médio 7" is always the same puzzle.
 - **Guaranteed unique solutions:** Sudoku and Shikaku only accept a puzzle a logical solver can finish without guessing. Detetive checks uniqueness by exhaustive search. Ligar os pontos, Rainhas, Sol e Lua, Nonograma and Campo Minado also only accept logically solvable puzzles, and their hints use the same engine.
-- **Own data:** Conexões has 56 Portuguese categories (wordplay in the higher tiers); Quente ou Frio uses ~300 words in 8 themes, with subgroups and tags that define the "distance" between words. Palavra Oculta draws from ~3,900 common words (Brazilian Portuguese frequency list, without plurals, names or profanity) and accepts ~63k guesses (`js/oculta-ok.js`, loaded only when the game opens).
+- **Own data:** Conexões has 56 Portuguese categories (wordplay in the higher tiers); Quente ou Frio uses ~300 words in 8 themes, with subgroups and tags that define the "distance" between words. Palavra Oculta draws from common 4–7 letter words (Brazilian Portuguese frequency list, without plurals, names or profanity) and accepts ~63k guesses (`js/oculta-ok.js`, loaded only when the game opens).
+- **Word data and dictionary check:** Sete Letras answers are Palavra Oculta's words plus ~1,450 common words of 8+
+  letters. Any other real word the player finds is checked against a ~210k-word dictionary (`js/letras-ok.js`, loaded
+  only when the game opens): lexicon entries from several Portuguese dictionaries, every verb conjugation, and plurals
+  and feminines attested in a corpus. Both files are built by `node tools/build-words.mjs <dir>` from
+  [fserb/pt-br](https://github.com/fserb/pt-br) (MIT). The check is offline: nothing the player types leaves the device.
+- **Sensitive words** (`js/filtro.js`): two levels. Offensive words (profanity, slurs, explicit terms) are never an
+  answer and earn nothing when typed. Sensitive topics (serious illness such as AIDS/HIV, violence, death, drugs, hate,
+  sexuality) are never an answer in Palavra Oculta or Sete Letras, but a player who types one still gets credit for a
+  real word. Unit and property tests check that no answer list or generated puzzle contains a filtered word.
+- **Extra points and free hints:** a real word that is not one of the puzzle's answers earns extra points (its usual
+  score) without counting towards the goal. Extra points add up across games; every 50 (`XP_PER_HINT` in `js/app.js`)
+  buy a free hint, usable in any game, that does not cost a star. Earned points (`xp`, best per puzzle) and spent free
+  hints (`fh`) are part of the synced progress.
 - **Lessons and teaching hints:** each game has short lessons; hints say where to look and which technique applies before revealing anything.
 - **Progress:** 5 tiers × 12 levels per game, stars (3 without hints), a daily challenge, autosave.
 
@@ -111,6 +124,7 @@ Every push and pull request runs the whole suite in GitHub Actions; the site is 
 | Accessibility ([axe-core](https://github.com/dequelabs/axe-core)) | `npm run test:e2e` | WCAG 2.1 A/AA on every screen, light and dark mode |
 | Engagement features | `npm run test:e2e` | Streak, sharing, achievements and challenge links, end to end |
 | First-time tutorial | `npm run test:e2e` | Home order, the tutorial in front of every way into a game until it has been seen, skipping, existing players see it once, per-game stats, axe on every step |
+| Extra points and free hints | `npm run test:e2e` | A rare real word earns extra points, an offensive one nothing; free hints keep all 3 stars |
 | Performance budgets | `npm run test:e2e` | Home download size, what the home screen must not load, time to a playable board |
 
 `npm test` runs the first three (Node only). Rules and account tests need Java 21 for the Firestore emulator; `firebase emulators:exec` starts and stops the emulators around the run. The browser suites use [Playwright Test](https://playwright.dev) (`npx playwright install chromium` once).
@@ -177,7 +191,7 @@ session kept across reloads, and a password reset that reaches the Auth emulator
   Sudoku board marked as an ARIA grid without rows, grey text on the highlighted crossword clue, and crossword cells
   whose accessible name did not match their visible letter.
 - **Performance budgets** (`perf.spec.mjs`): the home screen downloads at most 600 KB (uncompressed) and is on screen within 1.5 s; it
-  never loads the 390 KB guess list of Palavra Oculta or, signed out, the Firebase SDK; a level of each game's hardest
+  never loads the 390 KB guess list of Palavra Oculta, the 590 KB dictionary of Sete Letras or, signed out, the Firebase SDK; a level of each game's hardest
   tier is playable within 2.5 s. These run as their own Playwright project after the others, one at a time, so CPU
   contention from parallel tests does not skew the timings.
 

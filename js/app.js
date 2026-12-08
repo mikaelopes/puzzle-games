@@ -47,6 +47,16 @@
     catch (e) { modal(`<h2>Compartilhar</h2><p class="small muted">Copie o texto abaixo.</p><textarea class="share-txt" rows="6" readonly>${U.esc(text)}</textarea>`, [{ label: 'Fechar', primary: true }]); $('.share-txt').select(); }
   }
   const streakNow = () => CDL.streak(prog, today());
+  // extra points: rare but real words in the word games, kept per puzzle (xp) so replaying one never counts twice.
+  // Every XP_PER_HINT of them buys a free hint, in any game, that does not cost stars; spent hints are kept by id (fh)
+  // so two devices spending at the same time both count.
+  const XP_PER_HINT = 50;
+  function wallet() {
+    let total = 0, spent = 0;
+    for (const id in prog) { const P = prog[id] || {}; for (const v of Object.values(P.xp || {})) total += v; spent += Object.keys(P.fh || {}).length; }
+    const earned = Math.floor(total / XP_PER_HINT);
+    return { total, per: XP_PER_HINT, free: Math.max(0, earned - spent), next: XP_PER_HINT - (total % XP_PER_HINT) };
+  }
   // achievements are derived from progress; cdl:ach remembers which ones the player has already been told about
   const achNow = () => CDL.achievements(prog, order, games, today());
   function newAch(silent) {
@@ -225,7 +235,7 @@
       if (!tut) Store.set('last', { g: id, mode, t, l, seed, label });
       const saved = Store.get(sk, null);
       app.innerHTML = `<div class="play-top"><a href="${fromHome ? '#inicio' : '#' + id}" class="back" aria-label="Voltar para ${fromHome ? 'o início' : g.name}">←<span class="bn">&nbsp;${fromHome ? 'Início' : g.name}</span></a><div class="pt"><b>${label}</b></div><span class="timer" aria-live="off">0:00</span></div>
-        <div class="tools"><button type="button" class="btn pri" id="hint">Dica</button><button type="button" class="btn" id="undo">Desfazer</button><button type="button" class="btn" id="restart">Recomeçar</button><button type="button" class="btn ghost" id="rules">Regras</button>${tut ? '<button type="button" class="btn ghost" id="skipTut">Pular treino</button>' : ''}</div>
+        <div class="tools"><button type="button" class="btn pri" id="hint">Dica</button><button type="button" class="btn free-h" id="hintFree" hidden></button><button type="button" class="btn" id="undo">Desfazer</button><button type="button" class="btn" id="restart">Recomeçar</button><button type="button" class="btn ghost" id="rules">Regras</button>${tut ? '<button type="button" class="btn ghost" id="skipTut">Pular treino</button>' : ''}</div>
         ${tut ? '<div class="coach-w"><div class="coach" id="coach" role="note"><span>Travou? Toque em <b>Dica</b>: ela mostra onde olhar e explica o porquê.</span><button type="button" class="coach-x" aria-label="Fechar aviso">×</button></div></div>' : ''}
         <div class="play"><div class="board"></div><aside class="side-w"><div id="say" class="say" hidden></div><div class="side"></div></aside></div>`;
       let time = saved ? saved.time : 0, as = saved ? saved.as : 0, done = false, saveT = 0;
@@ -233,8 +243,20 @@
       const tick = setInterval(() => { if (!done && document.visibilityState === 'visible') { time++; timerEl.textContent = fmt(time); } }, 1000);
       timerEl.textContent = fmt(time);
       const persist = () => { if (!done) Store.set(sk, { st: game.getState(), time, as }); };
+      let freeNow = false;
       const ctx = {
-        assist() { as++; persist(); },
+        // a hint asked through "Dica grátis" is paid with extra points instead of stars
+        assist() {
+          if (freeNow) { freeNow = false; const P = gp(id); P.fh = { ...(P.fh || {}), [`${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`]: 1 }; saveProg(); drawFree(); toast('Dica grátis usada: ela não tira estrelas.'); return; }
+          as++; persist();
+        },
+        // the word games report this puzzle's extra points; the best total per puzzle is kept
+        extra(n) {
+          const P = gp(id), before = wallet().free;
+          if (n > ((P.xp || {})[key] || 0)) { P.xp = { ...(P.xp || {}), [key]: n }; saveProg(); }
+          drawFree(); if (wallet().free > before) toast('🎁 Você ganhou uma <b>dica grátis</b>! Ela não tira estrelas.');
+        },
+        extras: () => wallet(),
         // used by the toolbar button and by games' own "Recomeçar" buttons (after losing, for example)
         restart() { game.restart(); time = 0; timerEl.textContent = fmt(0); ctx.say(''); persist(); },
         save() { clearTimeout(saveT); saveT = setTimeout(persist, 300); },
@@ -246,7 +268,7 @@
         },
         solved() {
           if (done) return; done = true; clearInterval(tick);
-          ['#hint', '#undo', '#restart'].forEach(q => { const b = $(q); if (b) b.disabled = true; });
+          ['#hint', '#undo', '#restart'].forEach(q => { const b = $(q); if (b) b.disabled = true; }); $('#hintFree').hidden = true;
           const st = as === 0 ? 3 : as <= 2 ? 2 : 1; const P = gp(id);
           if (mode === 'track') { const prev = P.lv[key]; if (!prev || prev.s < st || (prev.s === st && prev.t > time)) P.lv[key] = { s: st, t: time }; }
           if (mode === 'daily') P.dy[today()] = 1;
@@ -274,6 +296,10 @@
       const game = g.play({ board: $('.board'), side: $('.side') }, pz, ctx);
       if (saved && saved.st) game.setState(saved.st);
       $('#hint').onclick = () => game.hint();
+      const freeB = $('#hintFree');
+      function drawFree() { const w = wallet(); freeB.hidden = !w.free || done; freeB.textContent = `Dica grátis (${w.free})`; freeB.setAttribute('aria-label', `Dica grátis, não tira estrelas: ${w.free} disponíve${w.free === 1 ? 'l' : 'is'}`); }
+      freeB.onclick = () => { if (!wallet().free) return; freeNow = true; game.hint(); freeNow = false; };
+      drawFree();
       if (tut) {
         const coach = $('#coach'), hb = $('#hint'); let idle = 0, shown = 1;
         hb.classList.add('pulse');

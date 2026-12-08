@@ -2,7 +2,8 @@
 (() => {
   const { U } = CDL, W = window.OCULTA_WORDS;
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const ANS = {}; for (const n in W.ans) ANS[n] = W.ans[n].split(' ');
+  // answers never include offensive or sensitive words (js/filtro.js); guesses may be any real word
+  const ANS = {}; for (const n in W.ans) ANS[n] = W.ans[n].split(' ').filter(w => !CDL.words.blocked(w));
   const ACC = {}; for (const w of W.acc.split(' ')) ACC[norm(w)] = w;
   const show = w => (ACC[w] || w).toUpperCase();
   // accepted guesses: a large file, loaded only when the game opens
@@ -155,5 +156,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g stroke="currentColor" stroke-width="3"><rect x="8" y="30" width="20" height="24" rx="3" fill="currentColor"/><rect x="35" y="30" width="20" height="24" rx="3" fill="none" stroke-dasharray="4 3"/><rect x="62" y="30" width="20" height="24" rx="3" fill="none"/></g><g font-weight="800" font-size="15" text-anchor="middle"><text x="18" y="47" fill="var(--paper,#fff)">P</text><text x="45" y="47" fill="currentColor">?</text></g></svg>';
-  CDL.register({ id: 'oculta', name: 'Palavra Oculta', tagline: 'Descubra a palavra em poucas tentativas.', win: 'Você vence quando descobre a palavra escondida antes de acabarem as tentativas.', accent: 'oc', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, score, ANS, bestGuess, fits, strictErr, loadOk } });
+  CDL.register({ id: 'oculta', ver: 2, name: 'Palavra Oculta', tagline: 'Descubra a palavra em poucas tentativas.', win: 'Você vence quando descobre a palavra escondida antes de acabarem as tentativas.', accent: 'oc', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, score, ANS, bestGuess, fits, strictErr, loadOk } });
 })();

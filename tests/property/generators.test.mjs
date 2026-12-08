@@ -64,6 +64,7 @@ const contracts = {
     assert.ok(pz.words.some(w => letters.every(c => w.includes(c))), 'at least one word uses all seven letters');
     assert.equal(pz.words.join(), g._test.wordsFor(letters, pz.center).join(), 'no common word is missing from the answers');
     assert.ok(g.tiers[pz.t].min <= pz.words.length && pz.words.length <= g.tiers[pz.t].max, 'word count fits the tier');
+    assert.ok(pz.words.every(w => !CDL.words.blocked(w)), 'no offensive or sensitive answer');
   },
   kakuro: (pz, g) => {
     const cand = g._test.startCand(pz);
@@ -142,7 +143,10 @@ const contracts = {
     assert.ok(st.every(v => !v), 'those touches turn every light off');
     assert.ok(pz.lights.some(v => v), 'something is lit to begin with');
   },
-  oculta: (pz, g) => assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list'),
+  oculta: (pz, g) => {
+    assert.ok(g._test.ANS[g.tiers[pz.t].n].includes(pz.w), 'the answer is in the answer list');
+    assert.ok(!CDL.words.blocked(pz.w), 'no offensive or sensitive answer');
+  },
   criptograma: pz => {
     assert.ok(Object.entries(pz.enc).every(([a, b]) => a !== b), 'no letter maps to itself');
     assert.equal(new Set(Object.values(pz.enc)).size, 26, 'the substitution is a permutation');

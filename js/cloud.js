@@ -21,6 +21,10 @@
       out[id] = { lv: sorted(lv), ls: sorted({ ...(x.ls || {}), ...(y.ls || {}) }), dy: sorted({ ...(x.dy || {}), ...(y.dy || {}) }) };
       // first-time tutorial: 1 done, 2 skipped; either counts, and having done it beats having skipped it
       const tu = (x.tu === 1 || y.tu === 1) ? 1 : Math.max(x.tu || 0, y.tu || 0); if (tu) out[id].tu = tu;
+      // extra points: the best total of each puzzle; free hints spent: the union of their ids
+      const xp = { ...(x.xp || {}) }; for (const [k, v] of Object.entries(y.xp || {})) xp[k] = Math.max(xp[k] || 0, v);
+      if (Object.keys(xp).length) out[id].xp = sorted(xp);
+      const fh = { ...(x.fh || {}), ...(y.fh || {}) }; if (Object.keys(fh).length) out[id].fh = sorted(fh);
     }
     return out;
   }
