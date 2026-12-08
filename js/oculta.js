@@ -116,7 +116,7 @@
       if (w === ans) over = true; else if (hist.length >= T.tries) { over = true; lost = true; }
       render(); ctx.save();
       if (w === ans) setTimeout(() => ctx.solved(), reduce ? 0 : N * 90 + 350);
-      else if (lost) ctx.say(`<p>Acabaram as tentativas. A palavra era <b>${show(ans)}</b>.</p>`, [{ label: 'Recomeçar', fn: () => ctx.restart() }]);
+      else if (lost) { if (ctx.spoil) ctx.spoil(); ctx.say(`<p>Acabaram as tentativas. A palavra era <b>${show(ans)}</b>.</p>`, [{ label: 'Recomeçar', fn: () => ctx.restart() }]); }
     }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function key(k) {

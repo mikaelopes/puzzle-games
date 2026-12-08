@@ -147,7 +147,7 @@
       if (w === pz.secret) { over = true; render(); ctx.solved(); }
     });
     el.side.querySelector('[data-a=giveup]').onclick = () => {
-      if (over) return; over = true; gaveUp = true; if (!guesses.includes(pz.secret)) guesses.push(pz.secret); last = pz.secret; render(); ctx.save();
+      if (over) return; over = true; gaveUp = true; if (ctx.spoil) ctx.spoil(); if (!guesses.includes(pz.secret)) guesses.push(pz.secret); last = pz.secret; render(); ctx.save();
       ctx.say(`<p>A palavra era <b>${sec}</b>.</p>`, [{ label: 'Recomeçar', fn: () => ctx.restart() }]);
     };
     function hint() {

@@ -94,8 +94,20 @@ stored as `tu` in the game's progress (1 finished, 2 skipped) and synced with th
 - **Journey:** each game has an endless path of phases on a map (key `j-<n>` in the progress record, with the tier
   played in `d`). The tier rises one step per chapter of 12 phases and then stays at the top, following a wave: harder
   peaks ("Desafio") and breathers ("Respiro"). After two phases in a row that cost hints (3 stars or fewer between them),
-  the next phase comes one step easier ("Ajustada"). Each chapter ends with a chest worth one free hint. Levels by
-  difficulty are endless too; the game page shows them 12 at a time.
+  the next phase comes one step easier ("Ajustada"). Each chapter ends on a peak with a chest worth one hint. A phase is
+  labelled a peak or a breather only when its tier really differs from the chapter's. Levels by difficulty are endless
+  too; the game page shows them 12 at a time.
+- **Hints (💡):** the player starts with 5. Each hint costs one 💡 and, as before, lowers the stars (3 with none, 2 with
+  up to two, 1 otherwise). 💡 come from experience points: every 50 is one hint. The first win of a level pays 10, 15 or
+  25 points for 1, 2 or 3 stars (a replay pays only the difference); chests pay 50; the daily goal pays 100; each step
+  of the weekly event pays 50, 100 and 150; extra Sete Letras words pay as before. Spent hints are listed in `fh`, so
+  the balance is the same on every device. The automatic suggestion after a pause or a few mistakes stays free (at most
+  two per puzzle). Losing or giving up shows the answer, so that puzzle is worth one star at most, even after restarting.
+- **Relax mode:** the free-play section. Hints are unlimited and free, and nothing is counted: no stars, 💡, ranking,
+  daily goal or event.
+- **Daily goal and weekly event:** once a tutorial is done, the home screen shows a ring of 3 wins for the day and one of
+  six rotating weekly events (some games only, perfect wins, different games...). Wins are kept per day in `wd`
+  (`day|level` → best stars; merged by maximum). Journey, daily challenge and levels above the first tier count.
 - **Ranking (opt-in):** players with an account can join with a nickname (`js/ranking.js`, loaded only on `#ranking` or
   after a win). Each win adds 10 points per star and 5 per difficulty step to the weekly ranking, which restarts every
   Monday, per game and in total; the daily challenge has its own ranking by stars, then time. Only the nickname and the

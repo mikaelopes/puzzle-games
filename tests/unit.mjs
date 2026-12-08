@@ -27,6 +27,11 @@ ok('the first-time tutorial flag survives a sync; done beats skipped', () => {
   assert.equal(mergeProg({ sudoku: { ...e, tu: 2 } }, { sudoku: { ...e, tu: 1 } }).sudoku.tu, 1);
   assert.equal(mergeProg({ sudoku: e }, { sudoku: e }).sudoku.tu, undefined);
 });
+ok('daily wins (wd) merge by best stars and keep every day', () => {
+  const e = { lv: {}, ls: {}, dy: {} };
+  const m = mergeProg({ luzes: { ...e, wd: { '2026-12-08|j-0': 2, '2026-12-07|j-3': 3 } } }, { luzes: { ...e, wd: { '2026-12-08|j-0': 3, '2026-12-08|d-2026-12-08': 1 } } });
+  assert.deepEqual(JSON.parse(JSON.stringify(m.luzes.wd)), { '2026-12-07|j-3': 3, '2026-12-08|d-2026-12-08': 1, '2026-12-08|j-0': 3 });
+});
 ok('newest version wins, deletions included', () => {
   const now = 1e12;
   const L = { d: { 's:x': '"local"', 's:y': '"kept"' }, t: { 's:x': now - 10, 's:y': now - 5, 's:z': now - 1 } };

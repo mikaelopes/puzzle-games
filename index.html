@@ -53,8 +53,6 @@ button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--ac
 .hero{display:grid;gap:24px 40px;align-items:center}
 @media(min-width:900px){.hero{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
 .hero h1{max-width:18ch}
-.today{background:var(--paper);border:2px solid var(--ink);border-radius:16px;padding:18px 18px 10px;box-shadow:4px 4px 0 var(--hl)}
-.today h2{margin:0}
 .trow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:600 17px Archivo,sans-serif;cursor:pointer;text-align:left}
 .trow .mini{width:36px;height:36px;color:var(--acc);flex:none}.trow .mini svg{width:100%;height:100%}
 .trow .tn{flex:1}.trow .go{color:var(--acc);font-weight:800}.trow .ok{color:var(--mute)}
@@ -476,6 +474,21 @@ details.ach-band summary h2{margin:0}.ach-more{color:var(--acc);font-weight:700;
 .streak{display:flex;gap:12px;align-items:center;margin:0 0 14px;padding:10px 12px;border:2px dashed var(--line);border-radius:12px}.streak.ok{border-style:solid;border-color:var(--good)}
 .streak .fire{font-size:28px;line-height:1}.streak b{display:block;font:800 19px Archivo,sans-serif}.streak .small{display:block}
 .streak-won{margin:8px 0 0}
+/* today: daily goal ring, weekly event, hint balance */
+.today{display:grid;gap:12px;align-content:start}
+.tcard{display:flex;gap:12px;align-items:center;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:12px 14px;box-shadow:3px 3px 0 var(--line)}
+.tcard b{display:block;font:800 17px Archivo,sans-serif}.tcard .small{display:block}
+.ring{width:64px;height:64px;flex:none}.ring circle{fill:none;stroke-width:7}.ring-bg{stroke:var(--line)}
+.ring-s{stroke:color-mix(in srgb,var(--ink) 18%,transparent);stroke-linecap:round}.ring-s.on{stroke:var(--good)}
+.ring text{font:800 15px Archivo,sans-serif;fill:var(--ink)}
+.ev-c{flex-direction:column;align-items:stretch;gap:8px}.ev-h{display:flex;gap:12px;align-items:center}.ev-i{font-size:28px;line-height:1;flex:none}
+.ev-bar{position:relative;height:10px;border-radius:10px;background:var(--line);margin:12px 14px 6px}
+.ev-bar i{display:block;height:100%;border-radius:10px;background:var(--good)}
+.ev-m{position:absolute;top:50%;transform:translate(-50%,-50%);background:var(--paper);border:2px solid var(--ink);border-radius:999px;font:700 11px/1 Archivo,sans-serif;padding:3px 5px;white-space:nowrap}
+.ev-m:last-child{transform:translate(-90%,-50%)}.ev-m.on{background:var(--good);border-color:var(--good);color:var(--paper)}
+.bal{font-size:22px!important;white-space:nowrap;flex:none}
+.cover .badge-ev{position:absolute;top:-10px;right:-8px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);font:800 12px/1 Archivo,sans-serif;padding:3px 7px;border-radius:999px}
+#hint.empty{opacity:.7;border-style:dashed}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-weight:600;z-index:60;max-width:min(92vw,440px);transition:transform .25s ease-out;pointer-events:none}
 .toast.on{transform:translate(-50%,0)}
 .share-txt{width:100%;font:15px/1.4 ui-monospace,monospace;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);resize:none}

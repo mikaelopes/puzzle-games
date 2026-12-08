@@ -141,7 +141,7 @@ test('Sete Letras: meet the goals with any words, keep going for bonus points, t
   });
   await expect(page.locator('.lt-goals li')).toHaveCount(3);
   await expect(page.locator('.lt-goals li.ok')).toHaveCount(0);
-  await expect(page.locator('#hintFree')).toBeHidden(); // no extra points yet: no free hint button
+  await expect(page.locator('#hint')).toHaveText('Dica · 💡5'); // everyone starts with 5 hints
   await expect(page.locator('.lt-end')).toBeHidden(); // nothing to finish before the goals are met
   // the longest words first: they fill the hard goal, then the others
   let k = 0;
@@ -166,19 +166,48 @@ test('Sete Letras: meet the goals with any words, keep going for bonus points, t
   expect(errors).toEqual([]);
 });
 
-test('every 50 extra points buy a free hint, in any game, that does not cost stars', async ({ page }) => {
+test('hints cost one 💡 each and a star; extra points add hints; with none left the button explains how to earn more', async ({ page }) => {
   await page.goto('./');
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ letras: { lv: {}, ls: {}, dy: {}, tu: 1, xp: { 'f-1': 230 } }, luzes: { lv: {}, ls: {}, dy: {}, tu: 1 } })); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ letras: { lv: {}, ls: {}, dy: {}, tu: 1, xp: { '0-1': 100 } }, luzes: { lv: {}, ls: {}, dy: {}, tu: 1 } })); });
   await page.goto('./#luzes'); await page.reload();
   await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
-  await expect(page.locator('#hintFree')).toHaveText('Dica grátis (4)');
-  for (let k = 0; k < 10 && !(await page.isDisabled('#hint')); k++) {
-    await page.click('#hintFree'); await page.locator('#say .btn').first().click();
-  }
-  await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
-  await expect(page.locator('.modal .stars')).toHaveAttribute('aria-label', '3 de 3 estrelas');
-  const fh = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('cdl:p')).luzes.fh || {}).length);
-  expect(fh).toBe(3); // the Iniciante panel takes three touches
+  await expect(page.locator('#hint')).toHaveText('Dica · 💡7'); // 5 to start + 100 extra points
+  await page.click('#hint'); await expect(page.locator('#hint')).toHaveText('Dica · 💡6');
+  await page.evaluate(() => { const p = CDL.Store.get('p'); p.luzes.fh = { ...p.luzes.fh, ...Object.fromEntries([...Array(6)].map((_, i) => ['x' + i, 1])) }; CDL.Store.set('p', p); CDL.refresh(); });
+  await page.locator('#say .btn').first().click().catch(() => { });
+  await page.click('#hint');
+  await expect(page.locator('.modal h2')).toHaveText('Sem dicas 💡');
+});
+
+test('relax mode: hints as many as wanted, no stars, nothing counted', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['luzes']); await page.reload();
+  await page.goto('./#luzes'); await page.click('[data-free="0"]'); await page.waitForSelector('#hint');
+  await expect(page.locator('#hint')).toHaveText('Dica');
+  for (let k = 0; k < 12 && !(await page.isDisabled('#hint')); k++) { await page.click('#hint'); await page.locator('#say .btn').first().click().catch(() => { }); }
+  await expect(page.locator('.modal')).toContainText('Modo relax');
+  await expect(page.locator('.modal .stars')).toHaveCount(0);
+  const P = await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p')).luzes);
+  expect(Object.keys(P.fh || {})).toEqual([]); expect(P.wd || {}).toEqual({});
+  expect(errors).toEqual([]);
+});
+
+test('daily goal and weekly event: wins fill the ring and pay 💡 once', async ({ page }) => {
+  await page.goto('./'); await page.evaluate(() => {
+    const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ luzes: { lv: {}, ls: {}, dy: {}, tu: 1, wd: { [`${k}|j-7`]: 3, [`${k}|d-${k}`]: 2, [`${k}|0-3`]: 3 } } }));
+  });
+  await page.reload();
+  await expect(page.locator('.ring-c')).toContainText('Vença 3 partidas');
+  await expect(page.locator('.ring text')).toHaveText('2/3');
+  await expect(page.locator('.ev-c')).toBeVisible();
+  await page.locator('[data-next="luzes"]').click(); await page.waitForSelector('#hint');
+  await solveWithHints(page, 'luzes');
+  await expect(page.locator('.modal')).toContainText('Meta do dia cumprida');
+  const xp = await page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p'))._.xp);
+  expect(Object.keys(xp).filter(k => k.startsWith('ring-'))).toHaveLength(1);
+  await page.goto('./#inicio');
+  await expect(page.locator('.ring text')).toHaveText('3/3');
 });
 
 // stuck helper: a long pause or a run of mistakes brings the game's own hint, free (js/app.js, NUDGE)

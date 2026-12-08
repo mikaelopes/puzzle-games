@@ -25,6 +25,9 @@
       const xp = { ...(x.xp || {}) }; for (const [k, v] of Object.entries(y.xp || {})) xp[k] = Math.max(xp[k] || 0, v);
       if (Object.keys(xp).length) out[id].xp = sorted(xp);
       const fh = { ...(x.fh || {}), ...(y.fh || {}) }; if (Object.keys(fh).length) out[id].fh = sorted(fh);
+      // wins by day (daily goal and weekly event): the best stars of each day and level
+      const wd = { ...(x.wd || {}) }; for (const [k, v] of Object.entries(y.wd || {})) wd[k] = Math.max(wd[k] || 0, v);
+      if (Object.keys(wd).length) out[id].wd = sorted(wd);
     }
     return out;
   }

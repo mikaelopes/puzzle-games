@@ -75,7 +75,7 @@
   const ex = (outer, center) => `<div class="lt-hex ex-hex">${outer.slice(0, 3).map(c => `<span class="lt-k">${c}</span>`).join('')}<span class="lt-k mid">${center}</span>${outer.slice(3).map(c => `<span class="lt-k">${c}</span>`).join('')}</div>`;
   const LESSONS = [
     { id: 'regras', title: 'As regras', tier: 0, pages: [
-      { html: `<p>Forme palavras com as <b>sete letras</b> do quadro. Cada palavra precisa ter <b>pelo menos 4 letras</b> e usar a <b>letra do meio</b>. As letras podem se repetir.</p>${ex(['A', 'R', 'T', 'O', 'S', 'E'], 'C')}<p>Com essas letras valem CASA, CERTO, CORTE, TROCA… mas não ROSA (falta o C).</p><p><b>Metas:</b> cada fase pede algumas palavras por tamanho, quaisquer que sejam: uma <b>difícil</b> (longa), algumas <b>médias</b> e algumas <b>fáceis</b>. Cumpriu as metas, a fase está ganha: finalize ou continue procurando.</p><p><b>Bônus:</b> toda palavra além das metas vale pontos extras (4 letras: 1 ponto; maior: uma por letra; usando as sete letras: +7). A cada 50 pontos extras você ganha uma dica grátis.</p><p>Acentos não importam: digite sem acento.</p>` }
+      { html: `<p>Forme palavras com as <b>sete letras</b> do quadro. Cada palavra precisa ter <b>pelo menos 4 letras</b> e usar a <b>letra do meio</b>. As letras podem se repetir.</p>${ex(['A', 'R', 'T', 'O', 'S', 'E'], 'C')}<p>Com essas letras valem CASA, CERTO, CORTE, TROCA… mas não ROSA (falta o C).</p><p><b>Metas:</b> cada fase pede algumas palavras por tamanho, quaisquer que sejam: uma <b>difícil</b> (longa), algumas <b>médias</b> e algumas <b>fáceis</b>. Cumpriu as metas, a fase está ganha: finalize ou continue procurando.</p><p><b>Bônus:</b> toda palavra além das metas vale pontos extras (4 letras: 1 ponto; maior: uma por letra; usando as sete letras: +7). A cada 50 pontos extras você ganha uma dica 💡.</p><p>Acentos não importam: digite sem acento.</p>` }
     ] },
     { id: 'familias', title: 'Famílias de palavras', tier: 2, pages: [
       { html: '<p>Achou uma palavra? Procure as parentes dela: <b>CORTE</b> puxa <b>CORTA</b>, <b>CORTO</b>, <b>CORTES</b>; um verbo costuma ter várias formas (<b>TOCA</b>, <b>TOCO</b>, <b>TOCAR</b>).</p><p>Troque uma letra de lugar e veja se aparece outra palavra: <b>CASO</b>, <b>COSA</b>, <b>ACOS</b>…</p><p>Use o botão <b>Embaralhar</b>: ver as letras em outra ordem destrava palavras novas.</p>' }
@@ -112,7 +112,7 @@
       $('.lt-h').textContent = `${n} palavra${n === 1 ? '' : 's'} · ${a.bonus.length} bônus`;
       $('.lt-found').innerHTML = all().sort().map(li).join('');
       const xp = ctx.extras ? ctx.extras() : null;
-      $('.lt-xp').innerHTML = `<h3 class="small">Bônus <span class="muted">+${bonusPts(a)} pontos extras</span></h3>${xp ? `<p class="small muted">Você tem <b>${xp.total}</b> pontos extras. A cada ${xp.per}, uma dica grátis que não tira estrelas${xp.free ? ` (disponíveis: <b>${xp.free}</b>)` : ''}. Faltam ${xp.next} para a próxima.</p>` : ''}`;
+      $('.lt-xp').innerHTML = `<h3 class="small">Bônus <span class="muted">+${bonusPts(a)} pontos extras</span></h3>${xp ? `<p class="small muted">Você tem <b>${xp.total}</b> pontos extras. A cada ${xp.per}, mais uma dica 💡 (você tem <b>${xp.free}</b>). Faltam ${xp.next} para a próxima.</p>` : ''}`;
     }
     const msg = (h, good) => { const m = $('.lt-msg'); m.innerHTML = h; m.classList.toggle('good', !!good); };
     // after every new word: extra points for the bonus, and the goal check. b0: bonus points before the word (a new
