@@ -491,7 +491,7 @@ test('Quente ou Frio: a word played recently is not drawn again, and a board reo
   const open = async () => { await page.goto('./#inicio'); await page.waitForSelector('.gcard'); await page.goto('./#quentefrio'); await page.click('[data-j="0"]'); await page.waitForSelector('#hint'); };
   await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['quentefrio']); await page.reload();
   await open();
-  const first = await rw(); const A = first.h[0], key = Object.keys(first.u)[0];
+  const first = await rw(); const A = first.h[0], key = Object.keys(first.u)[0]; // A: the answers of that board
   expect(first.h).toEqual([A]);
   await open(); // the same board again: same seed, nothing new in the history
   expect(await rw()).toEqual(first);
@@ -499,13 +499,58 @@ test('Quente ou Frio: a word played recently is not drawn again, and a board reo
   await page.evaluate(([A]) => { localStorage.setItem('cdl:rw', JSON.stringify({ quentefrio: { h: [A], u: {} } })); for (const k of Object.keys(localStorage)) if (k.startsWith('cdl:s:')) localStorage.removeItem(k); }, [A]);
   await open();
   const after = await rw();
-  expect(after.h[0]).not.toBe(A);
-  expect(after.u[key]).not.toBe(first.u[key]);
+  expect(after.h[0][0]).not.toBe(A[0]);
+  expect(after.u[key]).not.toEqual(first.u[key]);
   // a corrupted history is ignored, not fatal
   for (const bad of ['5', '"x"', '[]', '{"quentefrio":5}', '{"quentefrio":{"h":"x","u":[]}}', '{"quentefrio":{"h":[1,null],"u":{"x":"y"}}}', '{"__proto__":{"polluted":1}}']) {
     await page.evaluate(b => { localStorage.setItem('cdl:rw', b); for (const k of Object.keys(localStorage)) if (k.startsWith('cdl:s:')) localStorage.removeItem(k); }, bad);
     await open();
     expect(await page.evaluate(() => ({}).polluted)).toBeUndefined();
   }
+  expect(errors).toEqual([]);
+});
+
+// crosswords: no keyboard drawn on the page (the device's own is used, through a hidden field), and a finished word
+// moves on to the first empty box of the next one
+test('Palavras cruzadas: typing goes through the device keyboard, and a finished word moves on to the next', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['cruzadas']); await page.reload();
+  await page.goto('./#cruzadas'); await page.click('[data-j="0"]'); await page.waitForSelector('.cw-grid .cc');
+  await expect(page.locator('.board .kb')).toHaveCount(0);
+  const words = await page.evaluate(() => CDL.games.cruzadas.generate(0, CDL.U.rng(CDL.U.hashStr('cruzadas:j:0'))).words.map(e => ({ d: e.dir, n: e.num, ans: e.ans })));
+  const [a, b] = words;
+  await page.click(`.cl[data-d="${a.d}"] li[data-n="${a.n}"]`);
+  await expect(page.locator('.cw-in')).toBeFocused(); // a tap opens the keyboard
+  // as a phone sends it: text only, no usable key events
+  for (const ch of a.ans) await page.locator('.cw-in').evaluate((el, ch) => { el.value = ' ' + ch; el.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: ch })); }, ch.toLowerCase());
+  await expect(page.locator('.cl li.on')).toHaveAttribute('data-n', String(b.n)); // on to the next word
+  await expect(page.locator(`.cl[data-d="${a.d}"] li[data-n="${a.n}"]`)).toHaveClass(/full/);
+  // a deletion from the phone keyboard
+  await page.locator('.cw-in').evaluate(el => { el.dispatchEvent(new InputEvent('beforeinput', { inputType: 'deleteContentBackward', cancelable: true })); });
+  expect(errors).toEqual([]);
+});
+
+// crosswords: the words of the last boards stay out of a new one, and a challenge link carries the board itself
+test('Palavras cruzadas: recent words stay out of a new board, and a challenge link gives the same board', async ({ page }) => {
+  const errors = watchErrors(page);
+  const rw = () => page.evaluate(() => JSON.parse(localStorage.getItem('cdl:rw') || '{}').cruzadas);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['cruzadas']); await page.reload();
+  const open = async () => { await page.goto('./#inicio'); await page.waitForSelector('.gcard'); await page.goto('./#cruzadas'); await page.click('[data-j="0"]'); await page.waitForSelector('.cw-grid .cc'); };
+  // with no history, phase 1 is the seed's own board; its words then count as met in an earlier phase
+  await open();
+  const base = (await rw()).h[0];
+  await page.evaluate(b => { localStorage.setItem('cdl:rw', JSON.stringify({ cruzadas: { h: [b], u: {} } })); for (const k of Object.keys(localStorage)) if (k.startsWith('cdl:s:')) localStorage.removeItem(k); }, base);
+  await open();
+  const R = await rw(), mine = R.h[0], code = Object.values(R.u)[0].c;
+  expect(mine.filter(w => base.includes(w))).toEqual([]);
+  // the board on screen is the one in the code
+  const fromCode = await page.evaluate(c => CDL.games.cruzadas.decode(0, c).words.map(e => e.clue), code);
+  expect(await page.locator('.cw-lists li').count()).toBe(fromCode.length);
+  // a friend opening the link gets that board, not the seed's own
+  const seed = await page.evaluate(() => CDL.U.hashStr('cruzadas:j:0'));
+  await page.goto('./#inicio'); await page.evaluate(() => localStorage.removeItem('cdl:rw'));
+  await page.goto(`./#vs/cruzadas/0/${seed}/60/2/${code}`); await page.click('.modal .btn:has-text("Aceitar")'); await page.waitForSelector('.cw-grid .cc');
+  const shown = await page.locator('.cw-lists li').allInnerTexts();
+  expect(fromCode.every(c => shown.some(t => t.includes(c)))).toBe(true);
   expect(errors).toEqual([]);
 });

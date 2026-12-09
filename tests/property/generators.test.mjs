@@ -188,3 +188,30 @@ describe('answers of word games', () => {
     }), { numRuns: 15 });
   });
 });
+
+// crosswords: words met lately are left out, and a board travels as a short code (challenge links, reopening)
+describe('crossword avoid and board codes', () => {
+  const g = games.cruzadas, ans = pz => pz.words.map(e => e.ans);
+  test('the seed alone still gives the same board (no avoid, nothing changes)', () => {
+    assert.equal(canon(g.generate(2, U.rng(7))), canon(g.generate(2, U.rng(7), {})));
+  });
+  test('words to avoid are left out while the bank has enough others', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 4 }), fc.integer({ min: 0, max: 2 ** 31 }), (t, s) => {
+      const avoid = new Set([0, 1, 2, 3, 4, 5].flatMap(k => ans(g.generate(t, U.rng(s + k + 1)))));
+      return ans(g.generate(t, U.rng(s), { avoid })).every(w => !avoid.has(w));
+    }), { numRuns: 20 });
+  });
+  test('a board survives its code', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 4 }), fc.integer({ min: 0, max: 2 ** 31 }), (t, s) => {
+      const pz = g.generate(t, U.rng(s)), c = g.code(pz);
+      return /^[0-9a-z]+$/.test(c) && canon(g.decode(t, c)) === canon(pz);
+    }), { numRuns: 30 });
+  });
+  test('a forged code is refused', () => {
+    const c = g.code(g.generate(1, U.rng(3)));
+    for (const bad of ['', 'x', c + 'a', c.slice(0, 5), 'zzzzza'.repeat(3), c.slice(0, 5) + c.slice(0, 5), 'AAAAa'.repeat(3), c.replace(/[ad]$/, 'q'), {}, null,
+      // a word moved onto another, with a different letter where they meet
+      c.slice(0, 5) + c.slice(0, 2) === c.slice(5, 7) ? 'x' : c.slice(0, 5) + c.slice(5, 7) + c.slice(2, 4) + (c[4] === 'a' ? 'a' : 'd')])
+      assert.throws(() => g.decode(1, bad), JSON.stringify(bad));
+  });
+});
