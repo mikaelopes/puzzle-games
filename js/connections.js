@@ -180,5 +180,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="currentColor"><rect x="6" y="6" width="36" height="16" rx="4"/><rect x="48" y="6" width="36" height="16" rx="4"/></g><g fill="none" stroke="currentColor" stroke-width="3"><rect x="6" y="28" width="36" height="16" rx="4"/><rect x="48" y="28" width="36" height="16" rx="4"/><rect x="6" y="50" width="36" height="16" rx="4"/><rect x="48" y="50" width="36" height="16" rx="4"/><rect x="6" y="72" width="36" height="12" rx="4"/><rect x="48" y="72" width="36" height="12" rx="4"/></g></svg>';
-  CDL.register({ id: 'conexoes', name: 'Conexões', tagline: '16 palavras, 4 grupos escondidos.', win: 'Você vence quando forma os 4 grupos de 4 palavras antes de gastar as 4 tentativas.', accent: 'cx', ver: 2, thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, CATS } });
+  CDL.register({ id: 'conexoes', answer: pz => pz.groups.map(g => g.n), recent: 24, repeatOk: 1, name: 'Conexões', tagline: '16 palavras, 4 grupos escondidos.', win: 'Você vence quando forma os 4 grupos de 4 palavras antes de gastar as 4 tentativas.', accent: 'cx', ver: 2, thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, CATS } });
 })();

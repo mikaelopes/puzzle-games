@@ -175,3 +175,16 @@ describe('boundary seeds', () => {
     });
   }
 });
+
+// word games name their answers (js/app.js uses them so a word just played is not drawn again)
+describe('answers of word games', () => {
+  const ids = order.filter(id => games[id].answer);
+  test('the word games declare them', () => assert.deepEqual([...ids].sort(), ['conexoes', 'criptograma', 'cruzadas', 'letras', 'oculta', 'quentefrio']));
+  for (const id of ids) test(`${id}: a non-empty list of distinct, non-empty strings, the same for the same seed`, () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: games[id].tiers.length - 1 }), fc.integer({ min: 0, max: 2 ** 31 }), (t, s) => {
+      const a = games[id].answer(games[id].generate(t, U.rng(s)));
+      return Array.isArray(a) && a.length > 0 && a.every(x => typeof x === 'string' && x) && new Set(a).size === a.length
+        && canon(a) === canon(games[id].answer(games[id].generate(t, U.rng(s))));
+    }), { numRuns: 15 });
+  });
+});

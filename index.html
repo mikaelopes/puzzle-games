@@ -494,14 +494,14 @@ details.ach-band summary h2{margin:0}.ach-more{color:var(--acc);font-weight:700;
 .toast.on{transform:translate(-50%,0)}
 .share-txt{width:100%;font:15px/1.4 ui-monospace,monospace;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);resize:none}
 /* modal */
-/* "Caderno" style: the player's own entries in handwriting, highlighter selection, tape on the board, stamped stars */
+/* "Caderno" style: the player's own entries in handwriting, highlighter selection, stamped stars */
 .sd-grid .c:not(.given):not(.hl-p) .v{display:block;font:700 1.22em/1 var(--hand)}
 .sd-grid .sel{background:linear-gradient(transparent 14%,var(--hl) 14% 86%,transparent 86%)}
 .kc:not(.giv){font:700 calc(var(--cs) * .66)/1 var(--hand)}
 .ctc{font:700 calc(var(--cs) * .6)/1 var(--hand)}
 .cc{font-family:var(--hand);font-size:calc(min(94vw,calc(var(--w) * 44px),560px) / var(--w) * .66)}.cc sup{font-family:Archivo,sans-serif}
 .zp-line polyline{stroke:color-mix(in srgb,var(--acc) 85%,transparent)}
-.board{position:relative}.board::before{content:"";position:absolute;top:-9px;left:30px;width:86px;height:22px;background:color-mix(in srgb,var(--hl) 70%,transparent);transform:rotate(-3deg);z-index:6;pointer-events:none;border-radius:2px}
+.board{position:relative}
 .sheet>.stars{display:flex;width:max-content;margin:6px auto 10px;padding:12px 16px;gap:4px;font-size:30px;border:3px double var(--acc);border-radius:999px;transform:rotate(-6deg);outline:2px dashed color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:4px}
 .sheet>.stars i.on{color:var(--acc)}
 @media(prefers-reduced-motion:no-preference){.sheet>.stars{animation:stamp .35s .15s cubic-bezier(.3,1.6,.6,1) both}@keyframes stamp{from{transform:rotate(-6deg) scale(1.8);opacity:0}}}

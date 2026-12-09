@@ -112,5 +112,5 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g font-weight="800" text-anchor="middle" fill="currentColor"><text x="20" y="36" font-size="20">A</text><text x="45" y="36" font-size="20">?</text><text x="70" y="36" font-size="20">O</text><text x="20" y="68" font-size="14" opacity=".55">K</text><text x="45" y="68" font-size="14" opacity=".55">T</text><text x="70" y="68" font-size="14" opacity=".55">B</text></g><g stroke="currentColor" stroke-width="3"><path d="M10 44h20M35 44h20M60 44h20"/></g></svg>';
-  CDL.register({ id: 'criptograma', name: 'Criptograma', tagline: 'Decifre o ditado letra por letra.', win: 'Você vence quando decifra todas as letras e o ditado aparece inteiro.', accent: 'cp', ver: 2, thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, PROVERBS, letters } });
+  CDL.register({ id: 'criptograma', answer: pz => [pz.text], name: 'Criptograma', tagline: 'Decifre o ditado letra por letra.', win: 'Você vence quando decifra todas as letras e o ditado aparece inteiro.', accent: 'cp', ver: 2, thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, PROVERBS, letters } });
 })();

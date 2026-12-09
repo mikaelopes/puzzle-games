@@ -482,3 +482,30 @@ test('Sudoku: a full grid with a wrong number is announced, and marking the wron
   await expect(page.locator('.sd-grid .wrong')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
+
+// word games do not bring back an answer the player has just met (js/app.js fresh()): the seed is drawn again, and
+// the board keeps that seed when opened again
+test('Quente ou Frio: a word played recently is not drawn again, and a board reopens the same', async ({ page }) => {
+  const errors = watchErrors(page);
+  const rw = () => page.evaluate(() => JSON.parse(localStorage.getItem('cdl:rw') || '{}').quentefrio);
+  const open = async () => { await page.goto('./#inicio'); await page.waitForSelector('.gcard'); await page.goto('./#quentefrio'); await page.click('[data-j="0"]'); await page.waitForSelector('#hint'); };
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['quentefrio']); await page.reload();
+  await open();
+  const first = await rw(); const A = first.h[0], key = Object.keys(first.u)[0];
+  expect(first.h).toEqual([A]);
+  await open(); // the same board again: same seed, nothing new in the history
+  expect(await rw()).toEqual(first);
+  // as if A had just been played elsewhere: a board not opened yet avoids it
+  await page.evaluate(([A]) => { localStorage.setItem('cdl:rw', JSON.stringify({ quentefrio: { h: [A], u: {} } })); for (const k of Object.keys(localStorage)) if (k.startsWith('cdl:s:')) localStorage.removeItem(k); }, [A]);
+  await open();
+  const after = await rw();
+  expect(after.h[0]).not.toBe(A);
+  expect(after.u[key]).not.toBe(first.u[key]);
+  // a corrupted history is ignored, not fatal
+  for (const bad of ['5', '"x"', '[]', '{"quentefrio":5}', '{"quentefrio":{"h":"x","u":[]}}', '{"quentefrio":{"h":[1,null],"u":{"x":"y"}}}', '{"__proto__":{"polluted":1}}']) {
+    await page.evaluate(b => { localStorage.setItem('cdl:rw', b); for (const k of Object.keys(localStorage)) if (k.startsWith('cdl:s:')) localStorage.removeItem(k); }, bad);
+    await open();
+    expect(await page.evaluate(() => ({}).polluted)).toBeUndefined();
+  }
+  expect(errors).toEqual([]);
+});

@@ -364,6 +364,32 @@
   const warm = e => { const el = e.target.closest && e.target.closest('.gcard[data-id], [data-daily]'); const id = el && (el.dataset.id || el.dataset.daily); if (id && games[id] && !games[id].play) loadGame(id).catch(() => { }); };
   document.addEventListener('pointerover', warm, { passive: true }); document.addEventListener('focusin', warm);
   let startRun = 0; // a newer start() cancels an older one still waiting for its data
+  // Word games (g.answer) avoid an answer the player met in their last few puzzles: Quente ou Frio, for one, would
+  // otherwise bring back a word just played. The puzzle's seed is drawn again (seed:n1, seed:n2...) until its answers
+  // are new, or the attempt that repeats least wins. The seed chosen is kept per board (rw.u), so the board is the same
+  // when it is opened again, and a challenge link carries that seed, so a friend gets the very same board. The daily
+  // challenge, challenge links and the tutorial keep their own seed: everyone must get the same board there.
+  const RW = { keep: 40, tries: 8 };
+  function fresh(g, t, sk, s0, fixed) {
+    if (fixed || !g.answer) return [g.generate(t, U.rng(s0)), s0];
+    const all = Store.get('rw', {}), raw = all && typeof all === 'object' && !Array.isArray(all) && all[g.id];
+    const R = { h: raw && Array.isArray(raw.h) ? raw.h.filter(x => typeof x === 'string').slice(0, g.recent || RW.keep) : [], u: raw && raw.u && typeof raw.u === 'object' && !Array.isArray(raw.u) ? raw.u : {} };
+    const was = R.u[sk];
+    if (Number.isInteger(was) && was >= 0) return [g.generate(t, U.rng(was)), was];
+    const recent = new Set(R.h);
+    let best = null;
+    for (let n = 0; n < RW.tries; n++) {
+      const sn = n ? U.hashStr(`${s0}:n${n}`) : s0, pz = g.generate(t, U.rng(sn));
+      const ans = g.answer(pz).map(String), rep = ans.filter(a => recent.has(a)).length;
+      if (!best || rep < best.rep) best = { pz, sn, ans, rep };
+      if (rep <= (g.repeatOk || 0)) break;
+    }
+    // remember it: newest answers first, and the seed of the last boards opened
+    R.h = [...best.ans, ...R.h.filter(a => !best.ans.includes(a))].slice(0, g.recent || RW.keep);
+    R.u = Object.fromEntries([[sk, best.sn], ...Object.entries(R.u).filter(([k, v]) => k !== sk && Number.isInteger(v))].slice(0, RW.keep));
+    Store.set('rw', { ...(all && typeof all === 'object' && !Array.isArray(all) ? all : {}), [g.id]: R });
+    return [best.pz, best.sn];
+  }
   function start(id, mode, t, l, seed, from, vs, opt = {}) {
     if (!opt.tut && !tutDone(id)) return firstRun(id, { mode, t, l, seed, from, vs });
     // only what the player could open from the screens: a phase or level edited into "Continuar" (or any other way
@@ -387,7 +413,7 @@
     const daily_ = mode === 'daily', seen = !rc && !tut && (P0.sn || {})[key]; // seen in a friend's challenge: another puzzle
     const sk = `s:${id}:${g.ver ? 'v' + g.ver + ':' : ''}${key}${J ? '-' + t : ''}${rc ? '-r' + rc : seen && !daily_ ? '-s' : ''}`; // a journey phase eased later is a new puzzle
     const rs_ = rc ? `:r${rc}` : seen && !daily_ ? ':s' : '';
-    const s = mode === 'journey' ? U.hashStr(`${id}:j:${l}${rs_}`) : mode === 'track' ? U.hashStr(`${id}:${t}:${l}${rs_}`) : mode === 'daily' ? U.hashStr(`${id}:dia:${today()}`) : seed;
+    let s = mode === 'journey' ? U.hashStr(`${id}:j:${l}${rs_}`) : mode === 'track' ? U.hashStr(`${id}:${t}:${l}${rs_}`) : mode === 'daily' ? U.hashStr(`${id}:dia:${today()}`) : seed;
     const tn = tierName(g, t, k);
     const label = tut ? 'Treino · Iniciante 1' : vs ? `Desafio de amigo · ${g.tiers[t].name}` : J ? `Fase ${l + 1} · ${tn}${J.kind ? ' · ' + KIND[J.kind][1] : ''}` : mode === 'track' ? `${g.tiers[t].name} · Nível ${l + 1}` : mode === 'daily' ? `Desafio do dia` : `Relax · ${g.tiers[t].name}`;
     app.innerHTML = `<div class="band"><p class="muted">Montando o quebra-cabeça…</p></div>`;
@@ -395,7 +421,7 @@
     // some games keep their data in a file of their own (the crossword bank), fetched the first time they are played
     needs(g).then(() => run === startRun && setTimeout(() => {
       let pz;
-      try { pz = g.generate(t, U.rng(s)); } catch (e) { app.innerHTML = `<div class="band"><p>Não consegui gerar este quebra-cabeça. <a href="#${id}">Voltar</a></p></div>`; return; }
+      try { [pz, s] = fresh(g, t, sk, s, !!(tut || vs || mode === 'daily')); } catch (e) { app.innerHTML = `<div class="band"><p>Não consegui gerar este quebra-cabeça. <a href="#${id}">Voltar</a></p></div>`; return; }
       if (!tut) Store.set('last', { g: id, mode, t, l, seed, label });
       const saved0 = Store.get(sk, null), saved = saved0 && typeof saved0 === 'object' && !Array.isArray(saved0) ? saved0 : null;
       app.innerHTML = `<div class="play-top"><a href="${fromHome ? '#inicio' : '#' + id}" class="back" aria-label="Voltar para ${fromHome ? 'o início' : g.name}">←<span class="bn">&nbsp;${fromHome ? 'Início' : g.name}</span></a><div class="pt"><b>${label}</b>${k ? '<span class="small muted"> · 3★ só sem erros</span>' : ''}</div><span class="timer" aria-live="off">0:00</span></div>
