@@ -214,7 +214,8 @@ details.ach-band summary h2{margin:0}.ach-more{color:var(--acc);font-weight:700;
 .tok{position:relative;z-index:3;width:66%;aspect-ratio:1;border-radius:50%;background:var(--pc);color:#fff;font:800 calc(var(--cw,60px) * .32) Archivo,sans-serif;display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.4);border:2.5px solid #fff}
 .tok.vic{background:#fff;color:#222;border:3px dashed #222}
 .dc.me .tok{outline:3px solid var(--hl);outline-offset:2px}
-.dc.blk::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(-45deg,color-mix(in srgb,#1a1a1a 24%,transparent) 0 2px,transparent 2px 8px)}
+/* a row or column already taken by someone: a dark wash and bold stripes, readable on every floor */
+.dc.blk::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(-45deg,rgba(20,20,20,.62) 0 3px,transparent 3px 9px),rgba(20,20,20,.22)}
 .rl{position:absolute;z-index:2;pointer-events:none;left:calc(var(--cw) * var(--x));top:calc(var(--cw) * var(--y));transform:translate(-50%,-30%);font:700 clamp(10px,calc(var(--cw) * .2),14px)/1.15 Archivo,sans-serif;color:#1a1a1a;background:rgba(255,255,255,.9);padding:2px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .nts{position:absolute;inset:3px;z-index:3;display:flex;flex-wrap:wrap;gap:2px;align-content:flex-start;justify-content:flex-start}
 .nts i{width:calc(var(--cw) * .32);aspect-ratio:1;border-radius:50%;background:var(--pc);color:#fff;font:800 calc(var(--cw) * .18) Archivo,sans-serif;font-style:normal;display:grid;place-items:center;border:1.5px dashed #fff;opacity:.95}
