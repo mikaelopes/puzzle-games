@@ -165,6 +165,8 @@
   const errMsg = e => MSG[e && e.code] || 'Não deu certo. Tente de novo.';
   const name = u => u.displayName || u.email || 'Conta';
   function draw() {
+    // the menu bar's avatar follows the account (js/app.js)
+    if (CDL.onAccount) CDL.onAccount();
     if (!slot || !slot.isConnected) return;
     const u = fb.user;
     if (!u) { slot.innerHTML = `<button type="button" class="btn acct-in" data-cl="open"><span aria-hidden="true">☁</span> Entrar para salvar o progresso</button><p class="small muted acct-n">Sem conta, o progresso fica só neste aparelho.</p>`; return; }

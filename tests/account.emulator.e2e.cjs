@@ -31,7 +31,7 @@ const level = (o, game, key) => o && o.d && o.d.p && (JSON.parse(o.d.p)[game] ||
     await ctx.route('**/js/firebase-config.js', r => r.fulfill({ contentType: 'text/javascript', body: CFG }));
     await ctx.addInitScript(l => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const [k, v] of Object.entries(l)) localStorage.setItem(k, v); } }, local);
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
-    await p.goto(URL0 + '#inicio'); await p.waitForSelector('#acct');
+    await p.goto(URL0 + '#perfil'); await p.waitForSelector('#acct');
     return p;
   }
   const signedIn = p => p.waitForFunction(() => { const e = document.querySelector('.acct-on'); return e && /salvo na conta/.test(e.textContent); }, null, { timeout: 15000 });
@@ -75,7 +75,7 @@ const level = (o, game, key) => o && o.d && o.d.p && (JSON.parse(o.d.p)[game] ||
   check(!!(await waitFor(async () => /★★★ · 0:50/.test(await A.textContent('#rk-list').catch(() => '')))), 'the daily list shows stars and time');
   A.once('dialog', d => d.accept()); await A.click('[data-rk=leave]');
   check(!!(await waitFor(async () => !(await rk(`rk/${wk}/p/${uid}`)) && !(await rk(`rd/${dk}/p/${uid}`)))), 'leaving the ranking deletes the entries');
-  await A.goto(URL0 + '#inicio'); await A.waitForSelector('#acct');
+  await A.goto(URL0 + '#perfil'); await A.waitForSelector('#acct');
 
   // Device B has different local progress and signs in to the same account
   const B = await device({ 'cdl:p': JSON.stringify({ sudoku: { lv: { '0-1': { s: 3, t: 30 } }, ls: {}, dy: {} }, rainhas: { lv: { '0-0': { s: 3, t: 20 } }, ls: {}, dy: {} } }), 'cdl:~t': JSON.stringify({ p: 2000 }) });

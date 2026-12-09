@@ -7,25 +7,38 @@ import { watchErrors, solveWithHints, seedTut, unlock } from './helpers.mjs';
 const fresh = async page => { await page.goto('./'); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector('.gcard'); };
 const prog = page => page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p') || '{}'));
 
-test('home: the games come first, then the daily challenges, then achievements; no per-game numbers', async ({ page }) => {
+test('home: the games come first, grouped by kind; the daily challenges and the profile have their own screens', async ({ page }) => {
   await fresh(page);
-  const order = await page.$$eval('.games-s, .daily, .ach-band', els => els.map(e => e.className));
-  expect(order.map(c => c.split(' ').find(x => ['games-s', 'daily', 'ach-band'].includes(x)))).toEqual(['games-s', 'daily', 'ach-band']);
+  // every game once, in its group, and a menu bar to the other screens
+  const groups = await page.$$eval('.cat', els => els.map(e => e.querySelectorAll('.gcard').length));
+  expect(groups.reduce((a, b) => a + b, 0)).toBe(await page.evaluate(() => CDL.order.length));
+  for (const h of ['#inicio', '#desafios', '#ranking', '#regras', '#perfil']) await expect(page.locator(`#nav .nb-i[href="${h}"]`)).toBeVisible();
+  await expect(page.locator('.daily, .ach-band')).toHaveCount(0);
   // the first game card is on the first screen, on the phone too
   const box = await page.locator('.gcard').first().boundingBox();
   expect(box.y).toBeLessThan(page.viewportSize().height);
   await expect(page.locator('.gcard .meter')).toHaveCount(0);
   await expect(page.locator('.gcard').first()).toContainText('Novo');
   await expect(page.locator('.gcard').first().getByRole('button', { name: 'Aprender a jogar' })).toBeVisible();
+  // a kind of game on its own
+  await page.click('.chip:has-text("Palavras")');
+  await expect(page.locator('.cat')).toHaveCount(1);
+  await expect(page.locator('.cat .gcard')).toHaveCount(6);
+  await page.click('.chip:has-text("Todos")');
+  await expect(page.locator('.cat')).toHaveCount(4);
+  await page.click('#nav a[href="#desafios"]');
   await expect(page.locator('[data-daily="sudoku"]')).toContainText('Aprender + jogar');
   // no streak box before the first daily challenge
   await expect(page.locator('.streak')).toHaveCount(0);
+  // the bar is hidden while playing
+  await page.click('[data-daily="sudoku"]');
+  await expect(page.locator('#nav')).toBeHidden();
 });
 
 test('a daily challenge in a new game goes through the tutorial, then into the challenge', async ({ page }) => {
   const errors = watchErrors(page);
   await fresh(page);
-  await page.click('[data-daily="rainhas"]');
+  await page.goto('./#desafios'); await page.click('[data-daily="rainhas"]');
   await expect(page.locator('.tut .brand')).toContainText('passo 1 de 3');
   await expect(page.locator('.tut h1')).toHaveText('Como jogar Rainhas');
   await expect(page.locator('.tut .lbody')).toContainText('rainha');
@@ -47,7 +60,7 @@ test('a daily challenge in a new game goes through the tutorial, then into the c
   await page.getByRole('button', { name: 'Ir para o Desafio do dia' }).click();
   await expect(page.locator('.pt')).toHaveText('Desafio do dia');
   // the tutorial does not come back
-  await page.goto('./#inicio'); await page.click('[data-daily="rainhas"]');
+  await page.goto('./#inicio'); await page.goto('./#desafios'); await page.click('[data-daily="rainhas"]');
   await expect(page.locator('.pt')).toHaveText('Desafio do dia');
   expect(errors).toEqual([]);
 });
@@ -62,13 +75,13 @@ test('"Já sei jogar" skips straight to where the player was going, once and for
   await page.getByRole('button', { name: 'Já sei jogar' }).click();
   await expect(page.locator('.pt')).toHaveText('Iniciante · Nível 1');
   expect((await prog(page)).sudoku.tu).toBe(2);
-  await page.goto('./#inicio'); await page.click('[data-daily="sudoku"]');
+  await page.goto('./#inicio'); await page.goto('./#desafios'); await page.click('[data-daily="sudoku"]');
   await expect(page.locator('.pt')).toHaveText('Desafio do dia');
 });
 
 test('"Pular treino" leaves the practice game for the destination', async ({ page }) => {
   await fresh(page);
-  await page.click('[data-daily="naval"]'); await page.click('#next'); await page.click('#next');
+  await page.goto('./#desafios'); await page.click('[data-daily="naval"]'); await page.click('#next'); await page.click('#next');
   await expect(page.locator('.pt')).toHaveText('Treino · Iniciante 1');
   await page.getByRole('button', { name: 'Pular treino' }).click();
   await expect(page.locator('.pt')).toHaveText('Desafio do dia');
@@ -84,8 +97,9 @@ test('"Aprender a jogar" on the home screen ends on the game page', async ({ pag
   await page.getByRole('button', { name: 'Ir para Interruptores' }).click();
   await expect(page.locator('.stats')).toContainText('Baú em 12 fases'); // the practice game does not count as a journey phase
   await page.goto('./#inicio');
-  await expect(page.locator('.gcard').first()).toContainText('Interruptores'); // games in progress come first
-  await expect(page.locator('.gcard').first()).not.toContainText('Novo');
+  // games in progress come first in their group
+  const first = page.locator('.cat', { has: page.locator('[data-id="luzes"]') }).locator('.gcard').first();
+  await expect(first).toContainText('Interruptores'); await expect(first).not.toContainText('Novo');
 });
 
 test('a friend\'s challenge link teaches a newcomer first, then plays the same board', async ({ page }) => {
@@ -115,20 +129,20 @@ test('players who already played see the tutorial once too, then carry on where 
     await expect(card).toContainText('Fazer o tutorial');
     await page.goto('./#rainhas');
     await expect(page.locator('.learn-c')).toContainText('Falta o tutorial');
-    await page.click('[data-daily]');
+    await page.goto('./#desafios'); await page.click('[data-daily="rainhas"]');
     await expect(page.locator('.tut h1')).toHaveText('Como jogar Rainhas');
   }
   // once done, it never comes back, and the earlier results are still there
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ rainhas: { lv: { '0-0': { s: 3, t: 40 } }, ls: {}, dy: {} } })); });
   await page.goto('./#rainhas'); await page.reload();
-  await page.click('[data-daily]'); await page.click('#next'); await page.click('#next');
+  await page.goto('./#desafios'); await page.click('[data-daily="rainhas"]'); await page.click('#next'); await page.click('#next');
   await solveWithHints(page, 'rainhas');
   await page.getByRole('button', { name: 'Ir para o Desafio do dia' }).click();
   await expect(page.locator('.pt')).toHaveText('Desafio do dia');
   const P = (await prog(page)).rainhas;
   expect(P.tu).toBe(1);
   expect(P.lv['0-0'].s).toBe(3); // the practice did not overwrite a better result
-  await page.goto('./#inicio'); await page.click('[data-daily="rainhas"]');
+  await page.goto('./#inicio'); await page.goto('./#desafios'); await page.click('[data-daily="rainhas"]');
   await expect(page.locator('.pt')).toHaveText('Desafio do dia');
 });
 
@@ -152,7 +166,7 @@ for (const scheme of ['light', 'dark']) {
       expect(r.violations.map(v => `${v.id} on ${where}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
     };
     await fresh(page); await audit('home');
-    await page.click('[data-daily="kakuro"]'); await audit('step 1');
+    await page.goto('./#desafios'); await page.click('[data-daily="kakuro"]'); await audit('step 1');
     await page.click('#next'); await audit('step 2');
     await page.click('#next'); await page.waitForSelector('#coach'); await audit('practice with the coach mark');
     await ctx.close();

@@ -18,6 +18,12 @@ for (const scheme of ['light', 'dark']) {
       await page.goto('./#inicio'); await page.waitForSelector('.gcard');
       await audit(page, 'home');
     });
+    test('daily challenges and profile screens', async ({ page }) => {
+      await page.goto('./#desafios'); await page.waitForSelector('.drows');
+      await audit(page, 'daily challenges');
+      await page.goto('./#perfil'); await page.waitForSelector('.prof');
+      await audit(page, 'profile');
+    });
     test('rules page, written from js/rules.js', async ({ page }) => {
       const errors = watchErrors(page);
       await page.goto('./#regras'); await page.waitForSelector('.rules-p h2');

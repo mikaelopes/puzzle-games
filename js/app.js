@@ -168,7 +168,8 @@
   let screen = 0; // bumped on every screen change, so a game still downloading does not take over a screen opened since
   // hold: a screen the router cannot redraw (a lesson, the tutorial), kept when the account brings progress
   let hold = false;
-  function leave() { screen++; hold = false; app.onclick = null; if (session) { session.stop(); session = null; } }
+  // every screen starts without the menu bar; the menu screens put it back (nav)
+  function leave() { screen++; hold = false; app.onclick = null; document.body.dataset.screen = 'play'; if (session) { session.stop(); session = null; } }
 
   function streakHTML() {
     const k = streakNow();
@@ -176,54 +177,124 @@
     const msg = k.current === 0 ? 'Faça um desafio do dia para começar uma sequência.' : k.doneToday ? 'Sequência garantida hoje. Volte amanhã!' : 'Faça um desafio hoje para manter a sequência.';
     return `<div class="streak${k.doneToday ? ' ok' : ''}"><span class="fire" aria-hidden="true">🔥</span><div><b>${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</b><span class="small muted">${msg}${k.best > k.current ? ` Recorde: ${k.best}.` : ''} Um dia perdido por semana não quebra a sequência.</span></div></div>`;
   }
+  // ---------- Menus: the bar, the game groups, the profile ----------
+  // the home screen groups the games by kind, so it is a few short rows instead of one long list; every game is in
+  // exactly one group (tests/unit.mjs checks it)
+  const CATS = [
+    { id: 'numeros', name: 'Números', desc: 'Somas, contas e algarismos que não se repetem.', ids: ['sudoku', 'kakuro', 'contas'] },
+    { id: 'grade', name: 'Grade e posição', desc: 'Onde fica cada peça: linhas, colunas e regiões.', ids: ['rainhas', 'sollua', 'barracas', 'naval', 'nonograma', 'minado', 'shikaku', 'detetive'] },
+    { id: 'caminhos', name: 'Caminhos e peças', desc: 'Ligar, mover e acender.', ids: ['caminho', 'setas', 'pontes', 'luzes'] },
+    { id: 'palavras', name: 'Palavras', desc: 'Vocabulário, dicas e letras.', ids: ['cruzadas', 'criptograma', 'conexoes', 'quentefrio', 'oculta', 'letras'] }
+  ];
+  CDL.cats = CATS;
+  const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const NAV = [
+    ['inicio', 'Início', SVG('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>')],
+    ['desafios', 'Desafios', SVG('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')],
+    ['ranking', 'Ranking', SVG('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>')],
+    ['regras', 'Regras', SVG('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6"/>')]
+  ];
+  // the player's name and avatar colour (Store 'me', synced with the account) and the theme (this device only)
+  const COLORS = ['#2453c9', '#c93c1b', '#0a7f73', '#9c36b5', '#b35c00', '#2b8a3e'];
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const cleanName = v => String(v).normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, '').trim().replace(/\s+/g, ' ').slice(0, 24);
+  const meNow = () => { const m = Store.get('me', {}); return { name: isObj(m) && typeof m.name === 'string' ? cleanName(m.name) : '', color: isObj(m) && COLORS.includes(m.color) ? m.color : COLORS[0] }; };
+  const themeNow = () => { const t = Store.get('~theme', 'auto'); return t === 'light' || t === 'dark' ? t : 'auto'; };
+  const applyTheme = t => { if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
+  applyTheme(themeNow());
+  function avatarHTML(size) {
+    const me = meNow(), u = CDL.cloud && CDL.cloud.user, pic = u && typeof u.photoURL === 'string' && /^https:\/\//.test(u.photoURL) ? u.photoURL : '';
+    const name = me.name || (u && (u.displayName || u.email)) || '';
+    return `<span class="av av-${size}" style="--av:${me.color}" aria-hidden="true">${pic ? `<img src="${U.esc(pic)}" alt="" referrerpolicy="no-referrer">` : U.esc((name.trim()[0] || '?').toUpperCase())}</span>`;
+  }
+  // the bar: on top on wide screens, at the bottom on phones; hidden while playing (each game has its own way back)
+  const navEl = document.getElementById('nav');
+  let navCur = '';
+  function nav(cur) {
+    navCur = cur; document.body.dataset.screen = 'menu';
+    if (!navEl) return;
+    const d = today(), pend = order.filter(id => !gp(id).dy[d]).length;
+    navEl.innerHTML = `<a class="nb-brand" href="#inicio">Caderno de Lógica</a><div class="nb-items">${NAV.map(([h, label, ic]) => `<a href="#${h}" class="nb-i"${cur === h ? ' aria-current="page"' : ''}>${ic}<span>${label}</span>${h === 'desafios' && pend ? `<b class="nb-n" title="${pend} por fazer hoje">${pend}</b>` : ''}</a>`).join('')}<a href="#perfil" class="nb-i nb-me"${cur === 'perfil' ? ' aria-current="page"' : ''}>${avatarHTML('sm')}<span>Perfil</span></a></div>`;
+  }
+  CDL.onAccount = () => { if (document.body.dataset.screen === 'menu') nav(navCur); };
+  function gameCard(id) {
+    const g = games[id], nx = jNext(id), fresh = !tutDone(id), old = fresh && hasProg(id);
+    return `<article class="gcard${fresh ? ' fresh' : ''}" data-acc="${g.accent}" data-id="${id}"><a href="#${id}" class="gl"><div class="cover">${(CDL.covers || {})[id] || ''}<i class="tape"></i>${!fresh && (eventNow().games || []).includes(id) ? `<span class="badge-ev">${eventNow().icon} Evento</span>` : ''}${fresh ? `<span class="badge-new">${old ? 'Tutorial' : 'Novo'}</span>` : ''}</div><div class="gt"><h3>${g.name}</h3><p>${g.tagline}</p></div></a>
+      <div class="row-btns">${fresh ? `<button type="button" class="btn pri" data-learn="${id}">${old ? 'Fazer o tutorial' : 'Aprender a jogar'}</button><span class="small muted">≈ 2 min</span>`
+        : `<button type="button" class="btn pri" data-next="${id}">Jogar · Fase ${nx + 1}</button><a class="btn" href="#${id}">Abrir</a>`}</div></article>`;
+  }
+  // games already started first, in each group
+  const byUse = ids => [...ids.filter(id => tutDone(id) || hasProg(id)), ...ids.filter(id => !tutDone(id) && !hasProg(id))];
+  function bindCards() {
+    app.querySelectorAll('[data-next]').forEach(b => b.onclick = () => start(b.dataset.next, 'journey', 0, jNext(b.dataset.next)));
+    app.querySelectorAll('[data-learn]').forEach(b => b.onclick = () => learn(b.dataset.learn));
+  }
   // ---------- Home ----------
   function home() {
-    leave(); setAcc(null);
+    leave(); setAcc(null); nav('inicio');
     const last = Store.get('last', null); const lg = last && games[last.g];
-    const d = today();
+    const d = today(), me = meNow(), started = order.some(id => tutDone(id));
+    const cat0 = Store.get('~cat', ''), cat = CATS.some(c => c.id === cat0) ? cat0 : '';
+    const done = order.filter(id => gp(id).dy[d]).length;
     app.innerHTML = `
       <header class="hero band">
         <div class="hero-t">
           <p class="brand">Caderno de Lógica</p>
-          <h1>Quebra-cabeças de lógica, grátis e sem anúncios.</h1>
-          <p class="lead">${cap(NUM[order.length] || String(order.length))} jogos com níveis infinitos. Na primeira vez em cada jogo, um tutorial rápido ensina a jogar e a vencer.</p>
-          ${lg ? `<button type="button" class="btn pri big" id="cont">Continuar: ${lg.name} · ${U.esc(last.label)}</button>` : ''}
-          <div class="acct" id="acct"></div>
+          <h1>${me.name ? `Olá, ${U.esc(me.name)}!` : 'Quebra-cabeças de lógica, grátis e sem anúncios.'}</h1>
+          <p class="lead">${cap(NUM[order.length] || String(order.length))} jogos com níveis infinitos, em ${CATS.length} tipos. Na primeira vez em cada jogo, um tutorial rápido ensina a jogar e a vencer.</p>
+          <div class="row-btns">${lg ? `<button type="button" class="btn pri big" id="cont">Continuar: ${lg.name} · ${U.esc(last.label)}</button>` : ''}<a class="btn big" href="#desafios">Desafios de hoje · ${done} de ${order.length}</a></div>
         </div>
-        ${order.some(id => tutDone(id)) ? todayHTML() : ''}
+        ${started ? todayHTML() : ''}
       </header>
-      <section class="band games-s" aria-labelledby="h-games"><h2 id="h-games">Jogos</h2>
-        <div class="games">${[...order.filter(id => tutDone(id) || hasProg(id)), ...order.filter(id => !tutDone(id) && !hasProg(id))].map(id => {
-          const g = games[id], nx = jNext(id), fresh = !tutDone(id), old = fresh && hasProg(id);
-          return `<article class="gcard${fresh ? ' fresh' : ''}" data-acc="${g.accent}" data-id="${id}"><a href="#${id}" class="gl"><div class="cover">${(CDL.covers || {})[id] || ''}<i class="tape"></i>${!fresh && (eventNow().games || []).includes(id) ? `<span class="badge-ev">${eventNow().icon} Evento</span>` : ''}${fresh ? `<span class="badge-new">${old ? 'Tutorial' : 'Novo'}</span>` : ''}</div><div class="gt"><h3>${g.name}</h3><p>${g.tagline}</p></div></a>
-          <div class="row-btns">${fresh ? `<button type="button" class="btn pri" data-learn="${id}">${old ? 'Fazer o tutorial' : 'Aprender a jogar'}</button><span class="small muted">≈ 2 min</span>`
-            : `<button type="button" class="btn pri" data-next="${id}">Jogar · Fase ${nx + 1}</button><a class="btn" href="#${id}">Abrir</a>`}</div></article>`;
-        }).join('')}</div>
-      </section>
-      <section class="band daily" aria-labelledby="h-daily">
-        <div class="daily-h"><div><h2 id="h-daily">Desafios de hoje</h2><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média. Em cada jogo, o tutorial vem antes da primeira partida.</p></div><div class="daily-side">${streakHTML()}<a class="btn" href="#ranking">🏆 Ranking da semana</a></div></div>
-        <div class="drows">${order.map(id => { const g = games[id], ok = gp(id).dy[d], fresh = !tutDone(id); return `<button type="button" class="trow" data-acc="${g.accent}" data-daily="${id}"><span class="mini">${g.thumb}</span><span class="tn">${g.name}</span><span class="${ok ? 'ok' : 'go'}">${fresh ? (hasProg(id) ? 'Tutorial + jogar' : 'Aprender + jogar') : ok ? 'Feito ✓' : 'Jogar'}</span></button>`; }).join('')}</div>
-      </section>
-      ${achHTML()}
-      <section class="band how">
-        <h2>Como o app ensina</h2>
-        <div class="steps"><div><b>Escola</b><p>Cada jogo tem lições curtas. As de Sudoku e Shikaku mostram exemplos tirados de jogos reais, gerados na hora.</p></div>
-        <div><b>Jornada</b><p>${RT.journey()}</p></div>
-        <div><b>Dicas que ensinam</b><p>A dica aponta onde olhar e qual técnica usar. ${RT.help()}</p></div></div>
-        <p><a href="#regras">Todas as regras: estrelas, dicas, prêmios e ranking</a></p>
-        <p class="small muted">Sem conta, o progresso fica salvo só neste navegador. Com conta, ele acompanha você em qualquer aparelho.</p>
+      <section class="band games-s" aria-labelledby="h-games">
+        <div class="games-h"><h2 id="h-games">Jogos</h2>
+          <div class="cats" role="group" aria-label="Tipos de jogo">${[['', 'Todos'], ...CATS.map(c => [c.id, c.name])].map(([k, n]) => `<button type="button" class="chip" data-cat="${k}" aria-pressed="${k === cat}">${n}</button>`).join('')}</div></div>
+        ${(cat ? CATS.filter(c => c.id === cat) : CATS).map(c => `<section class="cat" aria-labelledby="h-${c.id}"><div class="cat-h"><h3 id="h-${c.id}">${c.name} <span class="muted small">${c.ids.length} jogos</span></h3><p class="small muted">${c.desc}</p></div>
+          <div class="games${cat ? '' : ' row'}">${byUse(c.ids).map(gameCard).join('')}</div></section>`).join('')}
       </section>`;
     const c = $('#cont'); if (c) c.onclick = () => start(last.g, last.mode, last.t, last.l, last.seed);
+    app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { Store.set('~cat', b.dataset.cat); home(); const h = $('#h-games'); if (h) h.scrollIntoView({ block: 'start' }); });
+    bindCards();
+    scrollTo(0, 0);
+  }
+  // ---------- Daily challenges ----------
+  function dailies() {
+    leave(); setAcc(null); nav('desafios');
+    const d = today();
+    app.innerHTML = `<section class="band daily" aria-labelledby="h-daily">
+        <div class="daily-h"><div><h1 id="h-daily">Desafios de hoje</h1><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média. Em cada jogo, o tutorial vem antes da primeira partida.</p></div><div class="daily-side">${streakHTML()}</div></div>
+        ${CATS.map(c => `<h2 class="h3">${c.name}</h2><div class="drows">${c.ids.map(id => { const g = games[id], ok = gp(id).dy[d], fresh = !tutDone(id); return `<button type="button" class="trow" data-acc="${g.accent}" data-daily="${id}"><span class="mini">${g.thumb}</span><span class="tn">${g.name}</span><span class="${ok ? 'ok' : 'go'}">${fresh ? (hasProg(id) ? 'Tutorial + jogar' : 'Aprender + jogar') : ok ? `Feito ${stars(ok.s)}` : 'Jogar'}</span></button>`; }).join('')}</div>`).join('')}
+      </section>`;
+    app.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => start(b.dataset.daily, 'daily', 2, 0, undefined, 'desafios'));
+    scrollTo(0, 0);
+  }
+  // ---------- Profile ----------
+  function profile() {
+    leave(); setAcc(null); nav('perfil');
+    const me = meNow(), u = CDL.cloud && CDL.cloud.user, th = themeNow(), R = Store.get('rank', null), nick = isObj(R) && typeof R.nick === 'string' ? R.nick : '';
+    const wins = order.reduce((a, id) => a + Object.keys(gp(id).lv).length, 0), A = achNow();
+    app.innerHTML = `<div class="band prof">
+      <header class="prof-h">${avatarHTML('lg')}<div><h1>${me.name ? U.esc(me.name) : 'Seu perfil'}</h1><p class="muted">${wins} ${wins === 1 ? 'fase vencida' : 'fases vencidas'} · ${A.filter(a => a.done).length} de ${A.length} conquistas</p></div></header>
+      <div class="pgrid">
+      <section class="pcard"><h2>Conta</h2>${CDL.cloud ? '<div class="acct" id="acct"></div>' : '<p class="muted">As contas não estão ativas nesta versão do site. O progresso fica salvo neste navegador.</p>'}</section>
+      <section class="pcard"><h2>Nome e avatar</h2><form id="me-f" class="me-f"><label>Como quer ser chamado<input name="name" maxlength="24" value="${U.esc(me.name)}" autocomplete="given-name"></label>
+        <fieldset class="sws"><legend>Cor do avatar</legend>${COLORS.map((c, i) => `<label class="sw" style="--av:${c}"><input type="radio" name="color" value="${c}"${c === me.color ? ' checked' : ''}><span class="sr">Cor ${i + 1}</span></label>`).join('')}</fieldset>
+        <p class="small muted">${u && u.photoURL ? 'A foto vem da sua conta Google.' : 'Entrando com uma conta Google, a foto dela aparece no avatar.'} O nome aparece só para você; no ranking vale o apelido.</p>
+        <div class="row-btns"><button type="submit" class="btn pri">Salvar</button><span class="small me-msg" aria-live="polite"></span></div></form></section>
+      <section class="pcard"><h2>Aparência</h2><fieldset class="seg"><legend>Tema</legend>${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, n]) => `<label><input type="radio" name="theme" value="${k}"${k === th ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><p class="small muted">Automático segue o tema do aparelho. Vale só neste aparelho.</p></section>
+      <section class="pcard"><h2>Ranking</h2><p>${nick ? `Você participa como <b>${U.esc(nick)}</b>.` : 'Você não participa. Participar é opcional: só o apelido e os pontos aparecem para os outros.'}</p><a class="btn" href="#ranking">${nick ? 'Mudar apelido ou sair' : 'Participar do ranking'}</a></section>
+      </div></div>${achHTML()}`;
     if (CDL.cloud) CDL.cloud.mount($('#acct'));
-    app.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => start(b.dataset.daily, 'daily', 2, 0, undefined, 'home'));
-    app.querySelectorAll('[data-next]').forEach(b => b.onclick = () => start(b.dataset.next, 'journey', 0, jNext(b.dataset.next)));
-    app.querySelectorAll('[data-learn]').forEach(b => b.onclick = () => learn(b.dataset.learn));
+    app.querySelectorAll('input[name=theme]').forEach(r => r.onchange = () => { Store.set('~theme', r.value); applyTheme(r.value); });
+    const f = $('#me-f');
+    f.querySelectorAll('input[name=color]').forEach(r => r.onchange = () => { Store.set('me', { ...meNow(), color: r.value }); profile(); });
+    f.onsubmit = e => { e.preventDefault(); Store.set('me', { name: cleanName(f.name.value), color: meNow().color }); profile(); const m = app.querySelector('.me-msg'); if (m) m.textContent = 'Salvo.'; };
     scrollTo(0, 0);
   }
 
   // ---------- Game page ----------
   function hub(id) {
-    leave(); const g = games[id]; setAcc(g); const P = gp(id);
+    leave(); const g = games[id]; setAcc(g); nav('inicio'); const P = gp(id);
     app.innerHTML = `
       <header class="band hub-h"><div class="hub-nav"><a href="#inicio" class="back">← Início</a><a href="#ranking/${id}" class="back">🏆 Ranking</a></div><div class="hub-t"><div class="thumb">${g.thumb}</div><div><h1>${g.name}</h1><p class="lead">${g.tagline}</p></div></div></header>
       ${tutDone(id) ? '' : hasProg(id) ? `<section class="band learn-c"><h2>Falta o tutorial de ${g.name}</h2><p>Todo jogador vê o tutorial uma vez: as regras, como vencer e uma partida de treino. Se já souber jogar, é só pular. Depois, o jogo segue de onde você parou.</p><div class="row-btns"><button type="button" class="btn pri big" data-learn>Fazer o tutorial</button></div></section>`
@@ -372,7 +443,6 @@
   // seed is kept and goes in the link. The daily challenge, challenge links and the tutorial keep their own seed:
   // everyone must get the same board there. History: Store 'rw' = { game: { h: [[answers] newest first], u: { board: { s | c } } } }
   const RW = { recent: 20, boards: 40, tries: 30 };
-  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   function fresh(g, t, sk, s0, fixed, code) {
     if (code && g.decode) try { return [g.decode(t, code), s0, code]; } catch (e) { /* a broken code: the seed's own board */ }
     if (fixed || !g.answer) { const pz = g.generate(t, U.rng(s0)); return [pz, s0, g.code ? g.code(pz) : '']; }
@@ -408,7 +478,8 @@
     const reach = { journey: () => I(l) && l >= 0 && l <= jNext(id), track: () => I(t) && t >= 0 && t < tiers && I(l) && l >= 0 && !!lvlOpen(id, t, l),
       daily: () => true, free: () => I(t) && t >= 0 && t < tiers };
     if (!opt.tut && !(reach[mode] && reach[mode]())) return hub(id);
-    const fromHome = from === 'home', tut = opt.tut, g = games[id];
+    // where the back arrow leads: the home screen, the daily challenges, or the game's own page
+    const fromHome = from === 'home' || from === 'desafios', backTo = from === 'desafios' ? '#desafios' : '#inicio', backName = from === 'desafios' ? 'Desafios' : 'Início', tut = opt.tut, g = games[id];
     // a new chapter opens with GATE stars in the previous one; replays (new puzzles each time) can raise them
     if (mode === 'journey' && !gateOpen(id, l)) {
       const c = l / CH - 1, have = chStars(id, c), low = U.range(CH).map(i => c * CH + i).sort((a, b) => jRec(id, a).s - jRec(id, b).s)[0];
@@ -434,7 +505,7 @@
       try { [pz, s, bcode] = fresh(g, t, sk, s, !!(tut || vs || mode === 'daily'), vs && vs.c); } catch (e) { app.innerHTML = `<div class="band"><p>Não consegui gerar este quebra-cabeça. <a href="#${id}">Voltar</a></p></div>`; return; }
       if (!tut) Store.set('last', { g: id, mode, t, l, seed, label });
       const saved0 = Store.get(sk, null), saved = saved0 && typeof saved0 === 'object' && !Array.isArray(saved0) ? saved0 : null;
-      app.innerHTML = `<div class="play-top"><a href="${fromHome ? '#inicio' : '#' + id}" class="back" aria-label="Voltar para ${fromHome ? 'o início' : g.name}">←<span class="bn">&nbsp;${fromHome ? 'Início' : g.name}</span></a><div class="pt"><b>${label}</b>${k ? '<span class="small muted"> · 3★ só sem erros</span>' : ''}</div><span class="timer" aria-live="off">0:00</span></div>
+      app.innerHTML = `<div class="play-top"><a href="${fromHome ? backTo : '#' + id}" class="back" aria-label="Voltar para ${fromHome ? backName.toLowerCase().replace('início', 'o início').replace('desafios', 'os desafios') : g.name}">←<span class="bn">&nbsp;${fromHome ? backName : g.name}</span></a><div class="pt"><b>${label}</b>${k ? '<span class="small muted"> · 3★ só sem erros</span>' : ''}</div><span class="timer" aria-live="off">0:00</span></div>
         <div class="tools"><button type="button" class="btn pri" id="hint">Dica</button><button type="button" class="btn" id="undo">Desfazer</button><button type="button" class="btn" id="restart">Recomeçar</button><button type="button" class="btn ghost" id="rules">Regras</button>${tut ? '<button type="button" class="btn ghost" id="skipTut">Pular treino</button>' : ''}</div>
         ${tut ? '<div class="coach-w"><div class="coach" id="coach" role="note"><span>Travou? Toque em <b>Dica</b>: ela mostra onde olhar e explica o porquê.</span><button type="button" class="coach-x" aria-label="Fechar aviso">×</button></div></div>' : ''}
         <div class="play"><div class="board"></div><aside class="side-w"><div id="say" class="say" hidden></div><div class="side"></div></aside></div>`;
@@ -590,7 +661,7 @@
           const w = wallet(), earn = paid && !vs ? `<p class="small">💡 ${gain ? `+${gain} pontos de dica (a cada ${XP_PER_HINT}, uma dica). ` : first || rc ? '' : 'Repetição sem prêmio. '}Você tem <b>${w.free} ${w.free === 1 ? 'dica' : 'dicas'}</b>${w.free < CAP ? `; faltam ${w.next} pontos para a próxima` : ' (o máximo)'}.</p>` : '';
           const why = st === 3 ? '' : `<p class="small muted">${J && J.swap ? `Fase trocada por uma mais leve: vale até ${RU.stars.swapMax} estrelas. ` : ''}${sp ? RT.lose() + ' ' : ''}${RT.stars(k)}.</p>`;
           const gotHTML = got.map(x => `<p class="ach-new">${x}</p>`).join('');
-          const back = () => { const to = fromHome ? '#inicio' : '#' + id; location.hash === to ? route() : (location.hash = to.slice(1)); };
+          const back = () => { const to = fromHome ? backTo : '#' + id; location.hash === to ? route() : (location.hash = to.slice(1)); };
           if (relax) return setTimeout(() => modal(`<h2>Resolvido!</h2><p>Tempo: <b>${fmt(time)}</b></p><p class="small muted">Modo relax: sem estrelas, pontos ou ranking.</p>${info}`,
             [{ label: 'Voltar', fn: back }, { label: 'Outro no modo relax', primary: true, fn: () => start(id, 'free', t, 0, Date.now() >>> 0) }]), 450);
           setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Ajudas: <b>${as}</b> · Erros: <b>${m}</b></p>${why}${earn}${gotHTML}${kk ? `<p class="streak-won">🔥 <b>${kk.current} ${kk.current === 1 ? 'dia seguido' : 'dias seguidos'}</b> de desafio do dia</p>` : ''}${ranked ? `<p class="small">🏆 +${CDL.rankPts(st, t, k)} pontos no <a href="#ranking">ranking da semana</a></p>` : ''}${chest ? `<p class="ach-new"><span aria-hidden="true">🎁</span> Baú do capítulo aberto: <b>+${CHEST / XP_PER_HINT} 💡</b>!</p>` : ''}${perfect ? `<p class="ach-new"><span aria-hidden="true">💯</span> Capítulo perfeito: <b>+${PERFECT / XP_PER_HINT} 💡</b>!</p>` : ''}${info}${vsHTML}${achLine(unlocked)}`,
@@ -653,6 +724,8 @@
     }
     const rk = h.match(/^ranking(?:\/([a-z]+))?$/); if (rk) return rankScreen(rk[1]);
     if (h === 'regras') return rulesScreen();
+    if (h === 'desafios') return dailies();
+    if (h === 'perfil') return profile();
     if (games[h]) hub(h); else home();
   }
   // what a challenge link's board is for the player: a daily challenge still to come ('future'), or the key of one of
@@ -666,13 +739,18 @@
   }
   // every rule of play, written from js/rules.js
   function rulesScreen() {
-    leave(); setAcc(null);
-    app.innerHTML = `<div class="band rules-p"><a href="#inicio" class="back">← Início</a><h1>Regras do Caderno</h1><p class="muted">As mesmas em todos os jogos. As regras de cada jogo estão na escola dele.</p>
+    leave(); setAcc(null); nav('regras');
+    app.innerHTML = `<div class="band rules-p"><h1>Regras do Caderno</h1><p class="muted">As mesmas em todos os jogos. As regras de cada jogo estão na escola dele.</p>
+      <section class="how"><h2>Como o app ensina</h2>
+        <div class="steps"><div><b>Escola</b><p>Cada jogo tem lições curtas. As de Sudoku e Shikaku mostram exemplos tirados de jogos reais, gerados na hora.</p></div>
+        <div><b>Jornada</b><p>${RT.journey()}</p></div>
+        <div><b>Dicas que ensinam</b><p>A dica aponta onde olhar e qual técnica usar. ${RT.help()}</p></div></div>
+        <p class="small muted">Sem conta, o progresso fica salvo só neste navegador. Com conta, ele acompanha você em qualquer aparelho.</p></section>
       ${RT.all().map(([t, x]) => `<section><h2>${t}</h2><p>${x}</p></section>`).join('')}</div>`;
     scrollTo(0, 0);
   }
   function rankScreen(gid) {
-    leave(); setAcc(null); const my = screen;
+    leave(); setAcc(null); nav('ranking'); const my = screen;
     app.innerHTML = '<div class="band"><p class="muted">Abrindo o ranking…</p></div>';
     chain(['js/filter.js', 'js/ranking.js']).then(() => { if (my === screen) CDL.ranking.show(app, gid); }, () => { if (my === screen) app.innerHTML = '<div class="band"><p>Não consegui abrir o ranking. Verifique a conexão. <a href="#inicio">Voltar ao início</a></p></div>'; });
     scrollTo(0, 0);

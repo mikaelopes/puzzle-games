@@ -10,15 +10,15 @@ test.beforeEach(async ({ context }, info) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 });
 
-test('daily streak: shown on the home screen, extended by today\'s challenge, shared without spoilers', async ({ page }) => {
+test('daily streak: shown on the daily challenges screen, extended by today\'s challenge, shared without spoilers', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./');
   await page.evaluate(([a, b]) => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ sudoku: { lv: {}, ls: {}, dy: { [a]: 1, [b]: 1 } }, rainhas: { lv: {}, ls: {}, dy: {}, tu: 1 } })); }, [daysAgo(1), daysAgo(2)]);
-  await page.reload();
+  await page.reload(); await page.goto('./#desafios');
   await expect(page.locator('.streak b')).toHaveText('2 dias seguidos');
   await expect(page.locator('.streak')).toContainText('Faça um desafio hoje');
 
-  await page.click('[data-daily="rainhas"]');
+  await page.goto('./#desafios'); await page.click('[data-daily="rainhas"]');
   await page.waitForSelector('#hint');
   await solveWithHints(page, 'rainhas');
   await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
@@ -39,11 +39,11 @@ test('daily streak: shown on the home screen, extended by today\'s challenge, sh
   expect(errors).toEqual([]);
 });
 
-test('achievements: earned on the first win, announced once, listed on the home screen', async ({ page }) => {
+test('achievements: earned on the first win, announced once, listed on the profile', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./');
   await page.evaluate(() => localStorage.clear());
-  await page.reload();
+  await page.reload(); await page.goto('./#perfil');
   await expect(page.locator('.ach-band h2')).toContainText('0 de');
   // a new player's first win is the practice game of the first-time tutorial
   await page.goto('./#rainhas'); await page.click('.lv[data-t="0"][data-l="0"]');
@@ -56,7 +56,7 @@ test('achievements: earned on the first win, announced once, listed on the home 
   await solveWithHints(page, 'rainhas');
   await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
   await expect(page.locator('.modal .ach-new')).toHaveCount(0);
-  await page.goto('./#inicio');
+  await page.goto('./#perfil');
   await expect(page.locator('.ach.done')).toContainText('Primeira página');
   await expect(page.locator('.ach-band h2')).toContainText('1 de');
   expect(errors).toEqual([]);
@@ -75,7 +75,7 @@ test('players who already had progress are not flooded with old achievements', a
 test('challenge link: the shared result opens the same board for a friend and compares the results', async ({ page, browser }) => {
   const errors = watchErrors(page);
   await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['caminho']); await page.reload();
-  await page.click('[data-daily="caminho"]'); await page.waitForSelector('#hint');
+  await page.goto('./#desafios'); await page.click('[data-daily="caminho"]'); await page.waitForSelector('#hint');
   const board = await page.locator('.board').innerHTML();
   await solveWithHints(page, 'caminho');
   await page.getByRole('button', { name: 'Compartilhar' }).click();
@@ -109,7 +109,7 @@ test('a malformed challenge link just opens the home screen', async ({ page }) =
 test('Sete Letras: a rare but real word counts like any other', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['letras']); await page.reload();
-  await page.click('[data-daily="letras"]'); await page.waitForSelector('.lt-k');
+  await page.goto('./#desafios'); await page.click('[data-daily="letras"]'); await page.waitForSelector('.lt-k');
   await page.waitForFunction(() => window.LETRAS_OK);
   // a dictionary word these letters spell that is not one of the answers
   const rare = await page.evaluate(() => {
@@ -556,5 +556,32 @@ test('Palavras cruzadas: recent words stay out of a new board, and a challenge l
   await page.goto(`./#vs/cruzadas/0/${seed}/60/2/${code}`); await page.click('.modal .btn:has-text("Aceitar")'); await page.waitForSelector('.cw-grid .cc');
   const shown = await page.locator('.cw-lists li').allInnerTexts();
   expect(fromCode.every(c => shown.some(t => t.includes(c)))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+// the profile: a name that greets the player, an avatar colour shown in the menu bar, and a theme kept on this device
+test('profile: name, avatar colour and theme are kept, and markup in a name is only text', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.click('#nav .nb-i[href="#perfil"]'); await page.waitForSelector('.prof');
+  await page.fill('#me-f input[name=name]', '  Ana   <b>Lógica</b>‮ ');
+  await page.click('#me-f button[type=submit]');
+  await expect(page.locator('.prof-h h1')).toHaveText('Ana <b>Lógica</b>');
+  await page.locator('.sw').nth(2).click();
+  await expect(page.locator('#nav .av')).toHaveAttribute('style', /#0a7f73/);
+  await page.locator('.seg label', { hasText: 'Escuro' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload(); await page.waitForSelector('.prof');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); // before the app even runs (index.html)
+  await page.goto('./#inicio');
+  await expect(page.locator('.hero h1')).toHaveText('Olá, Ana <b>Lógica</b>!');
+  await expect(page.locator('.hero h1 b')).toHaveCount(0);
+  await page.goto('./#perfil'); await page.locator('.seg label', { hasText: 'Automático' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
+  // a corrupted profile falls back to the defaults
+  await page.evaluate(() => { localStorage.setItem('cdl:me', '{"name":5,"color":"red;background:url(x)"}'); localStorage.setItem('cdl:~theme', '"<x>"'); });
+  await page.reload(); await page.waitForSelector('.prof');
+  await expect(page.locator('.prof-h h1')).toHaveText('Seu perfil');
+  await expect(page.locator('#nav .av')).toHaveAttribute('style', /#2453c9/);
   expect(errors).toEqual([]);
 });

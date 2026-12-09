@@ -161,3 +161,10 @@ ok('extra points keep the best total per puzzle; free hints spent are unioned', 
   assert.equal(mergeProg({ letras: e }, {}).letras.xp, undefined);
 });
 console.log(`\n${n} tests passed`);
+ok('the home screen groups every game in exactly one kind (js/app.js CATS)', () => {
+  const src = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const block = src.slice(src.indexOf('const CATS = ['), src.indexOf('CDL.cats = CATS'));
+  const ids = [...block.matchAll(/ids: \[([^\]]*)\]/g)].flatMap(m => [...m[1].matchAll(/'([a-z]+)'/g)].map(x => x[1]));
+  assert.equal(ids.length, new Set(ids).size, 'no game in two kinds');
+  assert.deepEqual([...ids].sort(), [...CDL.order].sort());
+});
