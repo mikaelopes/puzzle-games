@@ -54,7 +54,7 @@ The numbers live in `js/rules.js`; the app's explanations and this list are writ
 - **Earning 💡** (new wins only): a phase or level 1 (2 with ★★★, +1 at Mestre+), the first 3 daily challenges of a day +2, a chapter chest +5 (+3 if perfect), the daily goal +3, weekly event steps +3/+5/+10, one per 50 Sete Letras bonus points.
 - **Stuck:** a free clue after 60 s without moves (once per puzzle, never in the daily challenge or Mestre+); out of hints, a journey phase can be swapped for a lighter one worth up to 2★.
 - **Journey:** chapters of 12 phases; the next chapter opens with 24 of 36 stars. Replays bring a new puzzle. The first tier of the levels is free practice.
-- **Daily goal:** 3 new wins. **Autocomplete:** in Sudoku, Kakuro, Contas, when the last 10 cells or fewer are forced.
+- **Daily goal:** 3 new wins. **Autocomplete:** in Sudoku, Kakuro, Contas, when the last 3 cells or fewer (2 in the first tier) are forced.
 - **Ranking:** first wins of journey phases and daily challenges only: 10 per star, 15 per tier, 10 per Mestre+ level (at most 100 a game, 300 games a week).
 <!-- /rules -->
 

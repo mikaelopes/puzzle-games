@@ -260,8 +260,12 @@ test('Sudoku: when the last cells are forced, a free button fills them and the w
     const pz = CDL.games.sudoku.generate(0, CDL.U.rng(CDL.U.hashStr('sudoku:j:0')));
     return pz.grid.map((v, i) => [v, i]).filter(([v]) => !v).map(([, i]) => [i, pz.sol[i]]);
   });
-  for (const [i, d] of moves.slice(0, -10)) { await page.click(`.sd-grid [data-i="${i}"]`); await page.keyboard.press(String(d)); }
-  await expect(page.locator('#say')).toContainText('últimas 10 casas') // offered once at most 10 are left;
+  // phase 1 is in the first tier: the offer waits until only 2 cells are left (not with 3)
+  const first = await page.evaluate(() => CDL.RULES.auto.first);
+  for (const [i, d] of moves.slice(0, -(first + 1))) { await page.click(`.sd-grid [data-i="${i}"]`); await page.keyboard.press(String(d)); }
+  await page.waitForTimeout(300); await expect(page.locator('#say')).toBeHidden();
+  const [i3, d3] = moves.at(-(first + 1)); await page.click(`.sd-grid [data-i="${i3}"]`); await page.keyboard.press(String(d3));
+  await expect(page.locator('#say')).toContainText(`últimas ${first} casas`);
   await page.getByRole('button', { name: 'Completar' }).click();
   await expect(page.locator('.modal')).toContainText('Resolvido!');
   await expect(page.locator('.modal')).toContainText('Ajudas: 0');

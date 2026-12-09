@@ -94,7 +94,7 @@ describe('texts written from the rules', () => {
   });
   test('metamorphic: changing a number in the rules changes the texts that quote it', () => {
     const C = run2(), before = C.ruleText.all().map(x => x[1]).join(' ');
-    for (const [path, v] of [['hints.cap', 77], ['journey.gate', 29], ['auto.max', 13], ['nudge.idle', 45], ['rank.max', 123], ['ring', 5], ['cost.answer', 4]]) {
+    for (const [path, v] of [['hints.cap', 77], ['journey.gate', 29], ['auto.max', 13], ['auto.first', 11], ['nudge.idle', 45], ['rank.max', 123], ['ring', 5], ['cost.answer', 4]]) {
       const [a, b] = path.split('.'), o = b ? C.RULES[a] : C.RULES, k = b || a, was = o[k];
       o[k] = v; const now = C.ruleText.all().map(x => x[1]).join(' ');
       assert.ok(now.includes(String(v)) && now !== before, `${path} = ${v} shows in the rule book`);

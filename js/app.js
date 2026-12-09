@@ -528,7 +528,8 @@
           // the rest is forced: offer to fill it, for free (once per puzzle; the button stays until used or dismissed)
           if (gameRef && gameRef.auto && !autoOff && !done && say.hidden && !nudgeNow) {
             const list = gameRef.auto();
-            if (list) { autoOff = true; ctx.say(`<p>Só falta o óbvio: ${list.length === 1 ? 'a última casa tem' : `as últimas ${list.length} casas têm`} uma única possibilidade.</p>`, [{ label: 'Completar', fn: () => { ctx.say(''); gameRef.fill(list); } }, { label: 'Prefiro terminar', fn: () => ctx.say('') }]); }
+            // few cells only: fewer still in the first tier, where boards are small
+            if (list && list.length <= (t === 0 ? RU.auto.first : RU.auto.max)) { autoOff = true; ctx.say(`<p>Só falta o óbvio: ${list.length === 1 ? 'a última casa tem' : `as últimas ${list.length} casas têm`} uma única possibilidade.</p>`, [{ label: 'Completar', fn: () => { ctx.say(''); gameRef.fill(list); } }, { label: 'Prefiro terminar', fn: () => ctx.say('') }]); }
           }
         },
         say(html, actions = []) {

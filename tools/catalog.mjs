@@ -43,7 +43,7 @@ export function rulesMarkdown() {
     `- **Earning 💡** (new wins only): a phase or level ${h(E.win[1])} (${h(E.win[3])} with ★★★, +${h(E.plus)} at Mestre+), the first ${E.dailyCount} daily challenges of a day +${h(E.daily)}, a chapter chest +${h(E.chest)} (+${h(E.perfect)} if perfect), the daily goal +${h(E.ring)}, weekly event steps +${E.event.map(h).join('/+')}, one per ${R.hints.per} Sete Letras bonus points.`,
     `- **Stuck:** a free clue after ${R.nudge.idle} s without moves (once per puzzle, never in the daily challenge or Mestre+); out of hints, a journey phase can be swapped for a lighter one worth up to ${R.stars.swapMax}★.`,
     `- **Journey:** chapters of ${R.journey.ch} phases; the next chapter opens with ${R.journey.gate} of ${R.journey.ch * 3} stars. Replays bring a new puzzle. The first tier of the levels is free practice.`,
-    `- **Daily goal:** ${R.ring} new wins. **Autocomplete:** in ${R.auto.games.join(', ')}, when the last ${R.auto.max} cells or fewer are forced.`,
+    `- **Daily goal:** ${R.ring} new wins. **Autocomplete:** in ${R.auto.games.join(', ')}, when the last ${R.auto.max} cells or fewer (${R.auto.first} in the first tier) are forced.`,
     `- **Ranking:** first wins of journey phases and daily challenges only: ${R.rank.star} per star, ${R.rank.tier} per tier, ${R.rank.plus} per Mestre+ level (at most ${R.rank.max} a game, ${R.rank.weekGames} games a week).`
   ].join('\n');
 }

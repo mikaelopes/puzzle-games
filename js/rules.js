@@ -25,7 +25,9 @@
     // levels by difficulty: the first tier is free practice
     practiceTier: 0,
     // free fill of the last cells when all of them are forced
-    auto: { max: 10, games: ['Sudoku', 'Kakuro', 'Contas'] },
+    // the free "complete the obvious" button: only for the last `max` forced cells (`first` in the first tier, Iniciante,
+    // whose boards are small), so it does not finish half the board
+    auto: { max: 3, first: 2, games: ['Sudoku', 'Kakuro', 'Contas'] },
     // ranking points of a win
     rank: { star: 10, tier: 15, plus: 10, max: 100, weekGames: 300 }
   };
@@ -46,7 +48,7 @@
     nudge: () => `Parou por ${R.nudge.idle} segundos? Uma pista grátis aparece sozinha (no máximo ${pl(R.nudge.max.journey, 'vez', 'vezes')} por fase; nunca no desafio do dia nem no Mestre+). Mostrar a resposta dela custa normalmente. ${R.nudge.streak} erros seguidos trazem só um aviso para conferir as jogadas.`,
     swap: () => `Sem dicas e travado numa fase da jornada (${R.journey.swapAfter / 60} minutos, ${R.journey.swapRestarts} recomeços ou a resposta já vista), dá para trocar por uma versão mais leve, que vale até ${R.stars.swapMax}★.`,
     replay: () => 'Repetir uma fase ou nível traz um quebra-cabeça novo do mesmo tamanho: saber a resposta nunca vale estrelas.',
-    auto: () => `No ${R.auto.games.join(', ').replace(/, ([^,]*)$/, ' e $1')}, quando as últimas ${R.auto.max} casas ou menos têm uma única possibilidade, um botão completa tudo de graça.`,
+    auto: () => `No ${R.auto.games.join(', ').replace(/, ([^,]*)$/, ' e $1')}, quando só faltam ${R.auto.max} casas ou menos (${R.auto.first} no primeiro nível) e cada uma tem uma única possibilidade, um botão completa tudo de graça.`,
     journey: () => `Fases sem fim. A dificuldade sobe a cada capítulo de ${R.journey.ch} fases, com 🔥 desafios e 🍃 respiros, e passa do Mestre (Mestre+1, +2…, com estrelas mais exigentes). Se uma fase pesar, a próxima vem mais leve 🤝. Cada capítulo fecha com um baú 🎁 de ${h(R.earn.chest)} 💡, e o próximo abre com ${R.journey.gate} das ${R.journey.ch * 3} estrelas.`,
     practice: tier => `No ${tier}, as dicas são grátis e não há prêmios; nos outros, a primeira vitória de cada nível rende 💡.`,
     relax: () => 'Um quebra-cabeça novo a cada vez, na dificuldade que quiser, com dicas à vontade. Sem estrelas, 💡, metas ou ranking: só para relaxar ou treinar.',
