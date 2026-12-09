@@ -80,7 +80,7 @@
   const LESSONS = [
     { id: 'regras', title: 'Como funciona', tier: 0, pages: [
       { html: '<p>Cada palavra começa numa casa numerada e segue para a direita (<b>horizontal</b>) ou para baixo (<b>vertical</b>). As dicas estão listadas pelo número.</p><p>Onde duas palavras se cruzam, elas dividem a mesma letra.</p><p><b>Acentos e cedilha não contam:</b> CORAÇÃO vira CORACAO, e o Ç é escrito como C.</p><p><b>As dicas dizem a forma da resposta:</b> <b>(masc.)</b> ou <b>(fem.)</b> indica o gênero ("Da cor da neve (masc.)" é BRANCO, não BRANCA); <b>(pl.)</b> indica plural; dica que começa com verbo pede o verbo no infinitivo ("Mover-se na água" é NADAR).</p>' },
-      { html: '<p><b>Como jogar aqui:</b> toque numa casa e digite. Toque de novo na mesma casa para trocar entre horizontal e vertical. Tocar numa dica leva até a palavra.</p><p>No celular use o teclado da tela. No computador, digite normalmente; Backspace apaga e as setas movem.</p>' }
+      { html: '<p><b>Como jogar aqui:</b> toque numa casa e digite. Toque de novo na mesma casa para trocar entre horizontal e vertical. Tocar numa dica leva até a palavra.</p><p>No celular use o teclado da tela. No computador, digite normalmente; Backspace apaga e as setas movem.</p><p>As letras não são conferidas enquanto você digita. Quando a grade fica cheia e algo não bate, o jogo avisa e oferece marcar as letras erradas.</p>' }
     ] },
     { id: 'cruzar', title: 'Use os cruzamentos', tier: 1, pages: [
       { html: '<p>1. Comece pelas palavras que você tem certeza, mesmo que estejam espalhadas.<br>2. Cada palavra certa dá letras de graça para as que cruzam com ela.<br>3. Conte as casas: saber que a resposta tem 5 letras já descarta muitas ideias.<br>4. Se travou numa palavra, pule para a próxima e volte depois com mais letras.</p>' }
@@ -99,7 +99,7 @@
     const wordAt = (i, d) => pz.words.find(e => e.dir === d && cellsOf(pz, e).includes(i));
     cur = cellsOf(pz, pz.words[0])[0]; dir = pz.words[0].dir;
     el.board.innerHTML = `<div class="cw-bar"><button type="button" class="nav" data-m="-1" aria-label="Dica anterior">‹</button><p class="cw-q"></p><button type="button" class="nav" data-m="1" aria-label="Próxima dica">›</button></div><div class="cw-grid" style="--w:${w};--h:${h}"></div><div class="kb">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, k) => `<div>${[...row].map(ch => `<button type="button" data-k="${ch}">${ch}</button>`).join('')}${k === 2 ? '<button type="button" data-k="BS" class="wide" aria-label="Apagar">⌫</button>' : ''}</div>`).join('')}</div>`;
-    el.side.innerHTML = `<div class="row-btns"><button type="button" class="btn" data-a="word">Revelar palavra</button><button type="button" class="btn" data-a="check">Verificar</button></div><div class="cw-lists"><div><h3 class="h3">Horizontais</h3><ol class="cl" data-d="A"></ol></div><div><h3 class="h3">Verticais</h3><ol class="cl" data-d="D"></ol></div></div>`;
+    el.side.innerHTML = `<div class="row-btns"><button type="button" class="btn" data-a="word">Revelar esta palavra${ctx.price ? ctx.price('answer') : ''}</button></div><p class="small muted cw-note">Quando a grade estiver cheia, o jogo avisa se alguma letra não bate.</p><div class="cw-lists"><div><h3 class="h3">Horizontais</h3><ol class="cl" data-d="A"></ol></div><div><h3 class="h3">Verticais</h3><ol class="cl" data-d="D"></ol></div></div>`;
     const grid = el.board.querySelector('.cw-grid'), q = el.board.querySelector('.cw-q');
     const numAt = {}; pz.words.forEach(e => numAt[e.r * w + e.c] = e.num);
     // a wrong letter counts only once its word is complete and settled (CDL.wordMistakes)
@@ -121,12 +121,20 @@
       });
     }
     function move(step) { const wd = wordAt(cur, dir); if (!wd) return; const cs = cellsOf(pz, wd), k = cs.indexOf(cur) + step; if (k >= 0 && k < cs.length) cur = cs[k]; }
+    const full = () => pz.sol.every((L, i) => !L || ent[i]);
+    // the grid is full but not solved: say so once, free, and offer to mark the wrong letters (a paid check)
+    function fullWrong() {
+      ctx.say('<p>A grade está cheia, mas alguma letra não bate. Releia as dicas das palavras em que você tem menos certeza.</p>',
+        [{ label: 'Marcar as letras erradas', kind: 'check', fn: () => { bad = new Set(U.range(w * h).filter(i => ent[i] && ent[i] !== pz.sol[i])); ctx.say(`${bad.size === 1 ? 'A letra errada está marcada' : `As ${bad.size} letras erradas estão marcadas`} em vermelho.`); render(); } }]);
+    }
     function type(ch) {
+      const wasFull = full();
       hist.push(ent.slice()); if (hist.length > 300) hist.shift();
       if (ch === 'BS') { if (!ent[cur]) move(-1); if (!revealed.has(cur)) ent[cur] = ''; bad.delete(cur); }
       else { if (!revealed.has(cur)) ent[cur] = ch; bad.delete(cur); move(1); }
       render(); ctx.save();
       if (pz.sol.every((L, i) => L === ent[i])) ctx.solved();
+      else if (!wasFull && full()) fullWrong();
     }
     function jump(m) { const i = pz.words.indexOf(wordAt(cur, dir)); const e = pz.words[(i + m + pz.words.length) % pz.words.length]; dir = e.dir; cur = cellsOf(pz, e)[0]; render(); }
     grid.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; if (i === cur && wordAt(i, dir === 'A' ? 'D' : 'A')) dir = dir === 'A' ? 'D' : 'A'; cur = i; if (!wordAt(cur, dir)) dir = dir === 'A' ? 'D' : 'A'; render(); });
@@ -136,7 +144,6 @@
       const li = e.target.closest('li[data-n]');
       if (li) { const d = li.parentElement.dataset.d, wd = pz.words.find(x => x.dir === d && x.num === +li.dataset.n); dir = d; cur = cellsOf(pz, wd)[0]; render(); return; }
       const a = e.target.closest('[data-a]'); if (!a) return;
-      if (a.dataset.a === 'check') { if (!ctx.can('check')) return; bad = new Set(U.range(w * h).filter(i => ent[i] && ent[i] !== pz.sol[i])); ctx.assist('check'); ctx.say(bad.size ? `${bad.size} letra(s) errada(s) marcada(s).` : 'Nenhuma letra errada até aqui.'); render(); }
       if (a.dataset.a === 'word') { const wd = wordAt(cur, dir); if (!wd || !ctx.can('answer')) return; ctx.assist('answer'); hist.push(ent.slice()); for (const i of cellsOf(pz, wd)) { ent[i] = pz.sol[i]; revealed.add(i); bad.delete(i); } ctx.say(`<b>${wd.word.toUpperCase()}</b>: ${U.esc(wd.clue)}.`); render(); ctx.save(); if (pz.sol.every((L, i) => L === ent[i])) ctx.solved(); }
     });
     const onKey = e => {

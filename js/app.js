@@ -462,6 +462,8 @@
           if (paid) { const P = gp(id); P.fh = { ...(P.fh || {}), [`${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`]: c }; saveProg(); drawHint(); }
         },
         // whether the player can pay for this help; if not, says how to earn more
+        // what a help button costs, for its label (' · 💡3'); nothing where help is free
+        price(kind = 'clue') { return paid ? ` · 💡${COST[kind] || 1}` : ''; },
         can(kind = 'clue') { if (!paid || wallet().free >= (COST[kind] || 1)) return true; noHints(); return false; },
         // a move the game knows is wrong (a mine, a wrong group, an arrow that hits): weighs on the stars, costs no 💡
         mistake(n = 1) { if (relax) return; m += n; persist(); },

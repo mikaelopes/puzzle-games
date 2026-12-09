@@ -432,3 +432,30 @@ test('Palavras cruzadas: a word fixed right after typing it costs nothing; a wro
   expect(await m()).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
+
+// crosswords: no "Verificar" button that could pass for a free answer check; a full grid with a wrong letter gets a
+// free notice, with an optional (paid) button that marks the wrong letters
+test('Palavras cruzadas: a full grid with a wrong letter is announced, and marking the wrong letters is optional', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['cruzadas']); await page.reload();
+  await page.goto('./#cruzadas'); await page.click('[data-j="0"]'); await page.waitForSelector('.cw-grid .cc');
+  await expect(page.locator('.side [data-a="check"]')).toHaveCount(0);
+  await expect(page.locator('.side [data-a="word"]')).toContainText('Revelar esta palavra');
+  // the words, with the one to spoil last: a word whose last cell no other word crosses
+  const words = await page.evaluate(() => {
+    const pz = CDL.games.cruzadas.generate(0, CDL.U.rng(CDL.U.hashStr('cruzadas:j:0')));
+    const cells = e => e.ans.split('').map((_, k) => (e.r + (e.dir === 'D' ? k : 0)) * pz.w + e.c + (e.dir === 'A' ? k : 0));
+    const last = pz.words.find(e => pz.words.filter(o => cells(o).includes(cells(e).at(-1))).length === 1);
+    return [...pz.words.filter(e => e !== last), last].map(e => ({ d: e.dir, n: e.num, ans: e.ans }));
+  });
+  for (const [k, e] of words.entries()) {
+    const wrong = e.ans.slice(0, -1) + (e.ans.at(-1) === 'Q' ? 'Z' : 'Q');
+    await page.click(`.cl[data-d="${e.d}"] li[data-n="${e.n}"]`); await page.keyboard.type(k === words.length - 1 ? wrong : e.ans);
+  }
+  await expect(page.locator('#say')).toContainText('A grade está cheia, mas alguma letra não bate');
+  await expect(page.locator('.cw-grid .bad')).toHaveCount(0); // nothing given away until asked
+  await page.click('#say button:has-text("Marcar as letras erradas")');
+  await expect(page.locator('.cw-grid .bad')).toHaveCount(1);
+  await expect(page.locator('#say')).toContainText('A letra errada está marcada');
+  expect(errors).toEqual([]);
+});
