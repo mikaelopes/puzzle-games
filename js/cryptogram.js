@@ -46,6 +46,7 @@
     let g = {}, hist = [], cur = null, hl = new Set(), fixed = new Set(pz.given);
     for (const c of pz.given) g[c] = dec[c];
     const cnt = {}; code.forEach(c => c && (cnt[c] = (cnt[c] || 0) + 1));
+    // a wrong letter counts only once a word using its code is complete and settled (CDL.wordMistakes); set below
     // words
     const words = []; let w = [];
     [...plain].forEach((ch, i) => { if (ch === ' ') { if (w.length) words.push(w); w = []; } else w.push(i); }); if (w.length) words.push(w);
@@ -100,13 +101,14 @@
       hl = new Set([c]); cur = c; render();
       ctx.say(`<p>${why}</p>`, [{ label: 'Revelar', fn: () => { hist.push({ ...g }); for (const [k, v] of Object.entries(g)) if (v === dec[c]) delete g[k]; g[c] = dec[c]; hl = new Set(); cur = nextCode(c); render(); ctx.say(''); ctx.save(); check(); } }]);
     }
+    const mk = CDL.wordMistakes(words.map(ix => [...new Set(ix.map(i => code[i]).filter(Boolean))]).filter(cs => cs.length), () => ctx.recount && ctx.recount());
     cur = codes.find(c => !g[c]) || null; render();
     return {
-      wrong: () => codes.filter(c => g[c] && g[c] !== dec[c]).length,
+      wrong: () => mk.count(c => g[c] || '', c => g[c] === dec[c]),
       hint, undo() { if (hist.length) { g = hist.pop(); hl = new Set(); render(); ctx.save(); } },
-      restart() { g = {}; for (const c of pz.given) g[c] = dec[c]; hist = []; hl = new Set(); cur = codes.find(c => !g[c]); render(); },
+      restart() { g = {}; for (const c of pz.given) g[c] = dec[c]; hist = []; hl = new Set(); cur = codes.find(c => !g[c]); mk.reset(); render(); },
       getState: () => g, setState(s) { if (s && typeof s === 'object') { g = s; for (const c of pz.given) g[c] = dec[c]; render(); } },
-      destroy() { document.removeEventListener('keydown', onKey); }
+      destroy() { mk.stop(); document.removeEventListener('keydown', onKey); }
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g font-weight="800" text-anchor="middle" fill="currentColor"><text x="20" y="36" font-size="20">A</text><text x="45" y="36" font-size="20">?</text><text x="70" y="36" font-size="20">O</text><text x="20" y="68" font-size="14" opacity=".55">K</text><text x="45" y="68" font-size="14" opacity=".55">T</text><text x="70" y="68" font-size="14" opacity=".55">B</text></g><g stroke="currentColor" stroke-width="3"><path d="M10 44h20M35 44h20M60 44h20"/></g></svg>';

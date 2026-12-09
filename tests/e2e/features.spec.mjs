@@ -407,3 +407,28 @@ for (const [id, label] of [['rainhas', 'clashing queens'], ['barracas', 'a row o
     await page.click(cells[0]); await expect(page.locator(red)).toHaveCount(0);
   });
 }
+
+// crosswords: typing a word in the wrong order (or in the wrong boxes) and fixing it a moment later is not a mistake;
+// a wrong letter counts once its word is complete and stays so (CDL.RULES.mistakes.word) or another word is completed
+test('Palavras cruzadas: a word fixed right after typing it costs nothing; a wrong word left alone does', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['cruzadas']); await page.reload();
+  await page.goto('./#cruzadas'); await page.click('[data-j="0"]'); await page.waitForSelector('.cw-grid .cc');
+  const { settle, wait } = await page.evaluate(() => ({ settle: CDL.RULES.mistakes.settle * 1000, wait: CDL.RULES.mistakes.word * 1000 }));
+  const words = await page.evaluate(() => CDL.games.cruzadas.generate(0, CDL.U.rng(CDL.U.hashStr('cruzadas:j:0'))).words.map(e => ({ d: e.dir, n: e.num, ans: e.ans })));
+  // the board on screen is that puzzle
+  expect(await page.locator('.cw-lists li').count()).toBe(words.length);
+  const m = () => page.evaluate(() => { const k = Object.keys(localStorage).find(k => k.startsWith('cdl:s:cruzadas:')); return k ? JSON.parse(localStorage.getItem(k)).m || 0 : 0; });
+  const typeWord = async (e, s) => { await page.click(`.cl[data-d="${e.d}"] li[data-n="${e.n}"]`); await page.keyboard.type(s); };
+  const swap = s => s[1] + s[0] + s.slice(2);
+  const [a, b] = [words[0], words.find(e => e.d !== words[0].d) || words[1]];
+  await typeWord(a, swap(a.ans)); // first two letters swapped
+  await page.waitForTimeout(1000);
+  await typeWord(a, a.ans); // fixed a second later
+  await page.waitForTimeout(wait + settle + 800);
+  expect(await m()).toBe(0);
+  await typeWord(b, 'Q'.repeat(b.ans.length)); // a wrong word, left alone
+  await page.waitForTimeout(wait + settle + 800);
+  expect(await m()).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});

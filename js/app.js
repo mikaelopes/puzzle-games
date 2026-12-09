@@ -480,6 +480,8 @@
         // used by the toolbar button and by games' own "Recomeçar" buttons (after losing, for example). The daily
         // challenge's clock keeps running: its ranking is by time.
         restart() { game.restart(); rs++; if (mode !== 'daily') { time = 0; timerEl.textContent = fmt(0); } ctx.say(''); persist(); rescue(); },
+        // a game's own wait for mistakes ended (CDL.wordMistakes): count now
+        recount() { if (!done) tally(); },
         save() {
           clearTimeout(saveT); saveT = setTimeout(persist, 300);
           // games that know their solution report how many cells contradict it. A move that adds some is a mistake once

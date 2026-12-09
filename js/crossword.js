@@ -102,6 +102,8 @@
     el.side.innerHTML = `<div class="row-btns"><button type="button" class="btn" data-a="word">Revelar palavra</button><button type="button" class="btn" data-a="check">Verificar</button></div><div class="cw-lists"><div><h3 class="h3">Horizontais</h3><ol class="cl" data-d="A"></ol></div><div><h3 class="h3">Verticais</h3><ol class="cl" data-d="D"></ol></div></div>`;
     const grid = el.board.querySelector('.cw-grid'), q = el.board.querySelector('.cw-q');
     const numAt = {}; pz.words.forEach(e => numAt[e.r * w + e.c] = e.num);
+    // a wrong letter counts only once its word is complete and settled (CDL.wordMistakes)
+    const mk = CDL.wordMistakes(pz.words.map(e => cellsOf(pz, e)), () => ctx.recount && ctx.recount());
     function render() {
       const wd = wordAt(cur, dir) || wordAt(cur, dir === 'A' ? 'D' : 'A'); if (wd) dir = wd.dir;
       const inW = new Set(wd ? cellsOf(pz, wd) : []);
@@ -161,11 +163,11 @@
     }
     render();
     return {
-      hint, undo() { if (hist.length) { ent = hist.pop(); bad.clear(); render(); ctx.save(); } }, restart() { ent = Array(w * h).fill(''); hist = []; bad.clear(); revealed.clear(); render(); },
-      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
-      wrong: () => ent.filter((L, i) => L && L !== pz.sol[i]).length,
+      hint, undo() { if (hist.length) { ent = hist.pop(); bad.clear(); render(); ctx.save(); } }, restart() { ent = Array(w * h).fill(''); hist = []; bad.clear(); revealed.clear(); mk.reset(); render(); },
+      // wrong letters in complete, settled words: the app counts them as mistakes and offers help after a run of them
+      wrong: () => mk.count(i => ent[i], i => ent[i] === pz.sol[i]),
       getState: () => ({ e: ent, r: [...revealed] }), setState(s) { if (s && s.e) { ent = s.e; revealed = new Set(s.r); render(); } },
-      destroy() { document.removeEventListener('keydown', onKey); }
+      destroy() { mk.stop(); document.removeEventListener('keydown', onKey); }
     };
   }
 

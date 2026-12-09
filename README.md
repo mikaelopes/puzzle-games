@@ -49,7 +49,7 @@ The app itself is in Brazilian Portuguese; the code, comments and documentation 
 The numbers live in `js/rules.js`; the app's explanations and this list are written from them.
 
 <!-- rules: generated from js/rules.js by npm run catalog -->
-- **Stars:** ★★★ with no help and at most 2 mistakes (fewer at Mestre+); ★★ with at most 2 help and 5 mistakes; ★ for any win. A wrong cell counts as a mistake once it stays for 1.5 s. Losing or giving up caps the puzzle at 1★.
+- **Stars:** ★★★ with no help and at most 2 mistakes (fewer at Mestre+); ★★ with at most 2 help and 5 mistakes; ★ for any win. A wrong cell counts as a mistake once it stays for 1.5 s; in Palavras cruzadas, Criptograma and Kakuro, only once its word or run is complete and stays so for 3 s, or another one is completed after it. Losing or giving up caps the puzzle at 1★.
 - **Help (💡):** a clue 1, a check 1, showing a clue's answer 1 more, a whole answer 3. Players start with 10 and hold at most 60.
 - **Earning 💡** (new wins only): a phase or level 1 (2 with ★★★, +1 at Mestre+), the first 3 daily challenges of a day +2, a chapter chest +5 (+3 if perfect), the daily goal +3, weekly event steps +3/+5/+10, one per 50 Sete Letras bonus points.
 - **Stuck:** a free clue after 60 s without moves (once per puzzle, never in the daily challenge or Mestre+); out of hints, a journey phase can be swapped for a lighter one worth up to 2★.

@@ -54,6 +54,38 @@
     // RULES.mistakes.settle seconds without a move, so tapping through a symbol on the way to another never flashes
     // red, while a mark the player fixed clears at once. marks(bad) returns the set to draw now; redraw() is called
     // when the waiting marks are due. Used by Sol e Lua, Rainhas and Barracas.
+    // Mistakes in games played word by word (crosswords, cryptogram, kakuro runs). Typing a word, a player often
+    // puts a letter in the wrong box or in the wrong order and fixes it a moment later; that is not a mistake. A
+    // wrong letter counts only once a word holding it is complete and either has stayed as it is for
+    // RULES.mistakes.word seconds or the player has completed another word since. Letters in a word still being
+    // filled never count. `groups` lists each word's keys; count(val, good) is the game's wrong(): val(k) is what
+    // is in k ('' or 0 when empty), good(k) whether it matches the solution. onDue runs when a wait ends, so the app
+    // counts again (games pass ctx.recount). Words complete when the game opens count as already settled.
+    wordMistakes(groups, onDue) {
+      let seen = null, seq = 0, t = 0;
+      return {
+        count(val, good) {
+          const now = Date.now(), wait = CDL.RULES.mistakes.word * 1000, first = !seen;
+          if (first) seen = new Map();
+          let fresh = false;
+          groups.forEach((g, j) => {
+            if (!g.every(k => val(k))) return void seen.delete(j);
+            const sig = g.map(k => val(k)).join('|'), o = seen.get(j);
+            if (!o || o.sig !== sig) { if (!fresh) { fresh = true; seq++; } seen.set(j, { sig, at: first ? -Infinity : now, n: first ? 0 : seq }); }
+          });
+          const due = new Set(); let next = Infinity;
+          for (const [j, o] of seen) {
+            if (now - o.at >= wait || o.n < seq) groups[j].forEach(k => { if (!good(k)) due.add(k); });
+            else next = Math.min(next, o.at + wait - now);
+          }
+          clearTimeout(t); if (next < Infinity) t = setTimeout(onDue, next + 20);
+          return due.size;
+        },
+        // after restart: forget what was settled (the next count sees an empty board)
+        reset() { clearTimeout(t); seen = new Map(); },
+        stop() { clearTimeout(t); }
+      };
+    },
     settled(redraw) {
       let shown = new Set(), t = 0;
       return {

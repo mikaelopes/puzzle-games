@@ -11,7 +11,9 @@
     // 3 stars: no help and at most `lim` mistakes (fewer at Mestre+); 2: at most `help2` help and `err2` mistakes
     stars: { lim: 2, help2: 2, err2: 5, swapMax: 2, loseMax: 1 },
     // a wrong cell counts as a mistake once the board has stayed still for `settle` seconds
-    mistakes: { settle: 1.5 },
+    // in games typed word by word, a wrong letter counts once its word is complete and has stayed so for `word`
+    // seconds, or another word was completed after it (CDL.wordMistakes)
+    mistakes: { settle: 1.5, word: 3 },
     // rewards in extra points, paid only for new wins
     earn: { win: [0, 50, 50, 100], plus: 50, daily: 100, dailyCount: 3, chest: 250, perfect: 150, ring: 150, event: [150, 250, 500] },
     // the free clue after `idle` seconds without a move, at most `max[mode]` per puzzle; `streak` wrong moves in a row
@@ -36,7 +38,7 @@
   const T = {
     stars: (k = 0) => `★★★ sem ajuda e com até ${pl(Math.max(0, R.stars.lim - k), 'erro', 'erros')} · ★★ com até ${R.stars.help2} de ajuda e ${R.stars.err2} erros · ★ venceu`,
     starsShort: () => `3 estrelas: sem ajuda e com até ${pl(R.stars.lim, 'erro', 'erros')}.`,
-    mistakes: () => `Erro é toda jogada que o jogo sabe que está errada: um número ou uma marca que contradiz a solução, uma mina, um grupo errado, uma seta que bate, palpites além da conta. Uma casa só conta quando fica errada por ${String(R.mistakes.settle).replace('.', ',')} segundo${R.mistakes.settle === 1 ? '' : 's'}: passar por um símbolo errado a caminho do certo não conta.`,
+    mistakes: () => `Erro é toda jogada que o jogo sabe que está errada: um número ou uma marca que contradiz a solução, uma mina, um grupo errado, uma seta que bate, palpites além da conta. Uma casa só conta quando fica errada por ${String(R.mistakes.settle).replace('.', ',')} segundo${R.mistakes.settle === 1 ? '' : 's'}: passar por um símbolo errado a caminho do certo não conta. Nos jogos de palavras e de somas (cruzadas, criptograma, kakuro), uma letra ou número errado só conta quando a palavra ou faixa está completa e fica assim por ${R.mistakes.word} segundos, ou quando você completa outra depois dela: trocar a ordem e corrigir logo não conta.`,
     lose: () => `Perder ou desistir mostra a resposta: aquele quebra-cabeça passa a valer no máximo ${pl(R.stars.loseMax, 'estrela', 'estrelas')}, mesmo recomeçando.`,
     help: () => `Uma pista custa ${R.cost.clue} 💡 e uma verificação, ${R.cost.check} 💡; mostrar a resposta da pista custa mais ${R.cost.reveal}; uma resposta inteira (uma palavra, a palavra secreta), ${R.cost.answer}. Cada 💡 gasto também pesa nas estrelas.`,
     wallet: () => `Você começa com ${R.hints.start} 💡 e pode guardar até ${R.hints.cap}.`,

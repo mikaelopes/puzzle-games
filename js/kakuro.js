@@ -187,6 +187,8 @@
     el.side.innerHTML = `<div class="pad">${U.range(9).map(k => `<button type="button" class="key" data-d="${k + 1}">${k + 1}</button>`).join('')}</div><div class="row-btns"><button type="button" class="btn" data-d="0">Apagar</button></div><p class="kk-info small muted" aria-live="polite"></p>`;
     const wrap = el.board.firstChild, info = el.side.querySelector('.kk-info');
     const runsAt = i => pz.runs.filter(R => R.cells.includes(i));
+    // a wrong digit counts only once its run is complete and settled (CDL.wordMistakes)
+    const mk = CDL.wordMistakes(pz.runs.map(R => R.cells), () => ctx.recount && ctx.recount());
     function render() {
       wrap.innerHTML = boardHTML(pz, vals, { sel, hl, bad: errors(pz, vals), run: sel != null ? runsAt(sel).flatMap(R => R.cells) : [] });
       info.textContent = sel != null ? runsAt(sel).map(R => `${R.dir === 'h' ? 'Linha' : 'Coluna'}: ${R.sum} em ${R.cells.length} casas`).join(' · ') : '';
@@ -237,11 +239,11 @@
       auto, fill,
       hint,
       undo() { if (hist.length) { vals = hist.pop(); hl = null; render(); ctx.save(); } },
-      restart() { vals = fresh(); hist = []; hl = null; render(); },
-      // cells that contradict the solution: the app watches it to offer help after a run of mistakes
-      wrong: () => white.filter(i => vals[i] && vals[i] !== pz.sol[i]).length,
+      restart() { vals = fresh(); hist = []; hl = null; mk.reset(); render(); },
+      // wrong digits in complete, settled runs: the app counts them as mistakes and offers help after a run of them
+      wrong: () => mk.count(i => vals[i], i => vals[i] === pz.sol[i]),
       getState: () => vals, setState(s) { if (Array.isArray(s) && s.length === n * n) { vals = s; render(); } },
-      destroy() { document.removeEventListener('keydown', onKey); }
+      destroy() { mk.stop(); document.removeEventListener('keydown', onKey); }
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M31 3v84M59 3v84M3 31h84M3 59h84" stroke="currentColor" stroke-width="2"/><rect x="3" y="3" width="28" height="28" fill="currentColor"/><rect x="31" y="3" width="28" height="28" fill="currentColor" opacity=".85"/><rect x="3" y="31" width="28" height="28" fill="currentColor" opacity=".85"/><path d="M31 3l28 28M3 31l28 28" stroke="var(--paper)" stroke-width="2"/><g font-size="11" font-weight="800" fill="var(--paper)"><text x="35" y="54" transform="translate(0,-22)">4</text><text x="8" y="54">3</text></g><g font-size="18" font-weight="800" text-anchor="middle" fill="currentColor"><text x="45" y="52">1</text><text x="73" y="52">2</text><text x="45" y="80">3</text></g></svg>';
