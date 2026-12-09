@@ -261,7 +261,7 @@
   const LESSONS = [
     { id: 'regras', title: 'As regras', tier: 0, pages: [
       { html: '<p>A grade tem 9 linhas, 9 colunas e 9 quadrantes de 3×3. Preencha cada casa vazia com um número de 1 a 9.</p><p><b>Regra única:</b> cada linha, cada coluna e cada quadrante precisa ter os números de 1 a 9, sem repetir.</p><p>Um bom Sudoku tem só uma solução e nunca exige chute: tudo pode ser deduzido. Este app só gera quebra-cabeças assim.</p>' },
-      { html: '<p><b>Como jogar aqui:</b> toque numa casa e depois num número. O botão <b>Notas</b> troca para o modo de anotação, onde você escreve candidatos pequenos.</p><p>O app destaca a linha, a coluna e o quadrante da casa escolhida e todos os números iguais. Números repetidos ficam em vermelho.</p><p>No computador: setas para mover, 1–9 para escrever, N para notas, Backspace para apagar.</p>' }
+      { html: '<p><b>Como jogar aqui:</b> toque numa casa e depois num número. O botão <b>Notas</b> troca para o modo de anotação, onde você escreve candidatos pequenos.</p><p>O app destaca a linha, a coluna e o quadrante da casa escolhida e todos os números iguais. Números repetidos ficam em vermelho.</p><p>No computador: setas para mover, 1–9 para escrever, N para notas, Backspace para apagar.</p><p>Números que não se repetem, mas estão errados, não são apontados enquanto você joga. Quando a grade fica cheia e algo não bate, o jogo avisa e oferece marcar os números errados.</p>' }
     ] },
     { id: 'hs', title: 'Único lugar', tier: 0, pages: [
       { html: '<p>A técnica mais usada de todas. Escolha um número, por exemplo o 5, e um quadrante onde ele ainda falta.</p><p>Olhe para os 5 que já existem nas linhas e colunas vizinhas: cada um "bloqueia" a sua linha e coluna inteira. Se sobrar só uma casa livre no quadrante, o 5 vai ali.</p><p>O mesmo vale para uma linha ou coluna: se o número só cabe numa casa dela, achou.</p>' },
@@ -305,7 +305,7 @@
     reset();
     el.board.innerHTML = '<div class="sd-grid live" role="group" aria-label="Sudoku"></div>';
     el.side.innerHTML = `<div class="pad">${U.range(9).map(k => `<button type="button" class="key" data-d="${k + 1}">${k + 1}<small></small></button>`).join('')}</div>
-      <div class="row-btns"><button type="button" class="btn tog" data-a="note" aria-pressed="false">Notas</button><button type="button" class="btn" data-a="erase">Apagar</button><button type="button" class="btn" data-a="auto">Anotar tudo</button><button type="button" class="btn" data-a="check">Verificar</button></div>`;
+      <div class="row-btns"><button type="button" class="btn tog" data-a="note" aria-pressed="false">Notas</button><button type="button" class="btn" data-a="erase">Apagar</button><button type="button" class="btn" data-a="auto">Anotar tudo</button></div><p class="small muted sd-note">Quando a grade estiver cheia, o jogo avisa se algum número não bate.</p>`;
     const grid = el.board.firstChild;
     const push = () => { hist.push({ v: vals.slice(), n: notes.slice() }); if (hist.length > 300) hist.shift(); };
 
@@ -329,8 +329,15 @@
       el.side.querySelectorAll('.key').forEach(b => { const d = +b.dataset.d; b.classList.toggle('done', cnt[d] >= 9); b.querySelector('small').textContent = 9 - cnt[d] > 0 ? 9 - cnt[d] : ''; });
       const t = el.side.querySelector('[data-a=note]'); t.setAttribute('aria-pressed', noteMode); t.classList.toggle('on', noteMode);
     }
+    const full = () => vals.every(v => v);
+    // the grid is full but not solved: say so, free, and offer to mark the wrong numbers (a paid check)
+    function fullWrong() {
+      ctx.say('<p>A grade está cheia, mas algum número não bate. Procure uma linha, coluna ou bloco em que você chutou.</p>',
+        [{ label: 'Marcar os números errados', kind: 'check', fn: () => { marks = new Set(U.range(81).filter(i => vals[i] && vals[i] !== pz.sol[i])); ctx.say(`${marks.size === 1 ? 'O número errado está marcado' : `Os ${marks.size} números errados estão marcados`} em vermelho.`); render(); } }]);
+    }
     function input(d) {
       if (sel < 0 || given[sel]) return;
+      const wasFull = full();
       push(); marks.delete(sel); hintFx = null;
       if (noteMode && d) { if (!vals[sel]) notes[sel] ^= BIT(d); }
       else if (!d) { vals[sel] = 0; notes[sel] = 0; }
@@ -340,6 +347,7 @@
       }
       render(); ctx.save();
       if (vals.every((v, i) => v === pz.sol[i])) ctx.solved();
+      else if (!wasFull && full()) fullWrong();
     }
     grid.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; sel = +b.dataset.i; render(); });
     el.side.addEventListener('click', e => {
@@ -349,11 +357,6 @@
       if (act === 'note') noteMode = !noteMode;
       if (act === 'erase') return input(0);
       if (act === 'auto') { push(); const c = initCands(vals); for (let i = 0; i < 81; i++) if (!vals[i]) notes[i] = c[i]; ctx.save(); }
-      if (act === 'check') {
-        marks = new Set(U.range(81).filter(i => vals[i] && vals[i] !== pz.sol[i]));
-        if (!ctx.can('check')) { marks = new Set(); render(); return; }
-        ctx.assist('check'); ctx.say(marks.size ? `${marks.size} número(s) errado(s) marcado(s) em vermelho.` : 'Tudo certo até aqui.');
-      }
       render();
     });
     const onKey = e => {

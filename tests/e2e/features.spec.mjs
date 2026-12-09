@@ -459,3 +459,26 @@ test('Palavras cruzadas: a full grid with a wrong letter is announced, and marki
   await expect(page.locator('#say')).toContainText('A letra errada está marcada');
   expect(errors).toEqual([]);
 });
+
+// Sudoku: the same as crosswords, no "Verificar" button; a full grid with a wrong number is announced, marking is optional
+test('Sudoku: a full grid with a wrong number is announced, and marking the wrong numbers is optional', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['sudoku']); await page.reload();
+  await page.goto('./#sudoku'); await page.click('[data-j="0"]'); await page.waitForSelector('#hint');
+  await expect(page.locator('.side [data-a="check"]')).toHaveCount(0);
+  const moves = await page.evaluate(() => {
+    const pz = CDL.games.sudoku.generate(0, CDL.U.rng(CDL.U.hashStr('sudoku:j:0')));
+    return pz.grid.map((v, i) => [i, pz.sol[i], v]).filter(([, , v]) => !v).map(([i, d]) => [i, d]);
+  });
+  // two empty cells of the same row with different answers swap places: no repeated number, but both wrong
+  const [a, b] = (() => { for (const x of moves) for (const y of moves) if (x !== y && (x[0] / 9 | 0) === (y[0] / 9 | 0) && x[1] !== y[1]) return [x, y]; })();
+  for (const [i, d] of moves) {
+    const put = i === a[0] ? b[1] : i === b[0] ? a[1] : d;
+    await page.click(`.sd-grid [data-i="${i}"]`); await page.keyboard.press(String(put));
+  }
+  await expect(page.locator('#say')).toContainText('A grade está cheia, mas algum número não bate');
+  await expect(page.locator('.sd-grid .wrong')).toHaveCount(0);
+  await page.click('#say button:has-text("Marcar os números errados")');
+  await expect(page.locator('.sd-grid .wrong')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
