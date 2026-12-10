@@ -148,7 +148,11 @@
       const f = nw.filter(x => x[1] === 1).length, e = nw.length - f;
       hl = new Set(nw.map(x => x[0])); hx = new Set(nw.filter(x => !x[1]).map(x => x[0])); hlL = L; render();
       const what = f && e ? `${f} ${f > 1 ? 'casas ficam' : 'casa fica'} pintada${f > 1 ? 's' : ''} e ${e} vazia${e > 1 ? 's' : ''} (contorno cheio: pintar; tracejado: vazia)` : f ? `${f > 1 ? 'as casas destacadas ficam' : 'a casa destacada fica'} sempre pintada${f > 1 ? 's' : ''}` : `${e > 1 ? 'as casas destacadas ficam' : 'a casa destacada fica'} sempre vazia${e > 1 ? 's' : ''}`;
-      const txt = !clues[L].length ? `A ${lineName(n, L)} tem pista 0: tudo vazio.` : pick.blank && clues[L].reduce((a, b) => a + b, 0) + clues[L].length - 1 === n ? `Na ${lineName(n, L)}, os blocos ${cl} somados aos espaços ocupam a linha inteira: só existe um jeito de encaixá-los.` : `Na ${lineName(n, L)} (pistas ${cl}), em todas as posições possíveis dos blocos, ${what}.`;
+      const txt = !clues[L].length ? `A ${lineName(n, L)} tem pista 0: tudo vazio.` : pick.blank && clues[L].reduce((a, b) => a + b, 0) + clues[L].length - 1 === n ? `Na ${lineName(n, L)} (pistas ${cl}), os blocos mais um espaço entre cada um ocupam ${clues[L].join(' + ')}${clues[L].length > 1 ? ` + ${clues[L].length - 1}` : ''} = ${n} casas: a linha inteira. Só existe um jeito de encaixá-los.` : pick.blank ? (() => {
+        // an empty line: the overlap arithmetic, so the player can redo it on the next line
+        const sum = clues[L].reduce((a, b) => a + b, 0), tot = sum + clues[L].length - 1, fol = n - tot, big = clues[L].filter(b => b > fol);
+        return `Na ${lineName(n, L)} (pistas ${cl}), os blocos e os espaços entre eles ocupam ${clues[L].length > 1 ? `${clues[L].join(' + ')} + ${clues[L].length - 1} = ` : ''}${tot} casas, numa linha de ${n}: folga ${n} − ${tot} = ${fol}. Empurre tudo para a esquerda e depois para a direita: ${big.length ? `cada bloco maior que ${fol} fica com casas pintadas nos dois casos (${big.map(b => `${b} − ${fol} = ${b - fol}`).join('; ')})` : 'o que coincide nos dois casos é certo'}. Por isso ${what}.`;
+      })() : `Na ${lineName(n, L)} (pistas ${cl}), em todas as posições possíveis dos blocos, ${what}.`;
       ctx.say(`<p>${txt}</p>`, [{ label: 'Preencher', fn: () => { hist.push(g.slice()); for (const [i, v] of nw) g[i] = v ? 1 : 2; hl = new Set(); hlL = -1; render(); ctx.say(''); ctx.save(); check(); } }]);
     }
     render();
@@ -161,5 +165,16 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="currentColor"><rect x="30" y="30" width="14" height="14"/><rect x="44" y="30" width="14" height="14"/><rect x="58" y="44" width="14" height="14"/><rect x="30" y="58" width="14" height="14"/><rect x="44" y="58" width="14" height="14"/><rect x="58" y="58" width="14" height="14" opacity=".35"/></g><g fill="none" stroke="currentColor" stroke-width="2"><rect x="30" y="30" width="56" height="56"/></g><g font-size="12" font-weight="800" fill="currentColor" text-anchor="middle"><text x="37" y="24">1</text><text x="51" y="24">3</text><text x="65" y="24">2</text><text x="18" y="41">2</text><text x="18" y="55">1</text><text x="18" y="69">2</text></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Linha de 5 casas com o número <b>3 1</b>. Pinte as casas certas.', cols: 5, cells: ['', '', '', '', ''], pick: [0, 1, 2, 4], mark: '■',
+      no: 'Entre o bloco de 3 e o de 1 precisa haver pelo menos uma casa vazia: é esta.', ok: '3 + 1 espaço + 1 = 5 casas, o tamanho exato da linha: só cabe de um jeito.' }],
+    ['sobreposicao', 0, { ask: 'Linha de 8 casas com o número <b>6</b>. Toque nas casas que ficam pintadas com certeza.', cols: 8, cells: ['', '', '', '', '', '', '', ''], pick: [2, 3, 4, 5], mark: '■',
+      no: i => i < 2 ? 'Empurrando o bloco todo para a direita (casas 3 a 8), esta casa fica vazia.' : 'Empurrando o bloco todo para a esquerda (casas 1 a 6), esta casa fica vazia.',
+      ok: 'Folga: 8 − 6 = 2. Casas certas: 6 − 2 = 4, da casa 3 à 6. Elas ficam pintadas onde quer que o bloco esteja.' }],
+    ['bordas', 0, { ask: 'O primeiro número desta linha é <b>3</b>, e a primeira casa já está pintada. Pinte o resto do bloco.', cols: 6, cells: [{ v: '■', c: 'blk' }, '', '', '', '', ''], pick: [1, 2], mark: '■',
+      no: i => i === 0 ? 'Essa já está pintada.' : 'O bloco começa na casa 1 e tem 3 casas: vai só até a casa 3. Esta fica de fora.',
+      ok: 'Uma casa pintada na borda é o começo do primeiro bloco. Bloco de 3: casas 1, 2 e 3. A casa 4 fica vazia (×).' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'nonograma', name: 'Nonograma', tagline: 'Pinte pelos números e revele a figura.', win: 'Você vence quando todas as linhas e colunas batem com os números e a figura aparece.', accent: 'ng', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, logic, solveLine } });
 })();

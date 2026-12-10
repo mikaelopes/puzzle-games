@@ -159,5 +159,14 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g stroke="currentColor" stroke-width="3"><rect x="8" y="30" width="20" height="24" rx="3" fill="currentColor"/><rect x="35" y="30" width="20" height="24" rx="3" fill="none" stroke-dasharray="4 3"/><rect x="62" y="30" width="20" height="24" rx="3" fill="none"/></g><g font-weight="800" font-size="15" text-anchor="middle"><text x="18" y="47" fill="var(--paper,#fff)">P</text><text x="45" y="47" fill="currentColor">?</text></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'A resposta é <b>CARRO</b> e você chutou <b>CORAL</b>. De que cor fica o O de CORAL?', opts: ['Amarelo: está em outro lugar', 'Verde: lugar certo', 'Cinza: não está na palavra'], ans: 0,
+      why: ['', 'Verde só quando a letra está na mesma casa. Em CARRO o O está na 5ª casa; em CORAL, na 2ª.', 'CARRO tem O (na última casa).'],
+      ok: 'CARRO tem O, mas na 5ª casa. Em CORAL ele está na 2ª: letra certa, lugar errado = amarelo.' }],
+    ['eliminar', 0, { ask: 'No palpite <b>SERIA</b>, o R ficou amarelo (3ª casa). O que isso diz?', opts: ['Tem R, mas não na 3ª casa', 'O R está na 3ª casa', 'Não tem R'], ans: 0,
+      why: ['', 'Isso seria verde. Amarelo é letra certa em lugar errado.', 'Se não tivesse R, ele ficaria cinza.'],
+      ok: 'Amarelo diz duas coisas: a palavra tem R, e a 3ª casa não é R. No próximo palpite, ponha o R em outra casa.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'oculta', answer: pz => [pz.w], ver: 3, name: 'Palavra Oculta', tagline: 'Descubra a palavra em poucas tentativas.', win: 'Você vence quando descobre a palavra escondida antes de acabarem as tentativas.', accent: 'oc', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, score, ANS, bestGuess, fits, strictErr, loadOk } });
 })();

@@ -453,6 +453,15 @@
 
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="2" y="2" width="86" height="86" fill="none" stroke="currentColor" stroke-width="3"/><path d="M2 46h44V2M46 46v42M46 60h42" stroke="currentColor" stroke-width="3" fill="none"/><rect x="2" y="2" width="44" height="44" fill="var(--hl)" opacity=".55"/><circle cx="24" cy="24" r="9" fill="currentColor"/><text x="24" y="28" font-size="11" font-weight="800" text-anchor="middle" fill="var(--bg)">V</text><circle cx="68" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><text x="68" y="28" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor">?</text><rect x="12" y="56" width="22" height="16" rx="3" fill="currentColor" opacity=".35"/><circle cx="72" cy="76" r="7" fill="currentColor" opacity=".35"/></svg>';
 
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Ana (A) já está na planta. A casa ▦ é uma mesa. Toque em todas as casas onde Bruno ainda pode estar.', cols: 3, cells: [{ v: 'A', c: 'blk' }, '', '', '', { v: '▦', c: 'mute' }, '', '', '', ''], pick: [5, 7, 8], mark: 'B',
+      no: i => i === 0 ? 'Essa é a Ana.' : i === 4 ? 'Ninguém fica em cima de uma mesa.' : i < 3 ? 'A linha 1 já tem a Ana: cada linha tem uma pessoa só.' : 'A coluna 1 já tem a Ana: cada coluna tem uma pessoa só.',
+      ok: 'Ana ocupa a linha 1 e a coluna 1: 4 casas a menos. Das 4 que sobram, a do meio é mesa. Bruno pode estar em 3 casas.' }],
+    ['relativas', 0, { ask: '<b>Ana está numa linha acima de Bruno.</b> Em qual linha Ana com certeza NÃO está?', opts: ['Na última linha', 'Na primeira linha', 'Ela pode estar em qualquer uma'], ans: 0,
+      why: ['', 'Na primeira linha ela fica acima de todo mundo: pode.', 'Na última linha não há linha abaixo dela para o Bruno.'],
+      ok: 'Se Ana estivesse na última linha, Bruno não teria linha abaixo dela. Do mesmo jeito, Bruno nunca está na primeira linha. Risque essas casas.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({
     id: 'detetive', ver: 2, name: 'Detetive', tagline: 'Descubra onde cada um estava e quem é o culpado.', win: 'Você vence quando põe cada pessoa no seu lugar e acusa o culpado: a única pessoa sozinha com a vítima.', accent: 'dt', thumb,
     tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve }

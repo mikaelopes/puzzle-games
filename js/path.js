@@ -196,5 +196,13 @@
   }
 
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><polyline points="17,17 45,17 73,17 73,45 45,45 17,45 17,73 45,73 73,73" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/><g fill="currentColor"><circle cx="17" cy="17" r="10"/><circle cx="17" cy="45" r="10"/><circle cx="73" cy="73" r="10"/></g><g font-size="12" font-weight="800" text-anchor="middle" fill="var(--paper)"><text x="17" y="21">1</text><text x="17" y="49">2</text><text x="73" y="77">3</text></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Toque nas casas, uma de cada vez, para levar o caminho do 1 até o 3, passando pelo 2 e por todas as casas.', cols: 3, cells: ['1', '', '2', '', '', '', '', '', '3'], walk: { sol: [0, 1, 2, 5, 4, 3, 6, 7, 8] },
+      ok: 'O caminho passou pelos números em ordem e por todas as 9 casas, uma vez cada.' }],
+    ['becos', 0, { ask: 'O caminho passa pelo canto destacado (ele não é o começo nem o fim). Toque nas casas por onde o caminho entra e sai dele.', cols: 3, cells: ['', '', '', '', '', '', '', '', ''], hl: [0], pick: [1, 3], mark: '•',
+      no: i => i === 0 ? 'Esse é o próprio canto.' : 'Esta casa não encosta no canto pelo lado.',
+      ok: 'Uma casa no meio do caminho precisa de entrada e saída. O canto tem só 2 vizinhas, então o caminho usa as duas.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'caminho', name: 'Ligar os pontos', tagline: 'Um caminho só, pelos números em ordem, cobrindo tudo.', win: 'Você vence quando um único caminho liga os números em ordem e passa por todas as casas.', accent: 'zp', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve } });
 })();

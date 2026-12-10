@@ -162,7 +162,11 @@
       const { j, k } = found, x = pz.isl[k], add = lo[j];
       const deg = E.reduce((a, e, q) => a + (e.a === k || e.b === k ? cur[q] : 0), 0);
       hl = [j]; hiIsl = k; bad = null; render();
-      ctx.say(`<p>A ilha <b>${x.n}</b> destacada (linha ${((x.i / pz.w) | 0) + 1}, coluna ${x.i % pz.w + 1}) ${deg ? `já tem ${deg} e ` : ''}precisa de ${x.n} pontes. Mesmo usando o máximo que as outras direções ainda aceitam, a direção destacada precisa de pelo menos <b>${add}</b>.</p>`,
+      // the count behind it: the most the other directions can still take, and what is left for this one
+      const others = E.map((e, q) => (e.a === k || e.b === k) && q !== j ? Math.max(hiB[q], cur[q]) : -1).filter(v => v >= 0), room = others.reduce((a, v) => a + v, 0);
+      const pontes = k => `${k} ponte${k === 1 ? '' : 's'}`;
+      const sum = x.n - room === add ? ` ${others.length ? `As outras direções aceitam no máximo ${others.length > 1 ? `${others.join(' + ')} = ` : ''}${pontes(room)} (cada ligação leva até 2, e menos se a vizinha já está quase cheia ou se uma ponte cruzaria outra)` : 'Ela não tem outra direção para ligar'}. Então a direção destacada precisa de pelo menos ${x.n} − ${room} = <b>${add}</b>.` : ` Mesmo usando o máximo que as outras direções ainda aceitam, a direção destacada precisa de pelo menos <b>${add}</b>.`;
+      ctx.say(`<p>A ilha <b>${x.n}</b> destacada (linha ${((x.i / pz.w) | 0) + 1}, coluna ${x.i % pz.w + 1}) precisa de ${pontes(x.n)}${deg ? ` e já tem ${deg}` : ''}.${sum}</p>`,
         [{ label: 'Colocar', fn: () => { hist.push(cur.slice()); cur[j] = Math.max(cur[j], add); E[j].cross.forEach(f => { if (cur[f] && cur[f] > pz.sol[f]) cur[f] = 0; }); hl = null; hiIsl = -1; render(); ctx.say(''); ctx.save(); if (cur.every((v, q) => v === pz.sol[q])) ctx.solved(); } }]);
     }
     render();
@@ -177,5 +181,14 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g stroke="currentColor" stroke-width="3"><path d="M22 22h46M22 19v0"/><path d="M19 22v46M25 22v46"/><path d="M68 22v46"/></g><g fill="var(--paper)" stroke="currentColor" stroke-width="3"><circle cx="22" cy="22" r="11"/><circle cx="68" cy="22" r="11"/><circle cx="22" cy="68" r="11"/><circle cx="68" cy="68" r="11"/></g><g font-size="13" font-weight="800" text-anchor="middle" fill="currentColor"><text x="22" y="27">3</text><text x="68" y="27">2</text><text x="22" y="73">2</text><text x="68" y="73">1</text></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Uma ilha <b>4</b> no canto tem só 2 vizinhas. Quantas pontes vão para cada uma?', opts: ['2 e 2', '1 e 3', '4 e 0', '1 e 1'], ans: 0,
+      why: ['', 'Entre duas ilhas cabem no máximo 2 pontes: 3 não vale.', 'Uma ligação não aceita 4 pontes: o máximo é 2.', '1 + 1 = 2, mas a ilha pede 4.'],
+      ok: 'Cada ligação aceita no máximo 2 pontes. Com 2 vizinhas, o máximo é 2 + 2 = 4, exatamente o número da ilha: as duas ligações levam 2 pontes.' }],
+    ['limites', 0, { ask: 'Uma ilha <b>5</b> tem três vizinhas. Quantas pontes cada direção recebe, no mínimo?', opts: ['Pelo menos 1', 'Pode ficar com 0', 'Exatamente 2'], ans: 0,
+      why: ['', 'Se uma direção ficasse com 0, as outras duas dariam no máximo 2 + 2 = 4, menos que 5.', 'Três direções com 2 pontes dariam 2 + 2 + 2 = 6, uma a mais que 5.'],
+      ok: 'O máximo é 3 × 2 = 6. A ilha pede 5, só 1 a menos. Se uma direção ficasse sem ponte, sobrariam 2 + 2 = 4: não chega. Então cada direção tem pelo menos 1 ponte.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'pontes', name: 'Pontes', tagline: 'Ligue as ilhas sem cruzar pontes.', win: 'Você vence quando cada ilha tem o seu número de pontes, nenhuma ponte cruza outra e todas as ilhas estão ligadas.', accent: 'pn', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve, edgesOf } });
 })();

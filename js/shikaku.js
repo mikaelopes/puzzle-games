@@ -13,6 +13,7 @@
   const same = (A, B) => A.r === B.r && A.c === B.c && A.h === B.h && A.w === B.w;
   const cellsOf = (R, w) => { const a = []; for (let r = R.r; r < R.r + R.h; r++) for (let c = R.c; c < R.c + R.w; c++) a.push(r * w + c); return a; };
   const dim = R => `${R.h}×${R.w}`;
+  const shapes = N => U.range(N).map(d => d + 1).filter(d => N % d === 0).map(d => `${d}×${N / d}`); // every rectangle of area N
 
   function partition(w, h, max, r) {
     const own = new Int16Array(w * h).fill(-1), rects = [];
@@ -191,7 +192,7 @@
   function explain(pz, s) {
     const n = k => pz.clues[k].n, w = pz.w;
     const pos = i => `linha ${((i / w) | 0) + 1}, coluna ${i % w + 1}`;
-    if (s.type === 'only') return `O <b>${n(s.k)}</b> destacado só tem um retângulo possível (${dim(s.R)}): todos os outros formatos batem na borda, em outro número ou em retângulos já fechados.`;
+    if (s.type === 'only') { const N = n(s.k), fs = shapes(N); return `Área ${N}: os formatos possíveis são ${fs.join(', ')}. Testando cada um em todas as posições que contêm o <b>${N}</b> destacado, só ${dim(s.R)} cabe: os outros batem na borda, em outro número ou em retângulos já fechados.`; }
     if (s.type === 'reach') return `A casa da ${pos(s.cell)} só pode ser alcançada pelo <b>${n(s.k)}</b> destacado. Então o retângulo dele obrigatoriamente cobre essa casa.`;
     if (s.type === 'overlap') return `Todos os formatos possíveis do <b>${n(s.k)}</b> cobrem as casas destacadas. Elas já são dele, então nenhum outro número pode usá-las.`;
     if (s.type === 'block') return `Se o <b>${n(s.k)}</b> usasse o retângulo tracejado, o <b>${n(s.j)}</b> ficaria sem nenhum espaço. Então esse formato está descartado.`;
@@ -273,7 +274,8 @@
       hintFx = { k: s.k, cells: lastWhy && lastWhy.cells ? lastWhy.cells : lastWhy && lastWhy.cell != null ? [lastWhy.cell] : null };
       render();
       const pre = lastWhy ? `<p>Primeiro: ${explain(pz, lastWhy)}</p>` : '';
-      ctx.say(`${pre}<p>Agora o <b>${pz.clues[s.k].n}</b> destacado tem só um jeito de caber. Qual é?</p>`, [{ label: 'Mostrar', fn: () => { hist.push(rects.slice()); rects = rects.filter(Q => !overlap(Q, s.R)); rects.push(s.R); hintFx = null; render(); ctx.say(explain(pz, s)); ctx.save(); checkWin(); } }]);
+      const N = pz.clues[s.k].n;
+      ctx.say(`${pre}<p>Agora o <b>${N}</b> destacado tem só um jeito de caber. ${N === 1 ? 'Área 1: é a própria casa.' : `Área ${N}: os formatos são ${shapes(N).join(', ')}. Teste cada um em volta do número: só um não bate na borda, em outro número ou num retângulo fechado. Qual é?`}</p>`, [{ label: 'Mostrar', fn: () => { hist.push(rects.slice()); rects = rects.filter(Q => !overlap(Q, s.R)); rects.push(s.R); hintFx = null; render(); ctx.say(explain(pz, s)); ctx.save(); checkWin(); } }]);
     }
     render();
     return {
@@ -287,6 +289,12 @@
 
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g stroke="currentColor" stroke-width="3" fill="none"><rect x="2" y="2" width="36" height="36" rx="3" fill="var(--hl)" fill-opacity=".55"/><rect x="42" y="2" width="46" height="18" rx="3"/><rect x="42" y="24" width="46" height="14" rx="3" fill="currentColor" fill-opacity=".12"/><rect x="2" y="42" width="18" height="46" rx="3" fill="currentColor" fill-opacity=".12"/><rect x="24" y="42" width="64" height="46" rx="3"/></g><g font-size="11" font-weight="800" text-anchor="middle" fill="currentColor"><text x="20" y="24">4</text><text x="65" y="15">4</text><text x="11" y="68">3</text><text x="56" y="69">8</text></g></svg>';
 
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'O 3 de cima precisa de um retângulo de área 3 com ele dentro. Toque nas casas desse retângulo.', cols: 3, cells: ['3', '', '', '', '', '3'], pick: [0, 1, 2], mark: '■',
+      no: 'Área 3 com só 2 linhas de altura: o retângulo não cabe em pé (seriam 3 casas para baixo). Ele fica deitado, na linha de cima.',
+      ok: 'Área 3 = 1 × 3. A grade tem só 2 linhas, então ele é a linha de cima inteira, e o outro 3 fica com a de baixo.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({
     id: 'shikaku', name: 'Shikaku', tagline: 'Retângulos com a área de cada número.', win: 'Você vence quando a grade inteira está dividida em retângulos, cada um com um só número, igual à sua área.', accent: 'sk', thumb,
     tiers: TIERS, lessons: LESSONS, generate, play, _test: { solveLogic, generate }

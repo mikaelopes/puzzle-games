@@ -198,5 +198,11 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><rect x="6" y="10" width="22" height="22" rx="5"/><rect x="34" y="10" width="22" height="22" rx="5"/><rect x="62" y="10" width="22" height="22" rx="5"/><rect x="6" y="58" width="22" height="22" rx="5"/><rect x="34" y="58" width="22" height="22" rx="5"/><rect x="62" y="58" width="22" height="22" rx="5"/></g><rect x="31" y="33" width="28" height="24" rx="6" fill="currentColor"/><g font-size="14" font-weight="800" text-anchor="middle" fill="currentColor"><text x="17" y="26">S</text><text x="45" y="26">E</text><text x="73" y="26">T</text><text x="17" y="74">L</text><text x="45" y="74">R</text><text x="73" y="74">A</text></g><text x="45" y="50" font-size="15" font-weight="800" text-anchor="middle" fill="var(--paper)">E</text></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Letras do quadro: A, R, T, O, S, E e o <b>C</b> no meio. Qual palavra vale?', opts: ['TROCA', 'ROSA', 'CALOR', 'RATO'], ans: 0,
+      why: ['', 'ROSA não usa o C, a letra do meio.', 'CALOR tem L, que não está no quadro.', 'RATO não usa o C, a letra do meio.'],
+      ok: 'TROCA tem 5 letras (pelo menos 4), usa só letras do quadro e passa pelo C do meio.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'letras', answer: pz => [[pz.center, ...pz.outer].sort().join('')], ver: 3, name: 'Sete Letras', tagline: 'Quantas palavras cabem em sete letras?', win: 'Você vence quando cumpre as metas da fase: uma palavra longa, algumas médias e algumas curtas, quaisquer que sejam, sempre usando a letra do meio. Depois, finalize ou continue achando palavras bônus.', accent: 'lt', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, loadOk, wordsFor, points, assign, PANGRAMS, WORDS } });
 })();

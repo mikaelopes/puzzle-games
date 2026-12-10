@@ -219,12 +219,17 @@
       const score = i => Math.min(...runsAt(i).map(R => R.cells.filter(j => !vals[j]).length));
       const i = ready.sort((a, b) => score(a) - score(b))[0] ?? white.find(j => !vals[j]);
       const d = pz.sol[i];
+      // each run's arithmetic, step by step: what is placed, what the empty cells must add to, which sets do it
       const why = runsAt(i).map(R => {
-        const opts = bitsOf(R.cells.filter(j => j !== i).reduce((m, j) => m | cand[j], cand[i]));
-        return `a ${R.dir === 'h' ? 'linha' : 'coluna'} (${R.sum} em ${R.cells.length} casas) só aceita ${opts.join(', ')}`;
-      }).join('; ');
+        const put = R.cells.filter(j => vals[j]).map(j => vals[j]), have = put.reduce((x, y) => x + y, 0), rest = R.sum - have, free = R.cells.length - put.length;
+        const head = `<b>${R.dir === 'h' ? 'Linha' : 'Coluna'}:</b> soma ${R.sum} em ${R.cells.length} casas`;
+        const sub = put.length ? `; já tem ${put.length > 1 ? `${put.join(' + ')} = ` : ''}${have}, então ${free === 1 ? 'a casa vazia é' : `as ${free} vazias somam`} ${R.sum} − ${have} = ${rest}` : '';
+        if (free === 1) return `${head}${sub}.`;
+        const cs = combos(free, rest).filter(m => !put.some(x => m >> x & 1)).map(bitsOf), ok = [...new Set(cs.flat())].sort((x, y) => x - y);
+        return `${head}${sub}. ${cs.length <= 3 ? `${rest} em ${free} casas ${cs.length === 1 ? 'só dá' : 'dá'} ${cs.map(c => c.join(' + ')).join(' ou ')}` : `Há ${cs.length} combinações`}: esta casa pode ter ${ok.join(', ')}.`;
+      });
       hl = [i, ...runsAt(i).flatMap(R => R.cells)]; sel = i; render();
-      ctx.say(`<p>Olhe a casa destacada: ${why}. Somando o que já está na grade, só um número cabe nela. Qual?</p>`, [{ label: 'Preencher', fn: () => { sel = i; ctx.say(''); input(d); } }]);
+      ctx.say(`<p>Olhe a casa destacada.</p><p>${why.join('</p><p>')}</p><p>${why.length > 1 ? 'Cruzando as duas listas (e os números das faixas vizinhas), só um número serve. Qual?' : 'Só um número serve. Qual?'}</p>`, [{ label: 'Preencher', fn: () => { sel = i; ctx.say(''); input(d); } }]);
     }
     render();
     // the last few empty cells, when the sums decide all of them (offered as a free fill by js/app.js)
@@ -247,5 +252,17 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M31 3v84M59 3v84M3 31h84M3 59h84" stroke="currentColor" stroke-width="2"/><rect x="3" y="3" width="28" height="28" fill="currentColor"/><rect x="31" y="3" width="28" height="28" fill="currentColor" opacity=".85"/><rect x="3" y="31" width="28" height="28" fill="currentColor" opacity=".85"/><path d="M31 3l28 28M3 31l28 28" stroke="var(--paper)" stroke-width="2"/><g font-size="11" font-weight="800" fill="var(--paper)"><text x="35" y="54" transform="translate(0,-22)">4</text><text x="8" y="54">3</text></g><g font-size="18" font-weight="800" text-anchor="middle" fill="currentColor"><text x="45" y="52">1</text><text x="73" y="52">2</text><text x="45" y="80">3</text></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'A linha soma <b>3</b> em duas casas e a coluna soma <b>4</b> em duas casas. Que número vai na casa onde elas se cruzam?', opts: ['1', '2', '3', '4'], ans: 0,
+      why: ['', '2 serve na linha (1 + 2 = 3), mas na coluna 4 − 2 = 2 repetiria o 2.', '3 serve na coluna (1 + 3 = 4), mas na linha 3 − 3 = 0, e o menor número é 1.', '4 sozinho já passa da soma da linha, 3.'],
+      ok: 'Linha: 3 em duas casas só pode ser 1 + 2. Coluna: 4 em duas casas só pode ser 1 + 3 (2 + 2 repete). O número que está nas duas listas é o 1.' }],
+    ['combinacoes', 0, { ask: 'Uma faixa de 3 casas soma <b>23</b>. Quais números vão nela?', opts: ['6, 8 e 9', '7, 8 e 8', '5, 9 e 9', '7, 7 e 9'], ans: 0,
+      why: ['', 'Repete o 8: numa faixa os números não se repetem.', 'Repete o 9: numa faixa os números não se repetem.', 'Repete o 7: numa faixa os números não se repetem.'],
+      ok: 'A maior soma com 3 números diferentes é 7 + 8 + 9 = 24. Para dar 23, diminua 1 do menor: 6 + 8 + 9 = 23. É a única combinação.' }],
+    ['cruzar', 0, { ask: 'A linha soma <b>16</b> em duas casas e a coluna soma <b>23</b> em três casas. Que número vai na casa comum?', opts: ['9', '7', '8', '6'], ans: 0,
+      why: ['', '7 serve na linha (7 + 9 = 16), mas a coluna 23 só tem 6, 8 e 9.', '8 serve na coluna, mas na linha 16 − 8 = 8 repetiria o 8.', '6 serve na coluna, mas na linha 16 − 6 = 10, e o maior número é 9.'],
+      ok: 'Linha: 16 em duas casas só pode ser 7 + 9. Coluna: 23 em três casas só pode ser 6 + 8 + 9. O único número nas duas listas é o 9.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'kakuro', name: 'Kakuro', tagline: 'Somas cruzadas, sem repetir números.', win: 'Você vence quando cada faixa soma a sua pista, sem repetir números dentro dela.', accent: 'kk', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, propagate, startCand, solvedBy, combos } });
 })();

@@ -1,6 +1,6 @@
 // Engagement features end to end: daily streak, sharing a result, achievements, challenge links.
 import { test, expect } from '@playwright/test';
-import { watchErrors, solveWithHints, seedTut, unlock } from './helpers.mjs';
+import { watchErrors, solveWithHints, seedTut, unlock, solveDrill } from './helpers.mjs';
 
 const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return dayKey(d); };
@@ -47,7 +47,7 @@ test('achievements: earned on the first win, announced once, listed on the profi
   await expect(page.locator('.ach-band h2')).toContainText('0 de');
   // a new player's first win is the practice game of the first-time tutorial
   await page.goto('./#rainhas/fases'); await page.click('.lv[data-t="0"][data-l="0"]');
-  await page.click('#next'); await page.click('#next');
+  await solveDrill(page); await page.click('#next'); await page.click('#next');
   await page.waitForSelector('#hint');
   await solveWithHints(page, 'rainhas');
   await expect(page.locator('.modal .ach-new')).toContainText('Primeira página');

@@ -127,6 +127,18 @@ details.ach-band summary h2{margin:0}.ach-more{color:var(--acc);font-weight:700;
 .dots{display:flex;gap:6px;margin-bottom:10px}.dots i{width:28px;height:5px;border-radius:5px;background:var(--line)}.dots i.on{background:var(--acc)}
 .lbody{background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:clamp(16px,3vw,28px);font-size:17px}
 .lfig:empty{display:none}.lfig{margin-top:12px}
+/* lesson exercises (CDL.drill) */
+.ltry:empty{display:none}.drill{margin-top:16px;padding:14px;border:2px dashed var(--acc);border-radius:12px;background:color-mix(in srgb,var(--acc) 6%,var(--paper))}
+.dr-q{margin:0 0 10px}.dr-g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,48px));gap:4px;margin:6px 0}
+.dr-c{aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:700 18px/1 Archivo,sans-serif;padding:0;min-width:0}
+button.dr-c{cursor:pointer}button.dr-c:hover{border-color:var(--ink)}
+.dr-c.hl{outline:3px solid var(--acc);outline-offset:-3px}.dr-c.on{background:color-mix(in srgb,var(--good) 25%,var(--paper));border-color:var(--good)}.dr-c.end{border-color:var(--ink)}
+.dr-c.bad{background:color-mix(in srgb,var(--bad) 22%,var(--paper));border-color:var(--bad)}
+.dr-c.lit{background:#f6c445;color:#1b1b1b}.dr-c.blk{background:var(--ink);color:var(--paper)}.dr-c.mute{color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.dr-c.bad{animation:shake .3s}@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}}
+.dr-g.wide{grid-template-columns:repeat(var(--cols),minmax(0,1fr));max-width:520px}.dr-g.wide .dr-c{aspect-ratio:auto;min-height:48px;font-size:14px;padding:4px}
+.dr-o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.dr-o .btn:disabled{text-decoration:line-through}
+.dr-f{min-height:1.4em;margin:8px 0 0}.dr-f.good{color:var(--ink);border-left:4px solid var(--good);padding-left:10px}.dr-f.bad{border-left:4px solid var(--bad);padding-left:10px}
 .ex{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .ex-t{max-width:60ch}
 .legend{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}

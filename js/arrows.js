@@ -229,5 +229,11 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,75 15,45 40,45"/><polyline points="75,75 50,75" opacity=".45"/><polyline points="60,15 60,40" opacity=".45"/></g><g fill="currentColor"><polygon points="52,45 38,35 38,55"/><polygon points="38,75 52,65 52,85" opacity=".45"/><polygon points="60,52 50,38 70,38" opacity=".45"/></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Só uma destas setas consegue sair agora sem bater. Toque nela.', cols: 3, cells: ['→', '', '←', '', '↑', '', '↑', '', '←'], pick: [4], mark: '✓',
+      no: i => ({ 0: 'Seguindo a ponta para a direita, ela passa pela seta do canto direito: bateria.', 2: 'Para a esquerda, ela passa pela seta do canto esquerdo: bateria.', 6: 'Subindo, ela passa pela seta do canto de cima: bateria.', 8: 'Para a esquerda, ela passa pela seta do canto de baixo: bateria.' })[i] || 'Esta casa está vazia: toque numa seta.',
+      ok: 'A seta do meio aponta para cima, e a casa acima dela está vazia até a borda. As outras têm outra seta no caminho da ponta.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'setas', name: 'Setas', tagline: 'Solte as setas na ordem certa, sem bater.', win: 'Você vence quando todas as setas saem do tabuleiro antes de você perder todas as vidas.', accent: 'ar', thumb, tiers: TIERS, lessons: LESSONS, generate, play, ver: 3, _test: { generate, layers, free } });
 })();

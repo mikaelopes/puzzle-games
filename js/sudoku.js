@@ -418,6 +418,20 @@
   // thumbnail for the home screen card
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect width="90" height="90" fill="none" stroke="currentColor" stroke-width="3"/><path d="M30 0v90M60 0v90M0 30h90M0 60h90" stroke="currentColor" stroke-width="2"/><path d="M10 0v90M20 0v90M40 0v90M50 0v90M70 0v90M80 0v90M0 10h90M0 20h90M0 40h90M0 50h90M0 70h90M0 80h90" stroke="currentColor" stroke-width=".6" opacity=".5"/><g font-size="8" font-weight="700" text-anchor="middle" fill="currentColor"><text x="5" y="8">5</text><text x="25" y="18">3</text><text x="45" y="38">7</text><text x="75" y="28">9</text><text x="55" y="58">1</text><text x="15" y="68">8</text><text x="85" y="88">4</text><text x="65" y="78">2</text></g><rect x="40" y="40" width="10" height="10" fill="var(--hl)" opacity=".8"/></svg>';
 
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Esta linha tem 8 números. Qual falta?', cols: 9, cells: ['5', '3', { c: 'hl' }, '6', '7', '8', '9', '1', '2'], opts: ['1', '2', '3', '4', '5', '6', '7', '8', '9'], ans: 3,
+      why: ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => `O ${d} já está na linha.`),
+      ok: 'De 1 a 9, só o 4 não aparece na linha. Ele vai na casa vazia.' }],
+    ['hs', 0, { ask: 'Onde vai o 5 no quadrante da esquerda (destacado)? Toque na casa.', cols: 9,
+      cells: ['', '1', { v: '', s: 'margin-right:8px' }, '2', '', { v: '5', s: 'margin-right:8px' }, '', '', '', '', '', { v: '3', s: 'margin-right:8px' }, '', '', { v: '', s: 'margin-right:8px' }, '8', '5', '', '', '7', { v: '4', s: 'margin-right:8px' }, '', '', { v: '', s: 'margin-right:8px' }, '', '', ''],
+      hl: [0, 1, 2, 9, 10, 11, 18, 19, 20], pick: [18], mark: '5',
+      no: i => i % 9 > 2 ? 'Procure dentro do quadrante destacado, à esquerda.' : [1, 11, 19, 20].includes(i) ? 'Essa casa já tem número.' : i < 9 ? 'A linha 1 já tem um 5 (no quadrante do meio): o 5 não pode ficar nela de novo.' : 'A linha 2 já tem um 5 (no quadrante da direita): o 5 não pode ficar nela de novo.',
+      ok: 'As linhas 1 e 2 já têm 5. No quadrante, o 5 só cabe na linha 3, e nela a única casa vazia é a primeira.' }],
+    ['ns', 0, { ask: 'Na linha de uma casa vazia há 1, 2 e 3; na coluna, 5 e 6; no quadrante, 7, 8 e 9. Que número vai nela?', opts: ['1', '2', '3', '4', '5', '6', '7', '8', '9'], ans: 3,
+      why: ['O 1 está na linha.', 'O 2 está na linha.', 'O 3 está na linha.', '', 'O 5 está na coluna.', 'O 6 está na coluna.', 'O 7 está no quadrante.', 'O 8 está no quadrante.', 'O 9 está no quadrante.'],
+      ok: 'Linha, coluna e quadrante juntos já têm oito números: 1, 2, 3, 5, 6, 7, 8 e 9. Só sobra o 4.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({
     id: 'sudoku', name: 'Sudoku', tagline: 'Números de 1 a 9, sem repetir.', win: 'Você vence quando todas as casas estão preenchidas, sem repetir número em nenhuma linha, coluna ou quadrado 3×3.', accent: 'sd', thumb,
     tiers: TIERS, lessons: LESSONS, generate, play,

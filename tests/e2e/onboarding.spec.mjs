@@ -2,7 +2,7 @@
 // has not seen the tutorial of yet (new and existing players alike) goes through a short tutorial (rules, how to win, a guided practice game) first.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { watchErrors, solveWithHints, seedTut, unlock } from './helpers.mjs';
+import { watchErrors, solveWithHints, seedTut, unlock, solveDrill } from './helpers.mjs';
 
 const fresh = async page => { await page.goto('./'); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector('.gcard'); };
 const prog = page => page.evaluate(() => JSON.parse(localStorage.getItem('cdl:p') || '{}'));
@@ -42,6 +42,10 @@ test('a daily challenge in a new game goes through the tutorial, then into the c
   await expect(page.locator('.tut .brand')).toContainText('passo 1 de 3');
   await expect(page.locator('.tut h1')).toHaveText('Como jogar Rainhas');
   await expect(page.locator('.tut .lbody')).toContainText('rainha');
+  // the first step asks the player to do something before going on
+  await expect(page.locator('#next')).toBeDisabled();
+  await page.locator('.drill [data-i="6"]').click(); await expect(page.locator('.dr-f')).toContainText('mesma coluna');
+  await solveDrill(page); await expect(page.locator('.dr-f')).toContainText('colunas 4 e 5');
   await page.click('#next');
   await expect(page.locator('.tut h1')).toHaveText('Como vencer');
   await expect(page.locator('.win-box')).toContainText('Você vence quando');
@@ -81,7 +85,7 @@ test('"Já sei jogar" skips straight to where the player was going, once and for
 
 test('"Pular treino" leaves the practice game for the destination', async ({ page }) => {
   await fresh(page);
-  await page.goto('./#desafios'); await page.click('[data-daily="naval"]'); await page.click('#next'); await page.click('#next');
+  await page.goto('./#desafios'); await page.click('[data-daily="naval"]'); await solveDrill(page); await page.click('#next'); await page.click('#next');
   await expect(page.locator('.pt')).toHaveText('Treino · Iniciante 1');
   await page.getByRole('button', { name: 'Pular treino' }).click();
   await expect(page.locator('.pt')).toHaveText('Desafio do dia');
@@ -92,7 +96,7 @@ test('"Aprender a jogar" on the home screen ends on the game page', async ({ pag
   await fresh(page);
   await page.locator('[data-learn="luzes"]').click();
   await expect(page).toHaveURL(/#luzes$/);
-  await page.click('#next'); await page.click('#next');
+  await solveDrill(page); await page.click('#next'); await page.click('#next');
   await solveWithHints(page, 'luzes');
   await page.getByRole('button', { name: 'Ir para Interruptores' }).click();
   await expect(page.locator('.stats')).toContainText('Baú em 12 fases'); // the practice game does not count as a journey phase
@@ -111,7 +115,7 @@ test('a friend\'s challenge link teaches a newcomer first, then plays the same b
   await friend.goto('./' + url);
   await friend.getByRole('button', { name: 'Aceitar' }).click();
   await expect(friend.locator('.tut .brand')).toContainText('passo 1 de 3');
-  await friend.click('#next');
+  await solveDrill(friend); await friend.click('#next');
   await expect(friend.locator('.tut')).toContainText('o desafio do seu amigo');
   await friend.click('#next');
   await solveWithHints(friend, 'caminho');
@@ -135,7 +139,7 @@ test('players who already played see the tutorial once too, then carry on where 
   // once done, it never comes back, and the earlier results are still there
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ rainhas: { lv: { '0-0': { s: 3, t: 40 } }, ls: {}, dy: {} } })); });
   await page.goto('./#rainhas'); await page.reload();
-  await page.goto('./#desafios'); await page.click('[data-daily="rainhas"]'); await page.click('#next'); await page.click('#next');
+  await page.goto('./#desafios'); await page.click('[data-daily="rainhas"]'); await solveDrill(page); await page.click('#next'); await page.click('#next');
   await solveWithHints(page, 'rainhas');
   await page.getByRole('button', { name: 'Ir para o Desafio do dia' }).click();
   await expect(page.locator('.pt')).toHaveText('Desafio do dia');
@@ -167,7 +171,7 @@ for (const scheme of ['light', 'dark']) {
     };
     await fresh(page); await audit('home');
     await page.goto('./#desafios'); await page.click('[data-daily="kakuro"]'); await audit('step 1');
-    await page.click('#next'); await audit('step 2');
+    await solveDrill(page); await audit('exercise solved'); await page.click('#next'); await audit('step 2');
     await page.click('#next'); await page.waitForSelector('#coach'); await audit('practice with the coach mark');
     await ctx.close();
   });
@@ -178,7 +182,7 @@ for (const scheme of ['light', 'dark']) {
 test('a lesson stays open when the account brings progress', async ({ page }) => {
   await unlock(page, 'sudoku');
   await page.goto('./#sudoku/escola'); await page.reload(); await page.click('.lcard[data-ls="0"]'); await page.waitForSelector('.lesson');
-  while (await page.locator('#next').count()) await page.click('#next');
+  while (await page.locator('#next').count()) { if (await page.locator('#next').isDisabled()) await solveDrill(page); await page.click('#next'); }
   await page.click('#nextL'); await expect(page.locator('.lesson .brand')).toContainText('Lição 2');
   await page.evaluate(() => CDL.refresh());
   await expect(page.locator('.lesson .brand')).toContainText('Lição 2');

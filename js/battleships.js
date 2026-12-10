@@ -83,7 +83,7 @@
         const ships = cells.filter(i => st[i] === S).length, open = cells.filter(i => !st[i]);
         if (!open.length) continue;
         if (ships === want) { for (const i of open) if (set(i, W, `A ${what} pede ${want} parte${want === 1 ? '' : 's'} de navio e já tem todas: o resto é água.`)) changed = true; }
-        else if (ships + open.length === want) { for (const i of open) if (set(i, S, `A ${what} pede ${want} parte${want === 1 ? '' : 's'} de navio e só sobra${open.length === 1 ? '' : 'm'} ${open.length} casa${open.length === 1 ? '' : 's'} livre${open.length === 1 ? '' : 's'}: são navio.`)) changed = true; }
+        else if (ships + open.length === want) { for (const i of open) if (set(i, S, `A ${what} pede ${want} parte${want === 1 ? '' : 's'} de navio${ships ? ` e já tem ${ships}: faltam ${want} − ${ships} = ${want - ships}` : ''}. Sobra${open.length === 1 ? '' : 'm'} exatamente ${open.length} casa${open.length === 1 ? '' : 's'} livre${open.length === 1 ? '' : 's'}: ${open.length === 1 ? 'é navio' : 'todas são navio'}.`)) changed = true; }
       }
     }
   }
@@ -194,5 +194,13 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><rect x="10" y="12" width="50" height="16" rx="8"/><circle cx="72" cy="52" r="8"/><rect x="18" y="44" width="16" height="36" rx="8"/></g><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".55"><path d="M48 50q4-4 8 0t8 0"/><path d="M48 72q4-4 8 0t8 0"/><path d="M62 30q4-4 8 0t8 0"/></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'A casa escura é parte de um navio. Toque nas 4 casas que com certeza são água.', cols: 3, cells: ['', '', '', '', { v: '■', c: 'blk' }, '', '', '', ''], pick: [0, 2, 6, 8], mark: '~',
+      no: i => i === 4 ? 'Essa é a parte do navio.' : 'Ao lado (não na diagonal) o navio pode continuar: ainda não dá para saber se é água.',
+      ok: 'Navios nunca se encostam, nem na diagonal. Então as 4 diagonais de qualquer parte de navio são sempre água.' }],
+    ['pontas', 0, { ask: 'Esta linha pede <b>2</b> partes de navio e já tem 2. Toque nas casas que são água.', cols: 6, cells: [{ v: '■', c: 'blk' }, { v: '■', c: 'blk' }, '', '', '', ''], pick: [2, 3, 4, 5], mark: '~',
+      no: 'Essa já é parte de navio.', ok: 'O número da linha é 2 e as 2 partes já estão lá: 2 − 2 = 0 partes faltando. Todo o resto da linha é água.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'naval', name: 'Batalha Naval', tagline: 'Ache a frota pelas contagens das linhas.', win: 'Você vence quando encontra toda a frota, batendo as contagens de cada linha e coluna.', accent: 'nv', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, engine, solved, foundShips } });
 })();

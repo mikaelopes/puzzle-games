@@ -76,7 +76,9 @@
       const chase = x.find(i => i >= n && st[i - n]);
       const i = chase ?? x[0];
       hl = [i]; render();
-      const why = chase != null ? 'Toque logo abaixo de uma luz acesa: ela apaga sem mexer nas linhas de cima.' : `Faltam ${x.length} toque${x.length > 1 ? 's' : ''} para apagar tudo, e este é um deles.`;
+      const at = k => `linha ${((k / n) | 0) + 1}, coluna ${k % n + 1}`;
+      const why = chase != null ? `A luz da ${at(chase - n)} está acesa. Toque logo abaixo dela (${at(chase)}): o toque inverte a casa de cima, que apaga, e não mexe nas linhas acima dela. Depois continue descendo, linha por linha.`
+        : `Pelo cálculo do painel, a menor solução daqui tem ${x.length} toque${x.length > 1 ? 's' : ''}, e a ${at(i)} é um deles. A ordem dos toques não importa.`;
       ctx.say(`<p>${why}</p>`, [{ label: 'Tocar', fn: () => { ctx.say(''); tap(i); } }]);
     }
     render();
@@ -89,5 +91,14 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor">' + U.range(9).map(k => `<rect x="${11 + (k % 3) * 24}" y="${11 + ((k / 3) | 0) * 24}" width="20" height="20" rx="4" ${[1, 3, 4, 5, 7].includes(k) ? '' : 'opacity=".2"'}/>`).join('') + '</g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Apague as 5 luzes acesas com <b>um</b> toque.', cols: 3, cells: ['', { c: 'lit' }, '', { c: 'lit' }, { c: 'lit' }, { c: 'lit' }, '', { c: 'lit' }, ''], pick: [4], mark: '✓',
+      no: i => [0, 2, 6, 8].includes(i) ? 'Um canto inverte ele e 2 vizinhas: acenderia o canto e apagaria só 2 luzes.' : 'Esta casa inverte ela e 3 vizinhas: apagaria algumas luzes e acenderia cantos.',
+      ok: 'O centro inverte ele e as 4 vizinhas: exatamente as 5 luzes acesas. Um toque apaga tudo.' }],
+    ['perseguir', 0, { ask: 'Pelo método de perseguir, há uma luz acesa na linha 1. Toque onde vai o próximo toque.', cols: 3, cells: ['', { c: 'lit' }, '', '', '', '', '', '', ''], pick: [4], mark: '✓',
+      no: i => i === 1 ? 'Tocar na própria luz apagaria ela, mas acenderia as vizinhas da linha 1. No método, o toque vai logo abaixo.' : 'No método, o toque vai na casa logo abaixo da luz acesa.',
+      ok: 'Tocar logo abaixo apaga a luz de cima sem mexer no resto da linha 1. O que acende fica nas linhas de baixo, e você continua descendo.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'luzes', name: 'Interruptores', tagline: 'Cada toque inverte a cruz. Apague tudo.', win: 'Você vence quando todas as luzes do painel estão apagadas.', accent: 'lz', ver: 2, thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, solve, press } });
 })();

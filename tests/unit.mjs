@@ -9,6 +9,28 @@ const require_ = createRequire(import.meta.url);
 const CDL = loadCDL();
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
 
+// ---------- lesson exercises ----------
+ok('every game has an exercise in its tutorial page, and every exercise can be solved', () => {
+  for (const id of CDL.order) {
+    const g = CDL.games[id];
+    assert.ok(g.lessons[0].pages[0].try, `${id}: the tutorial page has an exercise`);
+    for (const L of g.lessons) for (const p of L.pages) {
+      const x = p.try; if (!x) continue;
+      const where = `${id}/${L.id}`, N = (x.cells || []).length, cols = x.cols || N;
+      assert.ok(x.ask && x.ok, `${where}: task and explanation`);
+      assert.equal([!!x.pick, !!x.walk, !!x.opts].filter(Boolean).length, 1, `${where}: one kind of task`);
+      if (x.cells) assert.equal(N % cols, 0, `${where}: full rows`);
+      if (x.pick) { assert.ok(x.pick.length && x.pick.every(i => Number.isInteger(i) && i >= 0 && i < N), `${where}: picks on the board`); assert.ok(x.no, `${where}: says why a wrong cell is wrong`); }
+      if (x.opts) { assert.ok(x.ans >= 0 && x.ans < x.opts.length, `${where}: answer among the options`); assert.ok(x.opts.every((_, k) => k === x.ans || (x.why || [])[k]), `${where}: every wrong option explained`); }
+      if (x.walk) {
+        const s = x.walk.sol, near = (a, b) => Math.abs(Math.floor(a / cols) - Math.floor(b / cols)) + Math.abs(a % cols - b % cols) === 1;
+        assert.equal(new Set(s).size, N, `${where}: the path visits every cell once`);
+        assert.ok(s.every((c, k) => !k || near(s[k - 1], c)), `${where}: the path moves to a neighbour each step`);
+      }
+    }
+  }
+});
+
 // ---------- progress merge ----------
 // results cross the VM boundary as plain data, so they compare by value with objects made here
 const J = x => JSON.parse(JSON.stringify(x));

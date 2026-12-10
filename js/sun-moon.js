@@ -44,7 +44,7 @@
     }
     if (max < 2) return null;
     for (const l of L) for (const v of [1, 2]) {
-      const c = l.cells; if (c.filter(i => g[i] === v).length === n / 2 && c.some(i => !g[i])) return { lvl: 2, set: c.filter(i => !g[i]).map(i => [i, OPP(v)]), cells: c, txt: `A ${l.name} já tem ${n / 2} ${PL[v]}, a metade. O resto só pode ser ${NAME[OPP(v)]}.` };
+      const c = l.cells; if (c.filter(i => g[i] === v).length === n / 2 && c.some(i => !g[i])) return { lvl: 2, set: c.filter(i => !g[i]).map(i => [i, OPP(v)]), cells: c, txt: `A ${l.name} tem ${n} casas: ${n / 2} ${PL[v]} e ${n / 2} ${PL[OPP(v)]}. Ela já tem os ${n / 2} ${PL[v]}, então as casas vazias só podem ser ${NAME[OPP(v)]}.` };
     }
     if (max < 3) return null;
     for (const l of L) {
@@ -172,5 +172,13 @@
     };
   }
   const thumb = `<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M45 3v84M3 45h84" stroke="currentColor" stroke-width="2"/><g fill="currentColor" stroke="currentColor"><circle cx="24" cy="24" r="8"/><g stroke-width="3" stroke-linecap="round"><path d="M24 8v4M24 36v4M8 24h4M36 24h4"/></g><path d="M71 52a13 13 0 1 0 8 20a11 11 0 0 1-8-20z" stroke="none"/></g><text x="45" y="30" font-size="14" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">×</text></svg>`;
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Toque na casa vazia que com certeza é lua.', cols: 6, cells: ['☀', '☀', '', '', '', '☾'], pick: [2], mark: '☾',
+      no: i => i < 2 || i === 5 ? 'Essa casa já está preenchida.' : 'Esta casa ainda pode ser sol ou lua.',
+      ok: 'Dois sóis lado a lado: a casa seguinte não pode ser sol, senão ficam três seguidos. Então ela é lua.' }],
+    ['contagem', 0, { ask: 'Linha de 6 casas. Toque nas casas vazias que são lua.', cols: 6, cells: ['☀', '☾', '☀', '', '☀', ''], pick: [3, 5], mark: '☾',
+      no: 'Essa casa já está preenchida.', ok: 'Numa linha de 6 há 3 sóis e 3 luas. Já tem 3 sóis (casas 1, 3 e 5): 6 − 3 = 3 luas, e as duas vazias completam as luas.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'sollua', name: 'Sol e Lua', tagline: 'Metade de cada, sem três iguais seguidos.', win: 'Você vence quando a grade está cheia, com sóis e luas na mesma quantidade em cada linha e coluna e nunca três iguais seguidos.', accent: 'sl', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, logic } });
 })();

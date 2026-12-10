@@ -41,6 +41,7 @@
       return { cells, op, target };
     });
   }
+  const OPW = { '+': ' + ', '*': ' × ', '-': ' − ', '/': ' ÷ ', '=': '' }; // how a way of making a cage is written in hints
   const fits = (c, v) => c.op === '=' ? v[0] === c.target : c.op === '+' ? v.reduce((a, b) => a + b) === c.target : c.op === '*' ? v.reduce((a, b) => a * b) === c.target : c.op === '-' ? Math.abs(v[0] - v[1]) === c.target : Math.max(...v) === c.target * Math.min(...v);
 
   // ---------- logic ----------
@@ -53,7 +54,7 @@
       if (stop || (cand[i] & m) === cand[i]) return false;
       const was = popcnt(cand[i]); cand[i] &= m;
       if (!cand[i]) { stop = true; return false; }
-      if (was > 1 && popcnt(cand[i]) === 1 && onSingle && onSingle(i, bitsOf(cand[i])[0], why)) stop = true;
+      if (was > 1 && popcnt(cand[i]) === 1 && onSingle && onSingle(i, bitsOf(cand[i])[0], typeof why === 'function' ? why(bitsOf(cand[i])[0]) : why)) stop = true;
       return true;
     };
     for (let changed = true; changed && !stop;) {
@@ -61,9 +62,9 @@
       // cages: keep only the digits that appear in some way of making the target
       for (const c of pz.cages) {
         if (stop) break;
-        const allow = c.cells.map(() => 0), v = [];
+        const allow = c.cells.map(() => 0), v = [], ways = new Set();
         const dfs = k => {
-          if (k === c.cells.length) { if (fits(c, v)) v.forEach((d, j) => allow[j] |= 1 << d); return; }
+          if (k === c.cells.length) { if (fits(c, v)) { v.forEach((d, j) => allow[j] |= 1 << d); ways.add(v.slice().sort((a, b) => b - a).join(OPW[c.op])); } return; }
           const i = c.cells[k];
           for (const d of bitsOf(cand[i])) {
             if (c.cells.slice(0, k).some((j, q) => v[q] === d && ((j / n | 0) === (i / n | 0) || j % n === i % n))) continue;
@@ -71,12 +72,12 @@
           }
         };
         dfs(0);
-        c.cells.forEach((i, j) => { if (narrow(i, allow[j], c.op === '=' ? `A gaiola de uma casa só já diz o número: ${c.target}.` : `A gaiola ${c.target}${SYM[c.op]} só fecha a conta com ${bitsOf(allow[j]).join(' ou ')} nesta casa.`)) changed = true; });
+        c.cells.forEach((i, j) => { if (narrow(i, allow[j], c.op === '=' ? `A gaiola de uma casa só já diz o número: ${c.target}.` : `A gaiola ${c.target}${SYM[c.op]} só fecha a conta com ${[...ways].slice(0, 4).map(w => `${w} = ${c.target}`).join(' ou ')}${ways.size > 4 ? ' (entre outras)' : ''}. Com o que cabe em cada casa dela, esta fica com ${bitsOf(allow[j]).join(' ou ')}.`)) changed = true; });
       }
       for (const [cells, what] of lines) {
         if (stop) break;
         // a decided number leaves the rest of the line
-        for (const i of cells) if (popcnt(cand[i]) === 1) for (const j of cells) if (j !== i && narrow(j, ~cand[i], `A ${what} já tem o ${bitsOf(cand[i])[0]}, então esta casa fica com o que sobra.`)) changed = true;
+        for (const i of cells) if (popcnt(cand[i]) === 1) for (const j of cells) if (j !== i && narrow(j, ~cand[i], d => { const has = cells.filter(k => k !== j && popcnt(cand[k]) === 1).map(k => bitsOf(cand[k])[0]).sort((a, b) => a - b); return `A ${what} já tem ${has.length > 1 ? has.slice(0, -1).join(', ') + ' e ' + has[has.length - 1] : 'o ' + has[0]}. Tirando esses, e o que a gaiola permite, esta casa só pode ser ${d}.`; })) changed = true;
         // a number with a single place left in the line goes there
         for (let d = 1; d <= n && !stop; d++) {
           const at = cells.filter(i => cand[i] >> d & 1);
@@ -204,5 +205,17 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M31 3v84M59 3v84M3 31h84M3 59h84" stroke="currentColor" stroke-width="1" opacity=".4"/><path d="M59 3v28H3M31 31v56M59 31v56" stroke="currentColor" stroke-width="4" fill="none"/><g font-weight="800" fill="currentColor"><text x="7" y="15" font-size="10">5+</text><text x="35" y="43" font-size="10">6×</text><text x="63" y="15" font-size="10">2÷</text><g font-size="18" text-anchor="middle"><text x="17" y="24">2</text><text x="45" y="24">3</text><text x="73" y="24">1</text><text x="45" y="52">1</text><text x="73" y="80">3</text></g></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Numa grade 3×3 (números de 1 a 3), uma gaiola de duas casas tem a pista <b>6×</b>. Quais números vão nela?', opts: ['2 e 3', '1 e 6', '3 e 3', '1 e 3'], ans: 0,
+      why: ['', 'O 6 não existe numa grade 3×3: os números vão de 1 a 3.', '3 × 3 = 9, e não 6.', '1 × 3 = 3, e não 6.'],
+      ok: '6× quer dizer que os números multiplicados dão 6. De 1 a 3, só 2 × 3 = 6.' }],
+    ['operacoes', 0, { ask: 'Numa grade 6×6, uma gaiola de duas casas pede <b>5−</b>. Quais números vão nela?', opts: ['1 e 6', '2 e 7', '0 e 5', '3 e 8'], ans: 0,
+      why: ['', 'O 7 não existe numa grade 6×6.', 'O 0 não existe: os números começam no 1.', 'O 8 não existe numa grade 6×6.'],
+      ok: 'Diferença 5: o maior menos o menor dá 5. Com números de 1 a 6, só 6 − 1 = 5.' }],
+    ['eliminar', 0, { ask: 'Numa grade 6×6, toda linha soma 1 + 2 + 3 + 4 + 5 + 6 = <b>21</b>. Cinco casas de uma linha já somam 17. Quanto vale a casa que falta?', opts: ['4', '3', '5', '6'], ans: 0,
+      why: ['', '17 + 3 = 20, falta 1 para 21.', '17 + 5 = 22, passa de 21.', '17 + 6 = 23, passa de 21.'],
+      ok: '21 − 17 = 4.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'contas', name: 'Contas', tagline: 'Linhas sem repetir e gaiolas que fecham a conta.', win: 'Você vence quando a grade está cheia, sem repetir números nas linhas e colunas, e toda gaiola fecha a conta.', accent: 'ct', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, propagate, fullCand, solvedBy, fits } });
 })();

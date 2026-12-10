@@ -74,8 +74,8 @@
         const cap = runs.reduce((a, R) => a + Math.ceil(R.length / 2), 0);
         if (tents + cap !== want) continue;
         for (const R of runs) {
-          if (R.length % 2) R.forEach((i, k) => { if (set(i, k % 2 ? G : T, `A ${what} precisa de todas as barracas que cabem nas casas livres; num trecho de ${R.length} casa${R.length > 1 ? 's' : ''} elas ficam alternadas, começando pela ponta.`)) changed = true; });
-          else if (R.length === 2) for (const c of nb8(R[0]).filter(c => !R.includes(c) && nb8(R[1]).includes(c))) if (set(c, G, `A ${what} precisa de uma barraca em cada par de casas livres, e as duas casas do par encostam na destacada: ali é grama.`)) changed = true;
+          if (R.length % 2) R.forEach((i, k) => { if (set(i, k % 2 ? G : T, `A ${what} pede ${want} barraca${want === 1 ? '' : 's'}${tents ? ` e já tem ${tents}: faltam ${want} − ${tents} = ${want - tents}` : ''}. Nos trechos livres cabem no máximo ${runs.map(R => Math.ceil(R.length / 2)).join(' + ')} = ${cap} (num trecho de L casas cabem L ÷ 2, arredondando para cima). É exatamente o que falta, então cada trecho fica cheio: num trecho de ${R.length} casa${R.length > 1 ? 's' : ''}, barracas alternadas a partir da ponta.`)) changed = true; });
+          else if (R.length === 2) for (const c of nb8(R[0]).filter(c => !R.includes(c) && nb8(R[1]).includes(c))) if (set(c, G, `A ${what} pede ${want - tents} barraca${want - tents === 1 ? '' : 's'} a mais, e os trechos livres comportam no máximo ${cap}: cada par de casas livres tem uma barraca. A casa destacada encosta nas duas casas do par, então encostaria na barraca de qualquer jeito: é grama.`)) changed = true;
         }
       }
     }
@@ -172,5 +172,13 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><path d="M26 12 12 36h7l-9 13h32l-9-13h7z"/><rect x="24" y="48" width="4" height="10"/><path d="M62 40 44 76h36z" opacity=".9"/></g><path d="M62 56l-6 20h12z" fill="var(--paper,#fff)"/></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Toque em todas as casas onde a barraca desta árvore PODE ficar.', cols: 3, cells: ['', '', '', '', '🌳', '', '', '', ''], pick: [1, 3, 5, 7], mark: '⛺',
+      no: i => i === 4 ? 'Essa é a árvore.' : 'Diagonal não conta: a barraca encosta na árvore pelo lado.',
+      ok: 'Em cima, embaixo, à esquerda ou à direita. A barraca vai em uma dessas 4 casas; as outras pistas dizem qual.' }],
+    ['vizinhas', 0, { ask: 'A linha 2 tem o número <b>0</b>. Toque nas casas dela que são grama.', cols: 4, cells: ['', '🌳', '', '', '', '', '', '', '', '', '🌳', ''], hl: [4, 5, 6, 7], pick: [4, 5, 6, 7], mark: '·',
+      no: 'Procure só na linha 2.', ok: 'O número 0 quer dizer nenhuma barraca na linha: as 4 casas são grama, mesmo as que encostam numa árvore.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'barracas', name: 'Barracas', tagline: 'Uma barraca ao lado de cada árvore.', win: 'Você vence quando cada árvore tem a sua barraca, sem barracas encostadas e com as contagens certas.', accent: 'bk', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, engine, solved } });
 })();

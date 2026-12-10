@@ -48,13 +48,13 @@
     }
     const name = c => `o ${F.num[c.i]} (${F.where(c.i)})`;
     for (const c of C) {
-      if (c.need === 0) return { lvl: 1, safe: c.unk, mine: [], cells: [c.i, ...c.unk], txt: `${cap(name(c))} já tem todas as suas minas marcadas: as outras casas fechadas em volta dele são seguras.` };
-      if (c.need === c.unk.length) return { lvl: 1, safe: [], mine: c.unk, cells: [c.i, ...c.unk], txt: `${cap(name(c))} precisa de mais ${minas(c.need)} e só tem ${casas(c.unk.length)} fechada${c.unk.length === 1 ? '' : 's'} em volta: ${c.unk.length === 1 ? 'ela é mina' : 'todas são minas'}.` };
+      if (c.need === 0) return { lvl: 1, safe: c.unk, mine: [], cells: [c.i, ...c.unk], txt: `${cap(name(c))} pede ${minas(F.num[c.i])} e já tem ${F.num[c.i]} marcada${F.num[c.i] === 1 ? '' : 's'} em volta: ${F.num[c.i]} − ${F.num[c.i]} = 0 faltando. ${c.unk.length === 1 ? 'A outra casa fechada em volta dele é segura' : `As outras ${c.unk.length} casas fechadas em volta dele são seguras`}.` };
+      if (c.need === c.unk.length) return { lvl: 1, safe: [], mine: c.unk, cells: [c.i, ...c.unk], txt: `${cap(name(c))} pede ${minas(F.num[c.i])}${F.num[c.i] > c.need ? `; já tem ${F.num[c.i] - c.need} marcada${F.num[c.i] - c.need === 1 ? '' : 's'}, então faltam ${F.num[c.i]} − ${F.num[c.i] - c.need} = ${c.need}` : ''}. Em volta dele há exatamente ${casas(c.unk.length)} fechada${c.unk.length === 1 ? '' : 's'}: ${c.need} mina${c.need === 1 ? '' : 's'} para ${c.unk.length} casa${c.unk.length === 1 ? '' : 's'}, ${c.unk.length === 1 ? 'ela é mina' : 'todas são minas'}.` };
     }
     // the mine counter: once every mine is marked, the rest is safe (and the other way round)
     const left = F.N - open.reduce((a, v) => a + v, 0) - flag.reduce((a, v) => a + v, 0), toFlag = F.mineCount - flag.reduce((a, v) => a + v, 0);
-    if (left && toFlag === 0) { const s = U.range(F.N).filter(j => !open[j] && !flag[j]); return { lvl: 1, safe: s, mine: [], cells: s, txt: 'Todas as minas do campo já estão marcadas: o contador mostra 0. As casas fechadas que sobraram são seguras.' }; }
-    if (left && toFlag === left) { const s = U.range(F.N).filter(j => !open[j] && !flag[j]); return { lvl: 1, safe: [], mine: s, cells: s, txt: `Faltam ${minas(toFlag)} e restam exatamente ${casas(left)} fechadas: todas são minas.` }; }
+    if (left && toFlag === 0) { const s = U.range(F.N).filter(j => !open[j] && !flag[j]); return { lvl: 1, safe: s, mine: [], cells: s, txt: `O campo tem ${minas(F.mineCount)}, e todas já estão marcadas: ${F.mineCount} − ${F.mineCount} = 0 faltando. As casas fechadas que sobraram são seguras.` }; }
+    if (left && toFlag === left) { const s = U.range(F.N).filter(j => !open[j] && !flag[j]); return { lvl: 1, safe: [], mine: s, cells: s, txt: `O contador diz que faltam ${minas(toFlag)}, e restam exatamente ${casas(left)} fechadas: uma mina para cada casa. Todas são minas.` }; }
     if (max < 2) return null;
     // two numbers that share closed cells
     for (const a of C) for (const b of C) {
@@ -62,8 +62,8 @@
       const common = b.unk.filter(j => a.unk.includes(j)); if (!common.length) continue;
       const onlyA = a.unk.length - common.length, onlyB = b.unk.filter(j => !a.unk.includes(j)); if (!onlyB.length) continue;
       const lo = Math.max(0, a.need - onlyA), hi = Math.min(common.length, a.need);
-      if (b.need === lo && lo > 0) return { lvl: 2, safe: onlyB, mine: [], cells: [a.i, b.i, ...onlyB], txt: `Compare ${name(a)} com ${name(b)}. Das casas fechadas em volta do primeiro, as que ele divide com o segundo têm pelo menos ${minas(lo)}, e é tudo o que falta para o segundo. As outras casas fechadas do segundo são seguras.` };
-      if (b.need - hi === onlyB.length) return { lvl: 2, safe: [], mine: onlyB, cells: [a.i, b.i, ...onlyB], txt: `Compare ${name(a)} com ${name(b)}. As casas que eles dividem têm no máximo ${minas(hi)}, por causa do primeiro. Para o segundo chegar às ${minas(b.need)} que faltam, as outras casas fechadas dele precisam ser minas.` };
+      if (b.need === lo && lo > 0) return { lvl: 2, safe: onlyB, mine: [], cells: [a.i, b.i, ...onlyB], txt: `Compare ${name(a)} com ${name(b)}. O primeiro precisa de ${minas(a.need)}, e fora das casas que divide com o segundo só tem ${casas(onlyA)} fechada${onlyA === 1 ? '' : 's'}: então nas casas comuns há pelo menos ${a.need} − ${onlyA} = ${minas(lo)}. O segundo precisa de exatamente ${minas(b.need)}, que já estão nas casas comuns. As outras casas fechadas do segundo são seguras.` };
+      if (b.need - hi === onlyB.length) return { lvl: 2, safe: [], mine: onlyB, cells: [a.i, b.i, ...onlyB], txt: `Compare ${name(a)} com ${name(b)}. Nas casas que eles dividem cabem no máximo ${minas(hi)}, porque o primeiro só precisa de ${a.need}. O segundo precisa de ${b.need}: ${b.need} − ${hi} = ${onlyB.length} têm de estar nas casas que são só dele, e elas são exatamente ${onlyB.length}. Todas são minas.` };
     }
     if (max < 3) return null;
     // try every way to place mines around one number and its neighbours: cells that never change are decided
@@ -231,5 +231,16 @@
     };
   }
   const thumb = `<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M31 3v84M59 3v84M3 31h84M3 59h84" stroke="currentColor" stroke-width="2"/><rect x="59" y="3" width="28" height="28" fill="currentColor" opacity=".25"/><rect x="3" y="59" width="56" height="28" fill="currentColor" opacity=".25"/><text x="17" y="24" font-size="18" font-weight="800" text-anchor="middle" fill="currentColor">1</text><text x="45" y="24" font-size="18" font-weight="800" text-anchor="middle" fill="currentColor">2</text><text x="73" y="52" font-size="18" font-weight="800" text-anchor="middle" fill="currentColor">1</text><path d="M68 64v18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M69 64l12 5-12 5z" fill="currentColor"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M45 33v24M33 45h24M37 37l16 16M53 37L37 53"/></g><circle cx="45" cy="45" r="7" fill="currentColor"/></svg>`;
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'As casas escuras estão fechadas. Toque na casa que com certeza é mina.', cols: 3, cells: [{ c: 'blk' }, '1', { v: '·', c: 'mute' }, '1', '1', { v: '·', c: 'mute' }, { v: '·', c: 'mute' }, { v: '·', c: 'mute' }, { v: '·', c: 'mute' }], pick: [0], mark: '🚩',
+      no: 'Essa casa já está aberta: só a casa escura está fechada.', ok: 'Cada 1 tem só uma casa fechada em volta: a do canto. Um número 1 com uma casa fechada: ela é a mina.' }],
+    ['contagem', 0, { ask: 'O contador diz que faltam <b>2</b> minas, e sobram exatamente 2 casas fechadas no campo. O que elas são?', opts: ['As duas são minas', 'As duas são seguras', 'Não dá para saber'], ans: 0,
+      why: ['', 'Se fossem seguras, onde estariam as 2 minas que faltam?', 'Dá sim: 2 minas para 2 casas.'],
+      ok: '2 minas faltando ÷ 2 casas fechadas: cada casa tem uma mina. Marque as duas.' }],
+    ['pares', 0, { ask: 'As 3 casas de cima estão fechadas. Toque nas que são minas.', cols: 3, cells: [{ c: 'blk' }, { c: 'blk' }, { c: 'blk' }, '1', '2', '1', { v: '·', c: 'mute' }, { v: '·', c: 'mute' }, { v: '·', c: 'mute' }], pick: [0, 2], mark: '🚩',
+      no: i => i === 1 ? 'Se esta fosse mina, os dois 1 já teriam a sua, e o 2 ficaria com uma só. Não fecha a conta.' : 'Essa casa já está aberta.',
+      ok: 'O 2 precisa de 2 minas nas 3 casas de cima. Se a do meio fosse mina, os dois 1 estariam completos e não caberia a segunda mina do 2. Então as minas são as duas pontas: 1 para cada 1, e 2 para o 2.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'minado', name: 'Campo Minado', tagline: 'Abra o campo sem pisar em mina, e sem chutar.', win: 'Você vence quando abre todas as casas sem mina; abrir uma mina encerra a partida.', accent: 'mn', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, logic, field, step } });
 })();

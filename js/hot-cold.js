@@ -168,5 +168,14 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="38" y="8" width="14" height="56" rx="7" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="45" cy="70" r="13" fill="currentColor"/><rect x="42" y="30" width="6" height="36" fill="currentColor"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M58 20h8M58 32h8M58 44h8"/></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'A palavra secreta é <b>CACHECOL</b>. Qual palpite fica mais quente (mais perto do 1)?', opts: ['LUVA', 'CAMISA', 'PRAIA', 'SANDÁLIA'], ans: 0,
+      why: ['', 'CAMISA é roupa, mas não é de frio: fica morna.', 'PRAIA lembra calor, o contrário de cachecol: fica fria.', 'SANDÁLIA é de calor: fica fria.'],
+      ok: 'Quente quer dizer sentido parecido. CACHECOL e LUVA são de frio e se usam no corpo: ficam bem perto.' }],
+    ['estrategia', 0, { ask: 'Tema Roupa. Seus palpites ficaram assim: SAPATO na posição 25, CAMISA na 340, CHAPÉU na 410. Onde procurar agora?', opts: ['Coisas de pé, como BOTA e MEIA', 'Coisas de cabeça, como BONÉ', 'Coisas de cima, como REGATA'], ans: 0,
+      why: ['', 'CHAPÉU (cabeça) ficou na 410: bem longe.', 'CAMISA (parte de cima) ficou na 340: longe.'],
+      ok: 'Quanto menor a posição, mais perto. 25 está muito mais perto do 1 que 340 e 410: a palavra secreta deve ser de pé (BOTA, MEIA, TÊNIS…).' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'quentefrio', answer: pz => [pz.secret], name: 'Quente ou Frio', tagline: 'Ache a palavra secreta pelo termômetro.', win: 'Você vence quando acerta a palavra secreta, a número 1 do termômetro.', accent: 'qf', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, ranks, lookup, WORDS, V, sim } });
 })();

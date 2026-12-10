@@ -46,3 +46,11 @@ export async function seedTut(page, ids) {
     localStorage.setItem('cdl:p', JSON.stringify(P));
   }, ids);
 }
+// do the exercise on the open lesson or tutorial page (CDL.drill) the way a player who knows the answer would
+export async function solveDrill(page) {
+  await page.waitForSelector('.drill');
+  await page.evaluate(() => {
+    const d = document.querySelector('.drill'), x = d.spec, tap = i => d.querySelector(`[data-i="${i}"]`).click();
+    if (x.pick) x.pick.forEach(tap); else if (x.walk) x.walk.sol.slice(1).forEach(tap); else d.querySelector(`[data-o="${x.ans}"]`).click();
+  });
+}

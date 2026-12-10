@@ -112,5 +112,16 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g font-weight="800" text-anchor="middle" fill="currentColor"><text x="20" y="36" font-size="20">A</text><text x="45" y="36" font-size="20">?</text><text x="70" y="36" font-size="20">O</text><text x="20" y="68" font-size="14" opacity=".55">K</text><text x="45" y="68" font-size="14" opacity=".55">T</text><text x="70" y="68" font-size="14" opacity=".55">B</text></g><g stroke="currentColor" stroke-width="3"><path d="M10 44h20M35 44h20M60 44h20"/></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Você descobriu que o código <b>R</b> vale <b>A</b>. Toque em todas as casas que viram A.', cols: 5, cells: ['R', 'O', 'P', 'R', 'Z'], pick: [0, 3], mark: 'A',
+      no: 'Esta casa tem outro código, então é outra letra.', ok: 'Cada código é sempre a mesma letra: os dois R viram A. Quando você digita, o jogo preenche todas as casas com aquele código de uma vez.' }],
+    ['curtas', 0, { ask: 'Uma palavra codificada de 3 letras aparece duas vezes no ditado. Qual é a aposta mais provável?', opts: ['QUE', 'SOL', 'AVE', 'RIO'], ans: 0,
+      why: ['', 'SOL é possível, mas raro em ditados. QUE e NAO aparecem muito mais.', 'AVE é rara em ditados. QUE e NAO aparecem muito mais.', 'RIO é raro em ditados. QUE e NAO aparecem muito mais.'],
+      ok: 'QUE e NAO são as palavras de 3 letras que mais se repetem nos ditados. Teste QUE primeiro: se o Q e o U não baterem com o resto, troque por NAO.' }],
+    ['frequencia', 0, { ask: 'No ditado, o código K aparece 9 vezes, mais que qualquer outro. Que letra ele deve ser?', opts: ['A, E ou O', 'Z', 'X', 'Q'], ans: 0,
+      why: ['', 'Z é uma das letras mais raras do português.', 'X é raro: aparece poucas vezes numa frase.', 'Q quase só aparece antes de U (QUE, QUEM).'],
+      ok: 'As letras mais comuns em português são A, E e O, nessa ordem. O código que mais aparece quase sempre é uma delas.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'criptograma', answer: pz => [pz.text], name: 'Criptograma', tagline: 'Decifre o ditado letra por letra.', win: 'Você vence quando decifra todas as letras e o ditado aparece inteiro.', accent: 'cp', ver: 2, thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, PROVERBS, letters } });
 })();

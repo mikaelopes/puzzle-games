@@ -41,7 +41,7 @@
   function step(n, reg, st, G) {
     const done = new Set(st.queens.map(i => reg[i]));
     const open = G.filter(g => !g.cells.some(i => st.queens.includes(i)));
-    for (const g of open) { const av = g.cells.filter(i => st.cand.has(i)); if (!av.length) return { t: 'dead' }; if (av.length === 1) return { t: 'single', i: av[0], g, txt: `Só sobrou uma casa possível em ${gname(g)}.` }; }
+    for (const g of open) { const av = g.cells.filter(i => st.cand.has(i)); if (!av.length) return { t: 'dead' }; if (av.length === 1) return { t: 'single', i: av[0], g, txt: g.cells.length === 1 ? 'Esta região tem uma casa só: a rainha dela vai nela.' : `${g.kind === 'region' ? 'Nesta região' : `Na ${AX[g.kind]} ${g.k + 1}`} há ${g.cells.length} casas, e ${g.cells.length - 1} delas já estão riscadas ou atacadas por uma rainha (mesma linha, coluna ou região, ou encostadas). Só sobrou uma: a rainha vai nela.` }; }
     // k regions confined to k rows (or columns)
     const openR = open.filter(g => g.kind === 'region');
     for (const ax of ['row', 'col']) {
@@ -205,5 +205,14 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><rect x="3" y="3" width="84" height="84" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M3 45h42V3M45 45v42M45 62h42" fill="none" stroke="currentColor" stroke-width="3"/><rect x="3" y="3" width="42" height="42" fill="var(--hl)" opacity=".5"/><g fill="currentColor"><path d="M14 36 L11 15 L20 23 L24 11 L28 23 L37 15 L34 36Z"/><path d="M58 80 L55 66 L62 71 L66 62 L70 71 L77 66 L74 80Z" opacity=".6"/></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Há uma rainha na linha 1. Na linha 2 (destacada), toque nas casas onde ainda pode ficar uma rainha.', cols: 5, cells: ['', '♛', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''], hl: [5, 6, 7, 8, 9], pick: [8, 9], mark: '✓',
+      no: i => i === 1 ? 'Essa é a rainha.' : i === 5 || i === 7 ? 'Esta casa encosta na rainha pela diagonal: rainhas nunca se tocam.' : i === 6 ? 'Esta casa está na mesma coluna da rainha.' : 'Procure só na linha 2.',
+      ok: 'A rainha ataca a coluna dela (coluna 2) e as casas em volta (colunas 1 e 3 da linha 2). Na linha 2 sobram as colunas 4 e 5.' }],
+    ['confinadas', 0, { ask: 'A região verde só tem casas na linha 3. Toque nas casas da linha 3 que podem ser riscadas.', cols: 5, cells: ['', '', '', '', '', '', '', '', '', '', { s: 'background:#69db7c88' }, { s: 'background:#69db7c88' }, '', '', '', '', '', '', '', '', '', '', '', '', ''], hl: [10, 11, 12, 13, 14], pick: [12, 13, 14], mark: '×',
+      no: i => i === 10 || i === 11 ? 'Esta casa é da região verde: é aí que vai a rainha dela.' : 'Esta casa não está na linha 3.',
+      ok: 'A rainha da região verde vai ficar na linha 3, a única linha dela. Cada linha tem uma rainha só, então o resto da linha 3 fica vazio.' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'rainhas', name: 'Rainhas', tagline: 'Uma por linha, coluna e região, sem se tocar.', win: 'Você vence quando há uma rainha em cada linha, coluna e região, sem nenhuma encostar na outra.', accent: 'rq', thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, count, logic } });
 })();

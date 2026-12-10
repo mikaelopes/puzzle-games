@@ -382,7 +382,7 @@
     leave(); hold = true; const g = games[id], L0 = g.lessons[0].pages[0]; let step = 0;
     const after = dest.vs ? 'o desafio do seu amigo' : dest.mode === 'daily' ? 'o Desafio do dia' : '';
     const draw = () => {
-      const body = step === 0 ? `${L0.html}<div class="lfig"></div>`
+      const body = step === 0 ? `${L0.html}<div class="lfig"></div><div class="ltry"></div>`
         : `<div class="win-box"><span class="trophy" aria-hidden="true">🏆</span><p>${g.win || g.tagline}</p></div>
           <p><b>Estrelas:</b> ${RT.stars()}.</p><p><b>Dicas:</b> ${RT.help()} ${RT.wallet()} <a href="#regras">Todas as regras</a>.</p>
           <p>Agora vem uma <b>partida de treino</b>, a mais fácil. Se travar, toque em <b>Dica</b>: ela mostra onde olhar e explica o porquê.</p>${after ? `<p class="small muted">Depois do treino, vamos para ${after}.</p>` : ''}`;
@@ -391,6 +391,7 @@
         <div class="lbody">${body}</div>
         <div class="row-btns tut-btns">${step ? '<button type="button" class="btn" id="prev">Anterior</button>' : ''}<button type="button" class="btn pri" id="next">${step ? 'Jogar o treino' : 'Próximo'}</button><button type="button" class="btn ghost" id="skip">Já sei jogar</button></div></div>`;
       if (!step && L0.render) L0.render($('.lfig'));
+      if (!step) gate(L0, $('.ltry'), ['#next'], 'tut-' + id);
       $('#next').onclick = () => { if (step) start(id, 'track', 0, 0, undefined, dest.from, null, { tut: dest }); else { step++; draw(); } };
       const pv = $('#prev'); if (pv) pv.onclick = () => { step--; draw(); };
       $('#skip').onclick = () => { gp(id).tu = 2; saveProg(); goDest(id, dest); };
@@ -399,6 +400,14 @@
     setAcc(g); draw();
   }
 
+  // a page with an exercise (CDL.drill) keeps its way forward closed until the player solves it, once per visit
+  const solvedTry = new Set();
+  function gate(p, box, sel, key) {
+    if (!p.try || !box) return;
+    const bs = sel.map(q => $(q)).filter(Boolean), open = () => { solvedTry.add(key); bs.forEach(b => { b.disabled = false; b.title = ''; }); };
+    if (!solvedTry.has(key)) bs.forEach(b => { b.disabled = true; b.title = 'Resolva o exercício para seguir'; });
+    const my = screen; loadScript('js/drill.js').then(() => { if (my === screen) CDL.drill(box, p.try, open); }, () => open());
+  }
   // ---------- Lesson ----------
   function lesson(id, k) {
     leave(); hold = true; const g = games[id], L = g.lessons[k]; let page = 0;
@@ -406,9 +415,10 @@
       const p = L.pages[page], last = page === L.pages.length - 1;
       app.innerHTML = `<div class="band lesson"><a href="#${id}/escola" class="back">← ${g.name}</a><p class="brand">Lição ${k + 1} de ${g.lessons.length}</p><h1>${L.title}</h1>
         <div class="dots">${L.pages.map((_, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="lbody">${p.html}<div class="lfig"></div></div>
+        <div class="lbody">${p.html}<div class="lfig"></div><div class="ltry"></div></div>
         <div class="row-btns">${page ? '<button type="button" class="btn" id="prev">Anterior</button>' : ''}${last ? `<button type="button" class="btn pri" id="fin">Concluir e praticar</button>${k < g.lessons.length - 1 ? '<button type="button" class="btn" id="nextL">Próxima lição</button>' : ''}` : '<button type="button" class="btn pri" id="next">Próxima</button>'}</div></div>`;
       if (p.render) p.render($('.lfig'));
+      gate(p, $('.ltry'), ['#next', '#fin', '#nextL'], `${id}-${k}-${page}`);
       const on = (s, f) => { const b = $(s); if (b) b.onclick = f; };
       on('#prev', () => { page--; draw(); }); on('#next', () => { page++; draw(); });
       const mark = () => { gp(id).ls[L.id] = 1; saveProg(); newAch().forEach(a => toast(`${a.icon} Nova conquista: <b>${a.name}</b>`)); };

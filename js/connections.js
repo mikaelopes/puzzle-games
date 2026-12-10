@@ -180,5 +180,14 @@
     };
   }
   const thumb = '<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="currentColor"><rect x="6" y="6" width="36" height="16" rx="4"/><rect x="48" y="6" width="36" height="16" rx="4"/></g><g fill="none" stroke="currentColor" stroke-width="3"><rect x="6" y="28" width="36" height="16" rx="4"/><rect x="48" y="28" width="36" height="16" rx="4"/><rect x="6" y="50" width="36" height="16" rx="4"/><rect x="48" y="50" width="36" height="16" rx="4"/><rect x="6" y="72" width="36" height="12" rx="4"/><rect x="48" y="72" width="36" height="12" rx="4"/></g></svg>';
+  // exercises (CDL.drill): on these lesson pages the player does the step instead of reading it
+  for (const [id, p, t] of [
+    ['regras', 0, { ask: 'Ache as 4 partes de uma camisa e toque nelas. Cuidado: uma palavra é isca.', cols: 4, wide: true, cells: ['GOLA', 'BANANA', 'BOTÃO', 'PERA', 'MANGA', 'BOLSO', 'UVA', 'PUNHO'], pick: [0, 2, 5, 7],
+      no: i => i === 4 ? 'MANGA é parte da camisa, mas também é fruta. Sem ela, as frutas seriam só 3 (BANANA, PERA, UVA). Ela é do grupo das frutas: é a isca.' : 'Isso é uma fruta.',
+      ok: 'GOLA, BOTÃO, BOLSO e PUNHO. MANGA servia nos dois grupos, mas as frutas só fecham 4 com ela.' }],
+    ['iscas', 0, { ask: 'Para o grupo "Animais" você tem 5 candidatas: GATO, PATO, ZEBRA, TOURO e CAVALO. Outro grupo é "Signos": ÁRIES, LIBRA, PEIXES e mais um. Qual palavra sai dos animais?', opts: ['TOURO', 'GATO', 'ZEBRA', 'CAVALO'], ans: 0,
+      why: ['', 'GATO não é signo: só serve nos animais.', 'ZEBRA não é signo: só serve nos animais.', 'CAVALO não é signo: só serve nos animais.'],
+      ok: 'TOURO é animal e também signo. Os signos só chegam a 4 com ele (ÁRIES, LIBRA, PEIXES, TOURO); os animais continuam com 4 sem ele (GATO, PATO, ZEBRA, CAVALO).' }]
+  ]) LESSONS.find(L => L.id === id).pages[p].try = t;
   CDL.register({ id: 'conexoes', answer: pz => pz.groups.map(g => g.n), recent: 6, name: 'Conexões', tagline: '16 palavras, 4 grupos escondidos.', win: 'Você vence quando forma os 4 grupos de 4 palavras antes de gastar as 4 tentativas.', accent: 'cx', ver: 2, thumb, tiers: TIERS, lessons: LESSONS, generate, play, _test: { generate, CATS } });
 })();
