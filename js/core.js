@@ -29,6 +29,7 @@
     return items[items.length - 1];
   }
   const range = n => Array.from({ length: n }, (_, i) => i);
+  const popcnt = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; }; // set bits of a candidate mask
 
   // Everything the app stores goes through here. Each change records its time (cdl:~t) so account sync knows
   // which version is newest; keys starting with "~" are device-only and never go to the cloud.
@@ -49,7 +50,7 @@
     // fills in the rest when it loads
     catalog(list) { for (const m of list) { games[m.id] = m; order.push(m.id); } },
     register(g) { if (!games[g.id]) order.push(g.id); games[g.id] = Object.assign(games[g.id] || {}, g, { nLessons: g.lessons.length }); },
-    U: { esc, rng, hashStr, int, pick, shuffle, weighted, range },
+    U: { esc, rng, hashStr, int, pick, shuffle, weighted, range, popcnt },
     // Marks of broken rules (cells or lines in red) that wait for the board to settle: a new mark shows only after
     // RULES.mistakes.settle seconds without a move, so tapping through a symbol on the way to another never flashes
     // red, while a mark the player fixed clears at once. marks(bad) returns the set to draw now; redraw() is called

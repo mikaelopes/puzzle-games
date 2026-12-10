@@ -46,7 +46,7 @@ test('achievements: earned on the first win, announced once, listed on the profi
   await page.reload(); await page.goto('./#perfil');
   await expect(page.locator('.ach-band h2')).toContainText('0 de');
   // a new player's first win is the practice game of the first-time tutorial
-  await page.goto('./#rainhas'); await page.click('.lv[data-t="0"][data-l="0"]');
+  await page.goto('./#rainhas/fases'); await page.click('.lv[data-t="0"][data-l="0"]');
   await page.click('#next'); await page.click('#next');
   await page.waitForSelector('#hint');
   await solveWithHints(page, 'rainhas');
@@ -66,7 +66,7 @@ test('players who already had progress are not flooded with old achievements', a
   await page.goto('./');
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cdl:p', JSON.stringify({ rainhas: { lv: { '0-0': { s: 3, t: 40 } }, ls: {}, dy: {}, tu: 1 } })); });
   await page.reload();
-  await page.goto('./#rainhas'); await page.click('.lv[data-t="0"][data-l="1"]'); await page.waitForSelector('#hint');
+  await page.goto('./#rainhas/fases'); await page.click('.lv[data-t="0"][data-l="1"]'); await page.waitForSelector('#hint');
   await solveWithHints(page, 'rainhas');
   await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
   await expect(page.locator('.modal .ach-new')).toHaveCount(0);
@@ -187,7 +187,7 @@ test('help costs 💡: a clue 1, showing its answer 1 more; extra points add hin
 test('relax mode: hints as many as wanted, no stars, nothing counted', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['luzes']); await page.reload();
-  await page.goto('./#luzes'); await page.click('[data-free="0"]'); await page.waitForSelector('#hint');
+  await page.goto('./#luzes/fases'); await page.click('[data-free="0"]'); await page.waitForSelector('#hint');
   await expect(page.locator('#hint')).toHaveText('Dica');
   for (let k = 0; k < 12 && !(await page.isDisabled('#hint')); k++) { await page.click('#hint'); await page.locator('#say .btn').first().click().catch(() => { }); }
   await expect(page.locator('.modal')).toContainText('Modo relax');
@@ -221,7 +221,7 @@ test('a player who stops for a minute gets a free suggestion, twice at most', as
   const errors = watchErrors(page);
   await page.clock.install();
   await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['luzes']); await page.reload();
-  await page.goto('./#luzes'); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
+  await page.goto('./#luzes/fases'); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
   await page.clock.runFor(50_000);
   await expect(page.locator('#say')).toBeHidden(); // not yet
   await page.clock.runFor(11_000);
@@ -314,7 +314,7 @@ test('ranking without accounts says so and loads no Firebase', async ({ page }) 
 // a level lost earlier (no lives left) opens again with the way out, not as a dead board
 test('Setas: a level lost earlier opens with "Recomeçar"', async ({ page }) => {
   await unlock(page, 'setas');
-  const open = async () => { await page.goto('./#setas'); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('.ar-st [data-k]'); };
+  const open = async () => { await page.goto('./#setas/fases'); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('.ar-st [data-k]'); };
   await open();
   await page.locator('.ar-st [data-k]').first().dispatchEvent('click'); await page.waitForTimeout(700);
   await page.goto('./#inicio'); await page.waitForSelector('.gcard'); // leaving saves the game: edit it after
@@ -328,7 +328,7 @@ test('Setas: a level lost earlier opens with "Recomeçar"', async ({ page }) => 
 // pressing the next arrow while another is still leaving: the redraw when that one finishes must not swallow the tap
 test('Setas: a tap held while another arrow leaves still releases it', async ({ page }) => {
   await unlock(page, 'setas');
-  await page.goto('./#setas'); await page.reload(); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('.ar-st [data-k]');
+  await page.goto('./#setas/fases'); await page.reload(); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('.ar-st [data-k]');
   const left = async () => +(await page.locator('.ar-lives').textContent()).match(/(\d+) setas/)[1];
   const n0 = await left();
   const freeArrow = async () => { await page.click('#hint'); const k = await page.locator('.ar-st .arw.hl').getAttribute('data-k'); await page.click('#say .btn:has-text("Soltar")'); return k; };
@@ -345,7 +345,7 @@ test('Setas: a tap held while another arrow leaves still releases it', async ({ 
 // the board is
 test('Sol e Lua: cycling through a cell is not a mistake, leaving a wrong symbol is', async ({ page }) => {
   await unlock(page, 'sollua');
-  await page.goto('./#sollua'); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('.sl-wrap [data-i]');
+  await page.goto('./#sollua/fases'); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('.sl-wrap [data-i]');
   const settle = await page.evaluate(() => CDL.RULES.mistakes.settle * 1000);
   const m = () => page.evaluate(() => { const k = Object.keys(localStorage).find(k => k.startsWith('cdl:s:sollua:')); return k ? JSON.parse(localStorage.getItem(k)).m : 0; });
   const cell = page.locator('.sl-wrap [data-i]:not(.giv)').first();
@@ -359,7 +359,7 @@ test('Sol e Lua: cycling through a cell is not a mistake, leaving a wrong symbol
 // rule breaks turn red only after the board settles, so the tap cycle (sun → moon) never flashes red
 test('Sol e Lua: rule breaks turn red only after the pause, and fixed cells clear at once', async ({ page }) => {
   await unlock(page, 'sollua');
-  await page.goto('./#sollua'); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('.sl-wrap [data-i]');
+  await page.goto('./#sollua/fases'); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('.sl-wrap [data-i]');
   const settle = await page.evaluate(() => CDL.RULES.mistakes.settle * 1000);
   // the row where suns can certainly break the "at most half" rule: given suns plus empty cells
   const row = await page.evaluate(() => {
@@ -385,7 +385,7 @@ test('Sol e Lua: rule breaks turn red only after the pause, and fixed cells clea
 for (const [id, label] of [['rainhas', 'clashing queens'], ['barracas', 'a row over its number']]) {
   test(`${id}: ${label} turn red only after the pause`, async ({ page }) => {
     await unlock(page, id);
-    await page.goto(`./#${id}`); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('#hint');
+    await page.goto(`./#${id}/fases`); await page.reload(); await page.click('.lv[data-t="1"][data-l="0"]'); await page.waitForSelector('#hint');
     const settle = await page.evaluate(() => CDL.RULES.mistakes.settle * 1000);
     let cells, red;
     if (id === 'rainhas') {
@@ -583,5 +583,34 @@ test('profile: name, avatar colour and theme are kept, and markup in a name is o
   await page.reload(); await page.waitForSelector('.prof');
   await expect(page.locator('.prof-h h1')).toHaveText('Seu perfil');
   await expect(page.locator('#nav .av')).toHaveAttribute('style', /#2453c9/);
+  expect(errors).toEqual([]);
+});
+
+test('going back lands where the player came from: the category, the game page tab, the daily challenges', async ({ page }) => {
+  const errors = watchErrors(page);
+  await unlock(page, 'luzes');
+  // home, Caminhos group, open a game and come back: the same group, the game's card on screen
+  await page.goto('./#inicio'); await page.reload(); await page.click('.chip[data-cat="caminhos"]');
+  await page.click('.gcard[data-id="luzes"] a.btn');
+  await expect(page.locator('.htabs [aria-current]')).toHaveText('Jornada');
+  await page.click('.htabs a:has-text("Fases clássicas")'); await expect(page).toHaveURL(/#luzes\/fases$/);
+  await page.click('.hub-nav a:has-text("Início")');
+  await expect(page.locator('.chip[data-cat="caminhos"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.gcard[data-id="luzes"]')).toBeInViewport();
+  // a classic level goes back to the classic levels, from the arrow and from the win dialog
+  await page.goto('./#luzes/fases'); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
+  await expect(page.locator('.play-top .back')).toHaveAttribute('href', '#luzes/fases');
+  await solveWithHints(page, 'luzes');
+  await expect(page.locator('.modal h2')).toHaveText('Resolvido!');
+  // the dialog's buttons: the main one first, on a line of its own; none breaks its label over two lines or leaves the sheet
+  const sheet = await page.locator('.modal .sheet').boundingBox(), bs = page.locator('.modal .acts .btn');
+  const boxes = await bs.evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, pri: e.classList.contains('pri') }; }));
+  const pri = boxes.find(b => b.pri);
+  for (const b of boxes) { expect(b.h).toBeLessThan(52); expect(b.x + b.w).toBeLessThanOrEqual(sheet.x + sheet.width); if (!b.pri) expect(b.y).toBeGreaterThan(pri.y); }
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await expect(page).toHaveURL(/#luzes\/fases$/); await expect(page.locator('.lv').first()).toBeVisible();
+  // the daily challenge goes back to the daily challenges
+  await page.goto('./#desafios'); await page.click('[data-daily="luzes"]'); await page.waitForSelector('#hint');
+  await page.click('.play-top .back'); await expect(page).toHaveURL(/#desafios$/); await expect(page.locator('[data-daily="luzes"]')).toBeVisible();
   expect(errors).toEqual([]);
 });

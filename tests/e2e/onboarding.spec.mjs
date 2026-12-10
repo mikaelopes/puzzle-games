@@ -67,7 +67,7 @@ test('a daily challenge in a new game goes through the tutorial, then into the c
 
 test('"Já sei jogar" skips straight to where the player was going, once and for all', async ({ page }) => {
   await fresh(page);
-  await page.goto('./#sudoku');
+  await page.goto('./#sudoku/fases');
   await expect(page.locator('.learn-c')).toBeVisible();
   await expect(page.locator('.stats')).toHaveCount(0);
   await page.click('.lv[data-t="0"][data-l="0"]');
@@ -104,7 +104,7 @@ test('"Aprender a jogar" on the home screen ends on the game page', async ({ pag
 
 test('a friend\'s challenge link teaches a newcomer first, then plays the same board', async ({ page }) => {
   await page.goto('./'); await page.evaluate(() => localStorage.clear()); await seedTut(page, ['caminho']); await page.reload();
-  await page.goto('./#caminho'); await page.click('[data-free="0"]'); await page.waitForSelector('#hint');
+  await page.goto('./#caminho/fases'); await page.click('[data-free="0"]'); await page.waitForSelector('#hint');
   const url = await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('cdl:last')); return `#vs/caminho/0/${l.seed}/90/2`; });
   const board = await page.locator('.board').innerHTML();
   const friend = await (await page.context().browser().newContext({ viewport: page.viewportSize() })).newPage();
@@ -177,7 +177,7 @@ for (const scheme of ['light', 'dark']) {
 // lesson they moved on to, nor out of the tutorial
 test('a lesson stays open when the account brings progress', async ({ page }) => {
   await unlock(page, 'sudoku');
-  await page.goto('./#sudoku'); await page.reload(); await page.click('.lcard[data-ls="0"]'); await page.waitForSelector('.lesson');
+  await page.goto('./#sudoku/escola'); await page.reload(); await page.click('.lcard[data-ls="0"]'); await page.waitForSelector('.lesson');
   while (await page.locator('#next').count()) await page.click('#next');
   await page.click('#nextL'); await expect(page.locator('.lesson .brand')).toContainText('Lição 2');
   await page.evaluate(() => CDL.refresh());

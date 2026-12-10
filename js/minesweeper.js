@@ -82,7 +82,7 @@
     }
     return null;
   }
-  const popcnt = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+  const { popcnt } = U;
   // solve from the opening, as a player would; reports the hardest technique needed
   function logic(pz, max) {
     const F = field(pz); F.mineCount = pz.mines.length;

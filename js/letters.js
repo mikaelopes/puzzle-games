@@ -10,7 +10,7 @@
   const show = w => (ACC[w] || w).toUpperCase();
   const bit = c => 1 << (c.charCodeAt(0) - 97);
   const maskOf = w => [...w].reduce((m, c) => m | bit(c), 0);
-  const popcnt = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+  const { popcnt } = U;
   const WORDS = [...Object.values(W.ans), LW.long].flatMap(s => s.split(' ')).filter(w => /^[a-z]{4,}$/.test(w) && !CDL.words.blocked(w)).map(w => [w, maskOf(w)]);
   const PANGRAMS = WORDS.filter(([, m]) => popcnt(m) === 7).map(([w]) => w).sort();
   // every word the game accepts: a large file, loaded only when the game opens

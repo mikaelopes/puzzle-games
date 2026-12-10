@@ -39,7 +39,7 @@ for (const [key, values] of Object.entries(CORRUPT)) {
       await page.goto('./#inicio');
       await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem('cdl:' + k, v); }, [key, v]);
       await page.reload(); await page.waitForSelector('.gcard');
-      await page.goto('./#sudoku'); await page.waitForSelector('.hub-h, .learn-c, .lv', { timeout: 10000 });
+      await page.goto('./#sudoku/fases'); await page.waitForSelector('.hub-h, .learn-c, .lv', { timeout: 10000 });
       await page.goto('./#ranking'); await page.waitForSelector('.rank');
       expect(await pwned(page), `${key} = ${v}`).toBeUndefined();
       expect(await page.evaluate(() => ({}).polluted), 'Object.prototype untouched').toBeUndefined();
@@ -56,11 +56,11 @@ test('a corrupted saved game is dropped, not fatal: the level opens on a fresh b
       localStorage.clear();
       localStorage.setItem('cdl:p', JSON.stringify({ [id]: { lv: {}, ls: {}, dy: {}, tu: 1 } }));
     }, id);
-    await page.goto(`./#${id}`); await page.reload(); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
+    await page.goto(`./#${id}/fases`); await page.reload(); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
     await page.goto('./#inicio'); await page.waitForSelector('.gcard');
     // every saved game of this level gets garbage in each field the app and the game read
     await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('cdl:s:')) localStorage.setItem(k, JSON.stringify({ st: { g: 5, h: 'x', l: -9, s: null, at: 'x', xs: 7, cur: {}, grid: 'abc' }, time: 'x', as: -5, m: 'y' })); });
-    await page.goto(`./#${id}`); await page.reload(); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
+    await page.goto(`./#${id}/fases`); await page.reload(); await page.click('.lv[data-t="0"][data-l="0"]'); await page.waitForSelector('#hint');
     expect(await page.locator('.board *').count(), id).toBeGreaterThan(0); // some boards are pure SVG, with no text
     expect(await page.locator('#timer, .timer').first().textContent(), id).toMatch(/^\d+:\d\d$/);
   }

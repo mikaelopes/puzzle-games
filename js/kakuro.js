@@ -11,7 +11,7 @@
     { name: 'Mestre', desc: 'Grade 9×9.', n: 9, black: .24, tries: 80, lesson: 'cruzar' }
   ];
   const bitsOf = m => { const a = []; for (let d = 1; d <= 9; d++) if (m >> d & 1) a.push(d); return a; };
-  const popcnt = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+  const { popcnt } = U;
   // every set of distinct digits (as a bit mask) for a run of `len` cells adding to `sum`
   const COMBOS = {};
   for (let m = 2; m < 1024; m += 2) { const ds = bitsOf(m), k = `${ds.length}:${ds.reduce((a, b) => a + b, 0)}`; (COMBOS[k] ||= []).push(m); }

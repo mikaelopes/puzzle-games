@@ -181,7 +181,7 @@
       <div class="acct-or"><span>ou com e-mail</span></div>
       <form class="acct-f" novalidate><label>E-mail<input type="email" name="e" autocomplete="email" required></label><label>Senha<input type="password" name="p" autocomplete="current-password" minlength="6" required></label>
       <div class="row-btns"><button type="submit" class="btn pri" data-cl="mail-in">Entrar</button><button type="button" class="btn" data-cl="mail-new">Criar conta</button><button type="button" class="btn ghost sm" data-cl="reset">Esqueci a senha</button></div></form>
-      <p class="acct-msg small" aria-live="polite">Carregando…</p><div class="row-btns end"><button type="button" class="btn ghost" data-cl="close">Fechar</button></div></div>`;
+      <p class="acct-msg small" aria-live="polite">Carregando…</p><div class="acts"><button type="button" class="btn ghost" data-cl="close">Fechar</button></div></div>`;
     document.body.appendChild(m);
     const msg = m.querySelector('.acct-msg'), f = m.querySelector('form'), say = (t, ok) => { msg.textContent = t; msg.classList.toggle('warn', !ok); };
     const close = () => m.remove();
@@ -201,7 +201,7 @@
   }
   function signOutDialog() {
     const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
-    m.innerHTML = `<div class="sheet"><h2>Sair da conta?</h2><p>Seu progresso continua salvo na conta. Escolha o que fazer com a cópia deste aparelho:</p><div class="row-btns end"><button type="button" class="btn ghost" data-k="0">Cancelar</button><button type="button" class="btn" data-k="2">Sair e apagar deste aparelho</button><button type="button" class="btn pri" data-k="1">Sair</button></div></div>`;
+    m.innerHTML = `<div class="sheet"><h2>Sair da conta?</h2><p>Seu progresso continua salvo na conta. Escolha o que fazer com a cópia deste aparelho:</p><div class="acts"><button type="button" class="btn ghost" data-k="0">Cancelar</button><button type="button" class="btn" data-k="2">Sair e apagar deste aparelho</button><button type="button" class="btn pri" data-k="1">Sair</button></div></div>`;
     m.addEventListener('click', async e => {
       const b = e.target.closest('[data-k]'); if (e.target === m || (b && b.dataset.k === '0')) return m.remove(); if (!b) return;
       clearTimeout(timer); if (fb.user) await sync().catch(() => { });

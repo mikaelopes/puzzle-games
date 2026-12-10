@@ -45,7 +45,7 @@ test.describe('performance budgets', () => {
   test('the guess list loads when Palavra Oculta opens', async ({ page }) => {
     await unlock(page, 'oculta');
     const req = page.waitForRequest(r => r.url().includes('secret-word-ok'));
-    await page.goto('./#oculta'); await page.reload();
+    await page.goto('./#oculta/fases'); await page.reload();
     await page.click('.lv[data-t="0"][data-l="0"]');
     await req;
   });
@@ -53,7 +53,7 @@ test.describe('performance budgets', () => {
   for (const id of GAMES) {
     test(`${id}: hardest tier is ready in time`, async ({ page }) => {
       await unlock(page, id);
-      await page.goto(`./#${id}`); await page.reload();
+      await page.goto(`./#${id}/fases`); await page.reload();
       const tier = await page.evaluate(id => CDL.games[id].tiers.length - 1, id);
       await page.evaluate(id => {
         // open the last tier for this test (it normally needs levels of the tier before it)

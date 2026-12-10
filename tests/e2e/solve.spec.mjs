@@ -15,7 +15,7 @@ for (const id of GAMES) {
       test.skip(info.project.name === 'mobile' && tier > 0, 'one tier is enough on the phone');
       const errors = watchErrors(page);
       await unlock(page, id);
-      await page.goto(`./#${id}`); await page.reload();
+      await page.goto(`./#${id}/fases`); await page.reload();
       await page.click(`.lv[data-t="${tier}"][data-l="5"]`);
       await page.waitForSelector('#hint');
       await solveWithHints(page, id);

@@ -38,11 +38,12 @@ for (const scheme of ['light', 'dark']) {
       test(`${id}: game page, lesson and play screen`, async ({ page }) => {
         const errors = watchErrors(page);
         await unlock(page, id);
-        await page.goto(`./#${id}`); await page.reload(); await page.waitForSelector('.lv');
+        await page.goto(`./#${id}/fases`); await page.reload(); await page.waitForSelector('.lv');
         await audit(page, `${id} page`);
+        await page.goto(`./#${id}/escola`); await audit(page, `${id} school`);
         await page.click('.lcard[data-ls="0"]'); await page.waitForSelector('.lesson');
         await audit(page, `${id} lesson`);
-        await page.goto(`./#${id}`); await page.reload(); await page.click(`.lv[data-t="0"][data-l="0"]`); await page.waitForSelector('#hint');
+        await page.goto(`./#${id}/fases`); await page.reload(); await page.click(`.lv[data-t="0"][data-l="0"]`); await page.waitForSelector('#hint');
         await page.waitForTimeout(200);
         await audit(page, `${id} play`);
         await page.click('#hint'); await page.waitForTimeout(100);

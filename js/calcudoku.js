@@ -12,7 +12,7 @@
   ];
   const SYM = { '+': '+', '-': '−', '*': '×', '/': '÷', '=': '' };
   const NAME = { '+': 'soma', '-': 'diferença', '*': 'produto', '/': 'divisão' };
-  const popcnt = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+  const { popcnt } = U;
   const bitsOf = m => { const o = []; for (let d = 1; m >> d; d++) if (m >> d & 1) o.push(d); return o; };
 
   function latin(n, r) {

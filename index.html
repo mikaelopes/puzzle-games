@@ -46,7 +46,10 @@ p{margin:.4em 0 .8em}
 .btn.tog.on{background:var(--hl);border-color:var(--ink)}
 .btn.big{min-height:52px;font-size:17px;margin-top:8px}
 button:focus-visible,a:focus-visible,li:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.row-btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row-btns.end{justify-content:flex-end}
+.row-btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+/* dialog and hint actions: the main one on its own line first, the others sharing the line below */
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts .btn{flex:1 1 auto;justify-content:center;text-align:center;line-height:1.2;padding-block:6px}.acts .pri{order:-1;flex-basis:100%}
+.htabs{display:flex;gap:6px;margin-top:16px;overflow-x:auto;scrollbar-width:none}.htabs a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:10px;font-weight:600;text-decoration:none;color:var(--ink);background:var(--paper)}.htabs a[aria-current]{background:var(--ink);color:var(--paper)}
 .back{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none;color:var(--ink)}
 
 /* home */

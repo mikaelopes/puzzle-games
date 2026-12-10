@@ -64,7 +64,7 @@
   function setAcc(g) { document.body.dataset.acc = g ? g.accent : ''; }
   function modal(html, btns) {
     const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
-    m.innerHTML = `<div class="sheet">${html}<div class="row-btns end">${btns.map((b, k) => `<button type="button" class="btn ${b.primary ? 'pri' : ''}" data-k="${k}">${b.label}</button>`).join('')}</div></div>`;
+    m.innerHTML = `<div class="sheet">${html}<div class="acts">${btns.map((b, k) => `<button type="button" class="btn ${b.primary ? 'pri' : ''}" data-k="${k}">${b.label}</button>`).join('')}</div></div>`;
     m.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { const x = btns[+b.dataset.k]; if (!x.keep) m.remove(); x.fn && x.fn(b); } else if (e.target === m) m.remove(); });
     document.body.appendChild(m); const f = m.querySelector('.pri') || m.querySelector('button'); f && f.focus();
   }
@@ -168,8 +168,10 @@
   let screen = 0; // bumped on every screen change, so a game still downloading does not take over a screen opened since
   // hold: a screen the router cannot redraw (a lesson, the tutorial), kept when the account brings progress
   let hold = false;
+  // the game to scroll back to on the home screen (the last game page or game left)
+  let homeFocus = '';
   // every screen starts without the menu bar; the menu screens put it back (nav)
-  function leave() { screen++; hold = false; app.onclick = null; document.body.dataset.screen = 'play'; if (session) { session.stop(); session = null; } }
+  function leave() { screen++; hold = false; homeFocus = ''; app.onclick = null; document.body.dataset.screen = 'play'; if (session) { session.stop(); session = null; } }
 
   function streakHTML() {
     const k = streakNow();
@@ -226,12 +228,12 @@
   // games already started first, in each group
   const byUse = ids => [...ids.filter(id => tutDone(id) || hasProg(id)), ...ids.filter(id => !tutDone(id) && !hasProg(id))];
   function bindCards() {
-    app.querySelectorAll('[data-next]').forEach(b => b.onclick = () => start(b.dataset.next, 'journey', 0, jNext(b.dataset.next)));
+    app.querySelectorAll('[data-next]').forEach(b => b.onclick = () => start(b.dataset.next, 'journey', 0, jNext(b.dataset.next), undefined, '#inicio'));
     app.querySelectorAll('[data-learn]').forEach(b => b.onclick = () => learn(b.dataset.learn));
   }
   // ---------- Home ----------
   function home() {
-    leave(); setAcc(null); nav('inicio');
+    const focus = homeFocus; leave(); setAcc(null); nav('inicio');
     const last = Store.get('last', null); const lg = last && games[last.g];
     const d = today(), me = meNow(), started = order.some(id => tutDone(id));
     const cat0 = Store.get('~cat', ''), cat = CATS.some(c => c.id === cat0) ? cat0 : '';
@@ -252,10 +254,12 @@
         ${(cat ? CATS.filter(c => c.id === cat) : CATS).map(c => `<section class="cat" aria-labelledby="h-${c.id}"><div class="cat-h"><h3 id="h-${c.id}">${c.name} <span class="muted small">${c.ids.length} jogos</span></h3><p class="small muted">${c.desc}</p></div>
           <div class="games${cat ? '' : ' row'}">${byUse(c.ids).map(gameCard).join('')}</div></section>`).join('')}
       </section>`;
-    const c = $('#cont'); if (c) c.onclick = () => start(last.g, last.mode, last.t, last.l, last.seed);
+    const c = $('#cont'); if (c) c.onclick = () => start(last.g, last.mode, last.t, last.l, last.seed, '#inicio');
     app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { Store.set('~cat', b.dataset.cat); home(); const h = $('#h-games'); if (h) h.scrollIntoView({ block: 'start' }); });
     bindCards();
-    scrollTo(0, 0);
+    // back from a game: its card, in the group the player was looking at
+    const fc = focus && app.querySelector(`.gcard[data-id="${focus}"]`);
+    if (fc) fc.scrollIntoView({ block: 'center' }); else scrollTo(0, 0);
   }
   // ---------- Daily challenges ----------
   function dailies() {
@@ -265,7 +269,7 @@
         <div class="daily-h"><div><h1 id="h-daily">Desafios de hoje</h1><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média. Em cada jogo, o tutorial vem antes da primeira partida.</p></div><div class="daily-side">${streakHTML()}</div></div>
         ${CATS.map(c => `<h2 class="h3">${c.name}</h2><div class="drows">${c.ids.map(id => { const g = games[id], ok = gp(id).dy[d], fresh = !tutDone(id); return `<button type="button" class="trow" data-acc="${g.accent}" data-daily="${id}"><span class="mini">${g.thumb}</span><span class="tn">${g.name}</span><span class="${ok ? 'ok' : 'go'}">${fresh ? (hasProg(id) ? 'Tutorial + jogar' : 'Aprender + jogar') : ok ? `Feito ${stars(ok.s)}` : 'Jogar'}</span></button>`; }).join('')}</div>`).join('')}
       </section>`;
-    app.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => start(b.dataset.daily, 'daily', 2, 0, undefined, 'desafios'));
+    app.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => start(b.dataset.daily, 'daily', 2, 0, undefined, '#desafios'));
     scrollTo(0, 0);
   }
   // ---------- Profile ----------
@@ -293,17 +297,13 @@
   }
 
   // ---------- Game page ----------
-  function hub(id) {
-    leave(); const g = games[id]; setAcc(g); nav('inicio'); const P = gp(id);
-    app.innerHTML = `
-      <header class="band hub-h"><div class="hub-nav"><a href="#inicio" class="back">← Início</a><a href="#ranking/${id}" class="back">🏆 Ranking</a></div><div class="hub-t"><div class="thumb">${g.thumb}</div><div><h1>${g.name}</h1><p class="lead">${g.tagline}</p></div></div></header>
-      ${tutDone(id) ? '' : hasProg(id) ? `<section class="band learn-c"><h2>Falta o tutorial de ${g.name}</h2><p>Todo jogador vê o tutorial uma vez: as regras, como vencer e uma partida de treino. Se já souber jogar, é só pular. Depois, o jogo segue de onde você parou.</p><div class="row-btns"><button type="button" class="btn pri big" data-learn>Fazer o tutorial</button></div></section>`
-        : `<section class="band learn-c"><h2>Primeira vez em ${g.name}?</h2><p>Em 3 passos rápidos: as regras, como vencer e uma partida de treino com dicas.</p><div class="row-btns"><button type="button" class="btn pri big" data-learn>Aprender a jogar</button></div></section>`}
-      ${tutDone(id) || hasProg(id) ? statsHTML(id) : ''}
-      <section class="band"><h2>Escola <span class="muted small">${Object.keys(P.ls).length} de ${g.lessons.length} lições</span></h2><p class="muted">Comece pelas regras. Cada lição termina com um botão para praticar.</p>
-        <div class="lessons">${g.lessons.map((L, k) => `<button type="button" class="lcard${P.ls[L.id] ? ' done' : ''}" data-ls="${k}"><span class="n">${k + 1}</span><span>${L.title}<small>${g.tiers[L.tier].name}</small></span>${P.ls[L.id] ? '<span class="ok">✓</span>' : ''}</button>`).join('')}</div></section>
-      ${tutDone(id) || hasProg(id) ? jBoxHTML(id, false) : ''}
-      <section class="band"><h2>Por dificuldade</h2><p class="muted">Níveis sem fim em cada dificuldade, para treinar o que quiser. ${RT.practice(g.tiers[RU.practiceTier].name)}</p>
+  // the game's page, in three tabs: the journey (#id), the classic levels and relax (#id/fases), the school (#id/escola)
+  const TABS = [['', 'Jornada'], ['fases', 'Fases clássicas'], ['escola', 'Escola']];
+  function hub(id, tab = '') {
+    leave(); homeFocus = id; const g = games[id]; setAcc(g); nav('inicio'); const P = gp(id), on = tutDone(id) || hasProg(id);
+    const body = {
+      '': () => on ? statsHTML(id) + jBoxHTML(id, false) : `<section class="band"><p class="muted">A jornada abre depois do tutorial: são fases sem fim, cada uma um pouco mais difícil.</p></section>`,
+      fases: () => `<section class="band"><h2>Por dificuldade</h2><p class="muted">Níveis sem fim em cada dificuldade, para treinar o que quiser. ${RT.practice(g.tiers[RU.practiceTier].name)}</p>
         ${g.tiers.map((T, t) => {
           const open = tierOpen(id, t), L = g.lessons.find(x => x.id === T.lesson), p0 = Math.floor(firstOpen(id, t) / LEVELS) * LEVELS, nd = doneIn(id, t);
           return `<div class="tier${open ? '' : ' locked'}"><div class="tier-h"><h3>${T.name} <span class="muted small">${nd} ${nd === 1 ? 'resolvido' : 'resolvidos'}${p0 ? ` · níveis ${p0 + 1} a ${p0 + LEVELS}` : ''}</span></h3><p class="small muted">${T.desc}${L ? ` Lição: <a href="#" data-lsid="${L.id}">${L.title}</a>.` : ''}${open ? '' : ` Resolva ${UNLOCK} níveis de ${g.tiers[t - 1].name} para abrir.`}</p></div>
@@ -312,7 +312,15 @@
       </section>
       <section class="band"><h2>Modo relax</h2><p class="muted">${RT.relax()}</p>
         <div class="row-btns">${g.tiers.map((T, t) => `<button type="button" class="btn" data-free="${t}"${relaxOpen(id, t) ? '' : ` disabled title="Abre com ${UNLOCK} níveis de ${g.tiers[Math.max(0, t - 1)].name} ou na jornada"`}>${T.name}</button>`).join('')}</div>
-      </section>`;
+      </section>`,
+      escola: () => `<section class="band"><h2>Escola <span class="muted small">${Object.keys(P.ls).length} de ${g.lessons.length} lições</span></h2><p class="muted">Comece pelas regras. Cada lição termina com um botão para praticar.</p>
+        <div class="lessons">${g.lessons.map((L, k) => `<button type="button" class="lcard${P.ls[L.id] ? ' done' : ''}" data-ls="${k}"><span class="n">${k + 1}</span><span>${L.title}<small>${g.tiers[L.tier].name}</small></span>${P.ls[L.id] ? '<span class="ok">✓</span>' : ''}</button>`).join('')}</div></section>`
+    };
+    app.innerHTML = `
+      <header class="band hub-h"><div class="hub-nav"><a href="#inicio" class="back">← Início</a><a href="#ranking/${id}" class="back">🏆 Ranking</a></div><div class="hub-t"><div class="thumb">${g.thumb}</div><div><h1>${g.name}</h1><p class="lead">${g.tagline}</p></div></div>
+        <nav class="htabs" aria-label="Seções de ${g.name}">${TABS.map(([k, n]) => `<a href="#${id}${k ? '/' + k : ''}"${k === tab ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav></header>
+      ${tutDone(id) ? '' : `<section class="band learn-c"><h2>${hasProg(id) ? `Falta o tutorial de ${g.name}` : `Primeira vez em ${g.name}?`}</h2><p>${hasProg(id) ? 'Todo jogador vê o tutorial uma vez: as regras, como vencer e uma partida de treino. Se já souber jogar, é só pular. Depois, o jogo segue de onde você parou.' : 'Em 3 passos rápidos: as regras, como vencer e uma partida de treino com dicas.'}</p><div class="row-btns"><button type="button" class="btn pri big" data-learn>${hasProg(id) ? 'Fazer o tutorial' : 'Aprender a jogar'}</button></div></section>`}
+      ${body[tab]()}`;
     app.onclick = e => {
       if (e.target.closest('[data-learn]')) return learn(id);
       if (e.target.closest('[data-jall]')) { const b = $('.jbox'); b.outerHTML = jBoxHTML(id, true); return; }
@@ -396,7 +404,7 @@
     leave(); hold = true; const g = games[id], L = g.lessons[k]; let page = 0;
     const draw = () => {
       const p = L.pages[page], last = page === L.pages.length - 1;
-      app.innerHTML = `<div class="band lesson"><a href="#${id}" class="back">← ${g.name}</a><p class="brand">Lição ${k + 1} de ${g.lessons.length}</p><h1>${L.title}</h1>
+      app.innerHTML = `<div class="band lesson"><a href="#${id}/escola" class="back">← ${g.name}</a><p class="brand">Lição ${k + 1} de ${g.lessons.length}</p><h1>${L.title}</h1>
         <div class="dots">${L.pages.map((_, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('')}</div>
         <div class="lbody">${p.html}<div class="lfig"></div></div>
         <div class="row-btns">${page ? '<button type="button" class="btn" id="prev">Anterior</button>' : ''}${last ? `<button type="button" class="btn pri" id="fin">Concluir e praticar</button>${k < g.lessons.length - 1 ? '<button type="button" class="btn" id="nextL">Próxima lição</button>' : ''}` : '<button type="button" class="btn pri" id="next">Próxima</button>'}</div></div>`;
@@ -404,7 +412,7 @@
       const on = (s, f) => { const b = $(s); if (b) b.onclick = f; };
       on('#prev', () => { page--; draw(); }); on('#next', () => { page++; draw(); });
       const mark = () => { gp(id).ls[L.id] = 1; saveProg(); newAch().forEach(a => toast(`${a.icon} Nova conquista: <b>${a.name}</b>`)); };
-      on('#fin', () => { mark(); start(id, 'free', L.tier, 0, Date.now() >>> 0); });
+      on('#fin', () => { mark(); start(id, 'free', L.tier, 0, Date.now() >>> 0, `#${id}/escola`); });
       on('#nextL', () => { mark(); lesson(id, k + 1); });
       scrollTo(0, 0);
     };
@@ -419,9 +427,9 @@
   const loadScript = src => loaded[src] || (loaded[src] = new Promise((res, rej) => {
     const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => { delete loaded[src]; rej(new Error(src)); }; document.head.appendChild(el);
   }));
-  const needs = g => (g.need || []).reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve());
-  // a game's code (catalogue `src`) loads the first time the player opens it; the home screen only has the catalogue
   const chain = list => (list || []).reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve());
+  const needs = g => chain(g.need);
+  // a game's code (catalogue `src`) loads the first time the player opens it; the home screen only has the catalogue
   const loadGame = id => chain(games[id].src).then(() => { if (!games[id].play) throw new Error(id); });
   const lazy = fn => (id, ...a) => {
     if (games[id].play) return fn(id, ...a);
@@ -477,16 +485,17 @@
     const I = Number.isInteger, tiers = games[id].tiers.length;
     const reach = { journey: () => I(l) && l >= 0 && l <= jNext(id), track: () => I(t) && t >= 0 && t < tiers && I(l) && l >= 0 && !!lvlOpen(id, t, l),
       daily: () => true, free: () => I(t) && t >= 0 && t < tiers };
-    if (!opt.tut && !(reach[mode] && reach[mode]())) return hub(id);
-    // where the back arrow leads: the home screen, the daily challenges, or the game's own page
-    const fromHome = from === 'home' || from === 'desafios', backTo = from === 'desafios' ? '#desafios' : '#inicio', backName = from === 'desafios' ? 'Desafios' : 'Início', tut = opt.tut, g = games[id];
+    if (!opt.tut && !(reach[mode] && reach[mode]())) return hub(id, 'fases');
+    // where the back arrow leads (from): the screen the game was opened from, else the game page's tab of this mode
+    const tut = opt.tut, g = games[id], backTo = from || `#${id}${mode === 'track' || mode === 'free' ? '/fases' : ''}`;
+    const backName = { '#inicio': 'Início', '#desafios': 'Desafios' }[backTo] || g.name;
     // a new chapter opens with GATE stars in the previous one; replays (new puzzles each time) can raise them
     if (mode === 'journey' && !gateOpen(id, l)) {
       const c = l / CH - 1, have = chStars(id, c), low = U.range(CH).map(i => c * CH + i).sort((a, b) => jRec(id, a).s - jRec(id, b).s)[0];
       return modal(`<h2>Capítulo ${c + 2} trancado</h2><p>Você tem <b>${have} de ${CH * 3} ★</b> no capítulo ${c + 1}. Para abrir o próximo, são precisas <b>${GATE}</b>.</p><p class="small muted">Jogue de novo uma fase com menos estrelas: cada repetição é um quebra-cabeça novo, do mesmo tamanho.</p>`,
         [{ label: 'Agora não' }, { label: `Jogar a fase ${low + 1} de novo`, primary: true, fn: () => start(id, 'journey', 0, low, undefined, from) }]);
     }
-    leave(); setAcc(g); const P0 = gp(id);
+    leave(); homeFocus = id; setAcc(g); const P0 = gp(id);
     const J = mode === 'journey' ? jInfo(id, l) : null; if (J) t = J.t; const k = J ? J.k : 0;
     const key = mode === 'journey' ? `j-${l}` : mode === 'track' ? `${t}-${l}` : mode === 'daily' ? `d-${today()}` : `f-${seed}`;
     // a phase or level already won comes back as a new puzzle of the same size: knowing the answer is no way to stars
@@ -505,7 +514,7 @@
       try { [pz, s, bcode] = fresh(g, t, sk, s, !!(tut || vs || mode === 'daily'), vs && vs.c); } catch (e) { app.innerHTML = `<div class="band"><p>Não consegui gerar este quebra-cabeça. <a href="#${id}">Voltar</a></p></div>`; return; }
       if (!tut) Store.set('last', { g: id, mode, t, l, seed, label });
       const saved0 = Store.get(sk, null), saved = saved0 && typeof saved0 === 'object' && !Array.isArray(saved0) ? saved0 : null;
-      app.innerHTML = `<div class="play-top"><a href="${fromHome ? backTo : '#' + id}" class="back" aria-label="Voltar para ${fromHome ? backName.toLowerCase().replace('início', 'o início').replace('desafios', 'os desafios') : g.name}">←<span class="bn">&nbsp;${fromHome ? backName : g.name}</span></a><div class="pt"><b>${label}</b>${k ? '<span class="small muted"> · 3★ só sem erros</span>' : ''}</div><span class="timer" aria-live="off">0:00</span></div>
+      app.innerHTML = `<div class="play-top"><a href="${backTo}" class="back" aria-label="Voltar: ${backName}">←<span class="bn">&nbsp;${backName}</span></a><div class="pt"><b>${label}</b>${k ? '<span class="small muted"> · 3★ só sem erros</span>' : ''}</div><span class="timer" aria-live="off">0:00</span></div>
         <div class="tools"><button type="button" class="btn pri" id="hint">Dica</button><button type="button" class="btn" id="undo">Desfazer</button><button type="button" class="btn" id="restart">Recomeçar</button><button type="button" class="btn ghost" id="rules">Regras</button>${tut ? '<button type="button" class="btn ghost" id="skipTut">Pular treino</button>' : ''}</div>
         ${tut ? '<div class="coach-w"><div class="coach" id="coach" role="note"><span>Travou? Toque em <b>Dica</b>: ela mostra onde olhar e explica o porquê.</span><button type="button" class="coach-x" aria-label="Fechar aviso">×</button></div></div>' : ''}
         <div class="play"><div class="board"></div><aside class="side-w"><div id="say" class="say" hidden></div><div class="side"></div></aside></div>`;
@@ -605,7 +614,7 @@
         },
         say(html, actions = []) {
           if (!html) { say.hidden = true; say.innerHTML = ''; return; }
-          say.hidden = false; say.innerHTML = `<div>${html}</div>${actions.length ? `<div class="row-btns">${actions.map((a, k) => `<button type="button" class="btn ${k ? '' : 'pri'}" data-x="${k}">${a.label}${paid && (a.kind || REVEAL.test(a.label)) ? ` · 💡${COST[a.kind || 'reveal']}` : ''}</button>`).join('')}</div>` : ''}`;
+          say.hidden = false; say.innerHTML = `<div>${html}</div>${actions.length ? `<div class="acts">${actions.map((a, k) => `<button type="button" class="btn ${k ? '' : 'pri'}" data-x="${k}">${a.label}${paid && (a.kind || REVEAL.test(a.label)) ? ` · 💡${COST[a.kind || 'reveal']}` : ''}</button>`).join('')}</div>` : ''}`;
           // a button that applies the answer of a hint costs its own 💡
           say.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
             const a = actions[+b.dataset.x], kind = a.kind || (REVEAL.test(a.label) ? 'reveal' : null);
@@ -661,12 +670,12 @@
           const w = wallet(), earn = paid && !vs ? `<p class="small">💡 ${gain ? `+${gain} pontos de dica (a cada ${XP_PER_HINT}, uma dica). ` : first || rc ? '' : 'Repetição sem prêmio. '}Você tem <b>${w.free} ${w.free === 1 ? 'dica' : 'dicas'}</b>${w.free < CAP ? `; faltam ${w.next} pontos para a próxima` : ' (o máximo)'}.</p>` : '';
           const why = st === 3 ? '' : `<p class="small muted">${J && J.swap ? `Fase trocada por uma mais leve: vale até ${RU.stars.swapMax} estrelas. ` : ''}${sp ? RT.lose() + ' ' : ''}${RT.stars(k)}.</p>`;
           const gotHTML = got.map(x => `<p class="ach-new">${x}</p>`).join('');
-          const back = () => { const to = fromHome ? backTo : '#' + id; location.hash === to ? route() : (location.hash = to.slice(1)); };
+          const back = () => location.hash === backTo ? route() : (location.hash = backTo.slice(1));
           if (relax) return setTimeout(() => modal(`<h2>Resolvido!</h2><p>Tempo: <b>${fmt(time)}</b></p><p class="small muted">Modo relax: sem estrelas, pontos ou ranking.</p>${info}`,
-            [{ label: 'Voltar', fn: back }, { label: 'Outro no modo relax', primary: true, fn: () => start(id, 'free', t, 0, Date.now() >>> 0) }]), 450);
+            [{ label: 'Voltar', fn: back }, { label: 'Outro no modo relax', primary: true, fn: () => start(id, 'free', t, 0, Date.now() >>> 0, from) }]), 450);
           setTimeout(() => modal(`<h2>Resolvido!</h2>${stars(st)}<p>Tempo: <b>${fmt(time)}</b> · Ajudas: <b>${as}</b> · Erros: <b>${m}</b></p>${why}${earn}${gotHTML}${kk ? `<p class="streak-won">🔥 <b>${kk.current} ${kk.current === 1 ? 'dia seguido' : 'dias seguidos'}</b> de desafio do dia</p>` : ''}${ranked ? `<p class="small">🏆 +${CDL.rankPts(st, t, k)} pontos no <a href="#ranking">ranking da semana</a></p>` : ''}${chest ? `<p class="ach-new"><span aria-hidden="true">🎁</span> Baú do capítulo aberto: <b>+${CHEST / XP_PER_HINT} 💡</b>!</p>` : ''}${perfect ? `<p class="ach-new"><span aria-hidden="true">💯</span> Capítulo perfeito: <b>+${PERFECT / XP_PER_HINT} 💡</b>!</p>` : ''}${info}${vsHTML}${achLine(unlocked)}`,
             [{ label: 'Compartilhar', keep: true, fn: () => share(shareText) }, { label: 'Voltar', fn: back },
-              next ? { label: J ? `Fase ${l + 2}${nJ.kind ? ' ' + KIND[nJ.kind][0] : ''}` : 'Próximo nível', primary: true, fn: () => start(id, ...next) } : { label: 'Jogar no modo relax', primary: true, fn: () => start(id, 'free', t, 0, Date.now() >>> 0) }]), 450);
+              next ? { label: J ? `Fase ${l + 2}${nJ.kind ? ' ' + KIND[nJ.kind][0] : ''}` : 'Próximo nível', primary: true, fn: () => start(id, ...next, undefined, from) } : { label: 'Jogar no modo relax', primary: true, fn: () => start(id, 'free', t, 0, Date.now() >>> 0, from) }]), 450);
         }
       };
       const game = g.play({ board: $('.board'), side: $('.side') }, pz, ctx);
@@ -726,7 +735,8 @@
     if (h === 'regras') return rulesScreen();
     if (h === 'desafios') return dailies();
     if (h === 'perfil') return profile();
-    if (games[h]) hub(h); else home();
+    const gh = h.match(/^([a-z]+)(?:\/(fases|escola))?$/);
+    if (gh && games[gh[1]]) hub(gh[1], gh[2] || ''); else home();
   }
   // what a challenge link's board is for the player: a daily challenge still to come ('future'), or the key of one of
   // their own phases or levels not played yet
