@@ -143,7 +143,17 @@ jobs:
           name: qa-report
           path: qa-report
       - name: Assemble the site (the QA dashboard goes to /qa)
-        run: mkdir _site && cp -r index.html js _site/ && cp -r qa-report _site/qa
+        run: mkdir _site && cp -r index.html js css _site/ && cp -r qa-report _site/qa
+      - name: Check that every local file the page links to was published
+        run: |
+          missing=0
+          for f in $(grep -oE '(href|src)="[^":#]+"' index.html | sed -E 's/^[a-z]+="//; s/"$//'); do
+            [ -f "_site/$f" ] || { echo "::error::$f is linked from index.html but missing from _site"; missing=1; }
+          done
+          for f in $(grep -ohE '@import url\("\./[^"]+"\)' css/*.css | sed -E 's/.*"\.\/([^"]+)".*/css\/\1/'); do
+            [ -f "_site/$f" ] || { echo "::error::$f is imported by the stylesheet but missing from _site"; missing=1; }
+          done
+          exit $missing
       - uses: actions/configure-pages@v5
       # one artifact name per attempt: re-running a failed deploy would otherwise find two "github-pages" artifacts
       - uses: actions/upload-pages-artifact@v4
