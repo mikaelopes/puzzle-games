@@ -112,7 +112,7 @@
     { id: 'pal', icon: '🔤', name: 'Semana das Palavras', desc: 'Vença com 2 ou 3 estrelas em Cruzadas, Palavra Oculta, Sete Letras, Criptograma, Conexões e Quente ou Frio.', games: ['cruzadas', 'oculta', 'letras', 'criptograma', 'conexoes', 'quentefrio'], min: 2, steps: [3, 6, 10] },
     { id: 'mes', icon: '🏔️', name: 'Semana do Topo', desc: 'Vença fases Difícil ou mais pesadas, em qualquer jogo.', games: null, tier: 3, steps: [2, 4, 7] },
     { id: 'cam', icon: '🧵', name: 'Semana dos Caminhos', desc: 'Vença com 2 ou 3 estrelas em Ligar os pontos, Setas, Pontes, Interruptores, Rainhas e Sol e Lua.', games: ['caminho', 'setas', 'pontes', 'luzes', 'rainhas', 'sollua'], min: 2, steps: [3, 6, 10] },
-    { id: 'var', icon: '🎨', name: 'Volta ao Caderno', desc: 'Vença em jogos diferentes: cada jogo conta uma vez.', games: null, distinct: true, steps: [3, 5, 7] },
+    { id: 'var', icon: '🎨', name: 'Volta completa', desc: 'Vença em jogos diferentes: cada jogo conta uma vez.', games: null, distinct: true, steps: [3, 5, 7] },
     { id: 'inv', icon: '🕵️', name: 'Semana da Investigação', desc: 'Vença com 2 ou 3 estrelas em Detetive, Batalha Naval, Barracas, Campo Minado, Nonograma e Interruptores.', games: ['detetive', 'naval', 'barracas', 'minado', 'nonograma', 'luzes'], min: 2, steps: [3, 6, 10] }
   ];
   const monday = () => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
@@ -173,6 +173,14 @@
   // every screen starts without the menu bar; the menu screens put it back (nav)
   function leave() { screen++; hold = false; homeFocus = ''; app.onclick = null; document.body.dataset.screen = 'play'; if (session) { session.stop(); session = null; } }
 
+  // the home score line: today's challenges, the streak, the hint balance
+  function scoreHTML(done) {
+    const k = streakNow(), w = wallet();
+    return `<div class="score" role="group" aria-label="Seu placar">
+      <div><span class="fig">${done}<small>/${order.length}</small></span><span class="lbl">desafios de hoje</span></div>
+      <div><span class="fig">${k.current}</span><span class="lbl">${k.current === 1 ? 'dia seguido' : 'dias seguidos'}</span></div>
+      <div><span class="fig">${w.free}</span><span class="lbl">${w.free === 1 ? 'dica' : 'dicas'}</span></div></div>`;
+  }
   function streakHTML() {
     const k = streakNow();
     if (!k.current && !k.best) return '';
@@ -216,7 +224,7 @@
     navCur = cur; document.body.dataset.screen = 'menu';
     if (!navEl) return;
     const d = today(), pend = order.filter(id => !gp(id).dy[d]).length;
-    navEl.innerHTML = `<a class="nb-brand" href="#inicio">Caderno de Lógica</a><div class="nb-items">${NAV.map(([h, label, ic]) => `<a href="#${h}" class="nb-i"${cur === h ? ' aria-current="page"' : ''}>${ic}<span>${label}</span>${h === 'desafios' && pend ? `<b class="nb-n" title="${pend} por fazer hoje">${pend}</b>` : ''}</a>`).join('')}<a href="#perfil" class="nb-i nb-me"${cur === 'perfil' ? ' aria-current="page"' : ''}>${avatarHTML('sm')}<span>Perfil</span></a></div>`;
+    navEl.innerHTML = `<a class="nb-brand" href="#inicio">Quebra-Cuca</a><div class="nb-items">${NAV.map(([h, label, ic]) => `<a href="#${h}" class="nb-i"${cur === h ? ' aria-current="page"' : ''}>${ic}<span>${label}</span>${h === 'desafios' && pend ? `<b class="nb-n" title="${pend} por fazer hoje">${pend}</b>` : ''}</a>`).join('')}<a href="#perfil" class="nb-i nb-me"${cur === 'perfil' ? ' aria-current="page"' : ''}>${avatarHTML('sm')}<span>Perfil</span></a></div>`;
   }
   CDL.onAccount = () => { if (document.body.dataset.screen === 'menu') nav(navCur); };
   function gameCard(id) {
@@ -241,15 +249,16 @@
     app.innerHTML = `
       <header class="hero band">
         <div class="hero-t">
-          <p class="brand">Caderno de Lógica</p>
-          <h1>${me.name ? `Olá, ${U.esc(me.name)}!` : 'Quebra-cabeças de lógica, grátis e sem anúncios.'}</h1>
-          <p class="lead">${cap(NUM[order.length] || String(order.length))} jogos com níveis infinitos, em ${CATS.length} tipos. Na primeira vez em cada jogo, um tutorial rápido ensina a jogar e a vencer.</p>
-          <div class="row-btns">${lg ? `<button type="button" class="btn pri big" id="cont">Continuar: ${lg.name} · ${U.esc(last.label)}</button>` : ''}<a class="btn big" href="#desafios">Desafios de hoje · ${done} de ${order.length}</a></div>
+          ${me.name ? '<p class="brand">Quebra-Cuca</p>' : ''}
+          <h1>${me.name ? `Olá, ${U.esc(me.name)}!` : 'Quebra-Cuca'}</h1>
+          <p class="lead">${cap(NUM[order.length] || String(order.length))} jogos de lógica com fases sem fim, grátis e sem anúncios. Cada jogo começa com um tutorial de três passos.</p>
+          ${started ? scoreHTML(done) : ''}
+          <div class="row-btns">${lg ? `<button type="button" class="btn pri big" id="cont">Continuar ${lg.name}: ${U.esc(last.label)}</button>` : ''}<a class="btn big" href="#desafios">Desafios de hoje: ${done} de ${order.length}</a></div>
         </div>
         ${started ? todayHTML() : ''}
       </header>
       <section class="band games-s" aria-labelledby="h-games">
-        <div class="games-h"><h2 id="h-games">Jogos</h2>
+        <div class="games-h"><h2 id="h-games">${order.length} jogos</h2>
           <div class="cats" role="group" aria-label="Tipos de jogo">${[['', 'Todos'], ...CATS.map(c => [c.id, c.name])].map(([k, n]) => `<button type="button" class="chip" data-cat="${k}" aria-pressed="${k === cat}">${n}</button>`).join('')}</div></div>
         ${(cat ? CATS.filter(c => c.id === cat) : CATS).map(c => `<section class="cat" aria-labelledby="h-${c.id}"><div class="cat-h"><h3 id="h-${c.id}">${c.name} <span class="muted small">${c.ids.length} jogos</span></h3><p class="small muted">${c.desc}</p></div>
           <div class="games${cat ? '' : ' row'}">${byUse(c.ids).map(gameCard).join('')}</div></section>`).join('')}
@@ -266,7 +275,8 @@
     leave(); setAcc(null); nav('desafios');
     const d = today();
     app.innerHTML = `<section class="band daily" aria-labelledby="h-daily">
-        <div class="daily-h"><div><h1 id="h-daily">Desafios de hoje</h1><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · um por jogo, dificuldade média. Em cada jogo, o tutorial vem antes da primeira partida.</p></div><div class="daily-side">${streakHTML()}</div></div>
+        <div class="daily-h"><div><h1 id="h-daily">Desafios de hoje</h1><p class="small muted">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}. Um por jogo, dificuldade média. Em cada jogo, o tutorial vem antes da primeira partida.</p></div><div class="daily-side">${streakHTML()}</div></div>
+        ${scoreHTML(order.filter(id => gp(id).dy[d]).length)}
         ${CATS.map(c => `<h2 class="h3">${c.name}</h2><div class="drows">${c.ids.map(id => { const g = games[id], ok = gp(id).dy[d], fresh = !tutDone(id); return `<button type="button" class="trow" data-acc="${g.accent}" data-daily="${id}"><span class="mini">${g.thumb}</span><span class="tn">${g.name}</span><span class="${ok ? 'ok' : 'go'}">${fresh ? (hasProg(id) ? 'Tutorial + jogar' : 'Aprender + jogar') : ok ? `Feito ${stars(ok.s)}` : 'Jogar'}</span></button>`; }).join('')}</div>`).join('')}
       </section>`;
     app.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => start(b.dataset.daily, 'daily', 2, 0, undefined, '#desafios'));
@@ -278,14 +288,15 @@
     const me = meNow(), u = CDL.cloud && CDL.cloud.user, th = themeNow(), R = Store.get('rank', null), nick = isObj(R) && typeof R.nick === 'string' ? R.nick : '';
     const wins = order.reduce((a, id) => a + Object.keys(gp(id).lv).length, 0), A = achNow();
     app.innerHTML = `<div class="band prof">
-      <header class="prof-h">${avatarHTML('lg')}<div><h1>${me.name ? U.esc(me.name) : 'Seu perfil'}</h1><p class="muted">${wins} ${wins === 1 ? 'fase vencida' : 'fases vencidas'} · ${A.filter(a => a.done).length} de ${A.length} conquistas</p></div></header>
+      <header class="prof-h">${avatarHTML('lg')}<div><h1>${me.name ? U.esc(me.name) : 'Seu perfil'}</h1><p class="muted">Seu placar, seu nome e suas preferências.</p></div></header>
+      <div class="score" role="group" aria-label="Seu placar"><div><span class="fig">${wins}</span><span class="lbl">${wins === 1 ? 'fase vencida' : 'fases vencidas'}</span></div><div><span class="fig">${A.filter(a => a.done).length}<small>/${A.length}</small></span><span class="lbl">conquistas</span></div><div><span class="fig">${streakNow().best}</span><span class="lbl">dias seguidos, recorde</span></div></div>
       <div class="pgrid">
       <section class="pcard"><h2>Conta</h2>${CDL.cloud ? '<div class="acct" id="acct"></div>' : '<p class="muted">As contas não estão ativas nesta versão do site. O progresso fica salvo neste navegador.</p>'}</section>
       <section class="pcard"><h2>Nome e avatar</h2><form id="me-f" class="me-f"><label>Como quer ser chamado<input name="name" maxlength="24" value="${U.esc(me.name)}" autocomplete="given-name"></label>
         <fieldset class="sws"><legend>Cor do avatar</legend>${COLORS.map((c, i) => `<label class="sw" style="--av:${c}"><input type="radio" name="color" value="${c}"${c === me.color ? ' checked' : ''}><span class="sr">Cor ${i + 1}</span></label>`).join('')}</fieldset>
         <p class="small muted">${u && u.photoURL ? 'A foto vem da sua conta Google.' : 'Entrando com uma conta Google, a foto dela aparece no avatar.'} O nome aparece só para você; no ranking vale o apelido.</p>
         <div class="row-btns"><button type="submit" class="btn pri">Salvar</button><span class="small me-msg" aria-live="polite"></span></div></form></section>
-      <section class="pcard"><h2>Aparência</h2><fieldset class="seg"><legend>Tema</legend>${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, n]) => `<label><input type="radio" name="theme" value="${k}"${k === th ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><p class="small muted">Automático segue o tema do aparelho. Vale só neste aparelho.</p></section>
+      <section class="pcard"><h2>Aparência</h2><fieldset class="seg"><legend>Tema</legend>${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, n]) => `<label><input type="radio" name="theme" value="${k}"${k === th ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><p class="small muted">Automático usa o visual escuro do fliperama; escolha Claro para o papel lilás. Vale só neste aparelho.</p></section>
       <section class="pcard"><h2>Ranking</h2><p>${nick ? `Você participa como <b>${U.esc(nick)}</b>.` : 'Você não participa. Participar é opcional: só o apelido e os pontos aparecem para os outros.'}</p><a class="btn" href="#ranking">${nick ? 'Mudar apelido ou sair' : 'Participar do ranking'}</a></section>
       </div></div>${achHTML()}`;
     if (CDL.cloud) CDL.cloud.mount($('#acct'));
@@ -343,7 +354,7 @@
     const week = U.range(7).map(i => { const x = new Date(); x.setDate(x.getDate() - 6 + i); const key = CDL.dayKey(x); return `<i class="${P.dy[key] ? 'on' : ''}" title="${x.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric' })}"></i>`; }).join('');
     const nDays = U.range(7).filter(i => { const x = new Date(); x.setDate(x.getDate() - i); return P.dy[CDL.dayKey(x)]; }).length;
     return `<section class="band stats" aria-labelledby="h-stats"><h2 id="h-stats">Seu progresso</h2><div class="stat-row">
-      <div class="stat"><b>${n} <small>${n === 1 ? 'fase' : 'fases'}</small></b><span>na jornada · capítulo ${Math.floor(n / CH) + 1}</span><div class="meter" role="img" aria-label="${inCh} de ${CH} fases até o próximo baú"><i style="width:${inCh / CH * 100}%"></i></div><span class="small muted">🎁 Baú em ${CH - inCh} ${CH - inCh === 1 ? 'fase' : 'fases'}</span></div>
+      <div class="stat"><b>${n} <small>${n === 1 ? 'fase' : 'fases'}</small></b><span>na jornada, capítulo ${Math.floor(n / CH) + 1}</span><div class="meter" role="img" aria-label="${inCh} de ${CH} fases até o próximo baú"><i style="width:${inCh / CH * 100}%"></i></div><span class="small muted">🎁 Baú em ${CH - inCh} ${CH - inCh === 1 ? 'fase' : 'fases'}</span></div>
       <div class="stat"><b>${st}</b><span>estrelas</span></div>
       <div class="stat"><span>Melhor tempo</span>${best ? `<ul class="best">${best}</ul>` : '<span class="small muted">Resolva uma fase para registrar.</span>'}</div>
       <div class="stat"><span>Desafio do dia</span><b class="dstat">${P.dy[d] ? 'Hoje: feito ✓' : 'Hoje: pendente'}</b><div class="week" role="img" aria-label="${nDays} de 7 desafios nos últimos 7 dias">${week}</div>${k.current ? `<span class="small muted">🔥 ${k.current} ${k.current === 1 ? 'dia seguido' : 'dias seguidos'} no app</span>` : ''}</div>
@@ -672,7 +683,7 @@
           }
           const next = J ? ['journey', 0, l + 1] : mode === 'track' ? ['track', t, l + 1] : null, nJ = J && jInfo(id, l + 1);
           const kk = mode === 'daily' ? streakNow() : null;
-          const shareText = [`Caderno de Lógica · ${g.name}`, `${label} · ${fmt(time)} · ${'★'.repeat(st)}${'☆'.repeat(3 - st)} · ${as ? `${as} ajuda${as > 1 ? 's' : ''}` : 'sem ajuda'}`,
+          const shareText = [`Quebra-Cuca · ${g.name}`, `${label} · ${fmt(time)} · ${'★'.repeat(st)}${'☆'.repeat(3 - st)} · ${as ? `${as} ajuda${as > 1 ? 's' : ''}` : 'sem ajuda'}`,
             kk && kk.current > 1 ? `🔥 ${kk.current} dias seguidos` : '', `Consegue bater? ${SITE}#vs/${id}/${t}/${s}/${time}/${st}${bcode ? '/' + bcode : ''}`].filter(Boolean).join('\n');
           // better result: more stars, then less time
           const beat = vs && (st > vs.s || (st === vs.s && time < vs.time)), tie = vs && st === vs.s && time === vs.time;
@@ -729,6 +740,13 @@
     modal(`<h2>Desafio de um amigo</h2><p>Um amigo resolveu um <b>${g.name}</b> (${g.tiers[t].name}) em <b>${fmt(vs.time)}</b> ${stars(vs.s)}.</p><p>Você joga exatamente o mesmo quebra-cabeça. Consegue fazer melhor?</p>`,
       [{ label: 'Agora não', fn: () => history.replaceState(null, '', '#inicio') }, { label: 'Aceitar', primary: true, fn: () => { history.replaceState(null, '', '#' + id); start(id, 'free', t, 0, seed, null, vs); } }]);
   }
+  // the tab title: the page, then the site's name
+  const SITE_NAME = 'Quebra-Cuca';
+  function pageTitle(h) {
+    const id = h.split('/')[0], named = { regras: 'Regras', desafios: 'Desafios de hoje', perfil: 'Perfil', ranking: 'Ranking' };
+    const t = named[id] || (games[id] && games[id].name);
+    document.title = t ? `${t} | ${SITE_NAME}` : `${SITE_NAME}, jogos de lógica grátis`;
+  }
   function route() {
     const h = location.hash.slice(1);
     document.querySelectorAll('.modal').forEach(m => m.remove());
@@ -741,6 +759,7 @@
       if (pl) { const P = gp(vs[1]); P.sn = { ...(P.sn || {}), [pl]: 1 }; saveProg(); }
       return challenge(vs[1], +vs[2], +vs[3] >>> 0, { time: +vs[4], s: +vs[5], ...(vs[6] ? { c: vs[6] } : {}) });
     }
+    pageTitle(h);
     const rk = h.match(/^ranking(?:\/([a-z]+))?$/); if (rk) return rankScreen(rk[1]);
     if (h === 'regras') return rulesScreen();
     if (h === 'desafios') return dailies();
@@ -760,8 +779,8 @@
   // every rule of play, written from js/rules.js
   function rulesScreen() {
     leave(); setAcc(null); nav('regras');
-    app.innerHTML = `<div class="band rules-p"><h1>Regras do Caderno</h1><p class="muted">As mesmas em todos os jogos. As regras de cada jogo estão na escola dele.</p>
-      <section class="how"><h2>Como o app ensina</h2>
+    app.innerHTML = `<div class="band rules-p"><h1>Regras gerais</h1><p class="muted">Estas regras valem para todos os jogos. As regras de cada jogo ficam na Escola dele.</p>
+      <section class="how"><h2>Como você aprende</h2>
         <div class="steps"><div><b>Escola</b><p>Cada jogo tem lições curtas. As de Sudoku e Shikaku mostram exemplos tirados de jogos reais, gerados na hora.</p></div>
         <div><b>Jornada</b><p>${RT.journey()}</p></div>
         <div><b>Dicas que ensinam</b><p>A dica aponta onde olhar e qual técnica usar. ${RT.help()}</p></div></div>

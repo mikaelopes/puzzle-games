@@ -60,7 +60,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QA dashboard · Caderno de Lógica</title>
+<title>QA dashboard · Quebra-Cuca</title>
 <style>
 :root{color-scheme:light dark;--ink:light-dark(#16171c,#ecedf1);--mute:light-dark(#5b5e6c,#a6a9b6);--paper:light-dark(#fff,#15161b);--card:light-dark(#f6f6f8,#1e2026);--line:light-dark(#dfe0e6,#33353e);
   --ok:light-dark(#1f7a33,#69db7c);--bad:light-dark(#c4262e,#ff8787);--warn:light-dark(#a35a00,#ffc078);--bar:light-dark(#2453c9,#86a8ff)}
@@ -82,7 +82,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td.
 <body>
 <main>
 <h1>QA dashboard</h1>
-<p class="muted">Caderno de Lógica, <a href="../">the live site</a>. ${sha ? `Commit <code>${sha}</code>, ` : ''}${when.toISOString().slice(0, 16).replace('T', ' ')} UTC${runUrl ? `, <a href="${runUrl}">CI run</a>` : ''}.</p>
+<p class="muted">Quebra-Cuca, <a href="../">the live site</a>. ${sha ? `Commit <code>${sha}</code>, ` : ''}${when.toISOString().slice(0, 16).replace('T', ' ')} UTC${runUrl ? `, <a href="${runUrl}">CI run</a>` : ''}.</p>
 <p><span class="status${ok ? '' : ' bad'}">${ok ? 'All browser checks passing' : `${failed} failing`}</span></p>
 
 <div class="tiles">

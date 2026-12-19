@@ -27,7 +27,7 @@ test('daily streak: shown on the daily challenges screen, extended by today\'s c
   await page.getByRole('button', { name: 'Compartilhar' }).click();
   await expect(page.locator('#toast')).toContainText('copiado');
   const text = await page.evaluate(() => navigator.clipboard.readText());
-  expect(text).toContain('Caderno de Lógica · Rainhas');
+  expect(text).toContain('Quebra-Cuca · Rainhas');
   expect(text).toContain('Desafio do dia');
   expect(text).toContain('🔥 3 dias seguidos');
   expect(text).toMatch(/★/);

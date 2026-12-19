@@ -1,8 +1,8 @@
-# Caderno de Lógica
+# Quebra-Cuca
 
 [![Test and deploy](https://github.com/mikaelopes/puzzle-games/actions/workflows/pages.yml/badge.svg)](https://github.com/mikaelopes/puzzle-games/actions/workflows/pages.yml)
 
-Free logic puzzles in the browser, with no ads and no purchases. **Live:** https://mikaelopes.github.io/puzzle-games/ · **QA dashboard:** https://mikaelopes.github.io/puzzle-games/qa/
+Quebra-Cuca (formerly Caderno de Lógica): free logic puzzles in the browser, with no ads and no purchases. **Live:** https://mikaelopes.github.io/puzzle-games/ · **QA dashboard:** https://mikaelopes.github.io/puzzle-games/qa/
 
 The app itself is in Brazilian Portuguese; the code, comments and documentation are in English.
 

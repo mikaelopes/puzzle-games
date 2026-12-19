@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import { GAMES, unlock } from './helpers.mjs';
 
 export const BUDGET = {
-  homeKB: 250, // everything the home screen downloads (uncompressed; GitHub Pages serves it gzipped). Lowered from 600 when the games started loading on demand (js/catalog.js)
+  homeKB: 290, // everything the home screen downloads (uncompressed; GitHub Pages serves it gzipped). Lowered from 600 when the games started loading on demand (js/catalog.js); raised from 250 for the Arcade redesign (Bungee + Chivo fonts, css/app.css with design tokens)
   homeReadyMs: 1500, // navigation start until the game cards are on screen
   levelReadyMs: 2500 // click on a hardest-tier level until the board is playable (puzzles are generated in the browser)
 };

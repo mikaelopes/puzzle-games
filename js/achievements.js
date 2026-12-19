@@ -44,7 +44,7 @@
   const LIST = [
     { id: 'primeiro', icon: '✏️', name: 'Primeira página', desc: 'Resolva um nível de qualquer jogo.', test: (P, o) => [Math.min(1, allLv(P, o).length), 1] },
     { id: 'explorador', icon: '🧭', name: 'Explorador', desc: 'Resolva pelo menos um nível em 7 jogos diferentes.', test: (P, o) => [o.filter(id => lvs(P, id).length).length, 7] },
-    { id: 'colecionador', icon: '🗂️', name: 'Caderno completo', desc: 'Resolva pelo menos um nível em todos os jogos.', test: (P, o) => [o.filter(id => lvs(P, id).length).length, o.length] },
+    { id: 'colecionador', icon: '🗂️', name: 'Coleção completa', desc: 'Resolva pelo menos um nível em todos os jogos.', test: (P, o) => [o.filter(id => lvs(P, id).length).length, o.length] },
     { id: 'estudioso', icon: '📚', name: 'Estudioso', desc: 'Conclua 10 lições.', test: (P, o) => [sum(o.map(id => Object.keys((P[id] && P[id].ls) || {}).length)), 10] },
     { id: 'professor', icon: '🎓', name: 'Professor', desc: 'Conclua todas as lições de todos os jogos.', test: (P, o, G) => [sum(o.map(id => Object.keys((P[id] && P[id].ls) || {}).length)), sum(o.map(id => G[id].nLessons))] },
     { id: 'estrelas100', icon: '⭐', name: 'Cem estrelas', desc: 'Junte 100 estrelas.', test: (P, o) => [sum(starLv(P, o).map(x => x.s)), 100] },

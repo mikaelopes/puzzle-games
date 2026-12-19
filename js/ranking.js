@@ -79,7 +79,7 @@
     const can = !!(window.CDL_FB && window.CDL_FB.apiKey && CDL.cloud);
     const mon = new Date(weekKey() + 'T12:00:00'), sun = new Date(mon); sun.setDate(sun.getDate() + 6);
     const dm = d => d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
-    app.innerHTML = `<div class="band rank"><a href="#inicio" class="back">← Início</a><h1>🏆 Ranking</h1>
+    app.innerHTML = `<div class="band rank"><a href="#inicio" class="back">← Início</a><h1>Ranking</h1>
       <p class="muted">Semana de ${dm(mon)} a ${dm(sun)}. ${CDL.ruleText.rank()} Recomeça toda segunda-feira, então quem chega agora também tem chance.</p>
       <div class="rk-join" id="rk-join"></div>
       ${can ? `<div class="rk-bar"><div class="seg" role="tablist" aria-label="Tipo de ranking"><button type="button" role="tab" data-tab="week" aria-selected="${ui.tab === 'week'}">Semana</button><button type="button" role="tab" data-tab="day" aria-selected="${ui.tab === 'day'}">Desafio do dia</button></div>
